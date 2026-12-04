@@ -1,6 +1,8 @@
 use std::path::Path;
 use std::time::Duration;
 
+use chrono::NaiveDate;
+
 use anyhow::Context;
 use clap::Parser;
 use sea_orm::DatabaseConnection;
@@ -35,7 +37,10 @@ use crate::modules::billing::subscription_service::SubscriptionService;
 use crate::modules::billing::usage_service::UsageService;
 use crate::modules::event::consumer::EventConsumer;
 use crate::modules::event::event_repository::PgEventStore;
-use crate::modules::event::partition::EventPartitionMaintainer;
+use crate::infra::partition::MonthlyPartitionMaintainer;
+use crate::modules::event::user_agent::UserAgentReader;
+use crate::modules::visit::rebuilder::DerivedRebuilder;
+use crate::modules::visit::visit_projector::VisitProjector;
 use crate::modules::event::source::{CfQueueSource, FileSource};
 use crate::modules::site::edge_publisher::SiteEdgePublisher;
 use crate::modules::site::service::SiteService;
@@ -67,6 +72,7 @@ impl App {
             Command::Migrate => app.migrate().await,
             Command::Serve => app.serve().await,
             Command::Consume { from_file } => app.consume(from_file.as_deref()).await,
+            Command::RebuildDerived { from, to, site } => app.rebuild_derived(site.as_deref(), from, to).await,
             Command::All => {
                 app.migrate().await?;
                 tokio::try_join!(app.serve(), app.consume(None))?;
@@ -91,7 +97,18 @@ impl App {
 
     async fn migrate(&self) -> anyhow::Result<()> {
         PostgresDatabase::migrate(&self.db).await?;
-        EventPartitionMaintainer::new(self.db.clone()).ensure().await
+        MonthlyPartitionMaintainer::new(self.db.clone()).ensure().await
+    }
+
+    /// `uvmeter rebuild-derived`（见 `DerivedRebuilder`）。先确保分区：回填会写 `t_visits` 的各月分区。
+    async fn rebuild_derived(&self, site_id: Option<&str>, from: NaiveDate, to: NaiveDate) -> anyhow::Result<()> {
+        MonthlyPartitionMaintainer::new(self.db.clone()).ensure().await?;
+        let rebuilder = DerivedRebuilder::new(self.db.clone(), UserAgentReader::load()?, self.visit_projector());
+        rebuilder.run(site_id, from, to).await
+    }
+
+    fn visit_projector(&self) -> VisitProjector {
+        VisitProjector::new(self.db.clone(), self.ids.clone())
     }
 
     async fn serve(&self) -> anyhow::Result<()> {
@@ -178,18 +195,21 @@ impl App {
 
     /// 消费角色。启动时先确保分区存在，之后后台定期巡检。
     async fn consume(&self, from_file: Option<&Path>) -> anyhow::Result<()> {
-        let maintainer = EventPartitionMaintainer::new(self.db.clone());
+        let maintainer = MonthlyPartitionMaintainer::new(self.db.clone());
         maintainer.ensure().await?;
         maintainer.spawn_periodic();
 
         let consume = &self.config.consume;
         let store = PgEventStore::new(self.db.clone(), self.ids.clone());
+        let visits = self.visit_projector();
+        // 编译上千条 UA 规则，约一秒；只在启动时做一次
+        let user_agents = UserAgentReader::load()?;
         let backoff = Duration::from_millis(consume.idle_backoff_ms);
 
         // 文件源读完即退出，不需要等退出信号。
         if let Some(path) = from_file {
             let source = FileSource::open(path, consume.batch_size).await?;
-            return EventConsumer::new(source, store, backoff).run().await;
+            return EventConsumer::new(source, store, visits, user_agents, backoff).run().await;
         }
 
         let cloudflare = self
@@ -203,7 +223,7 @@ impl App {
             .context("consuming from the queue requires cloudflare.queue_id")?;
         let api = CloudflareApiClient::new(&cloudflare.account_id, &cloudflare.api_token)?;
         let client = QueuePullClient::new(api, queue_id);
-        let consumer = EventConsumer::new(CfQueueSource::new(client, consume.clone()), store, backoff);
+        let consumer = EventConsumer::new(CfQueueSource::new(client, consume.clone()), store, visits, user_agents, backoff);
         // 直接取消消费 future 是安全的：未 ack 的消息会重投，主键去重保证不重复落库。
         tokio::select! {
             result = consumer.run() => result,

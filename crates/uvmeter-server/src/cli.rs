@@ -1,5 +1,6 @@
 use std::path::PathBuf;
 
+use chrono::NaiveDate;
 use clap::{Parser, Subcommand};
 
 /// 命令行参数。
@@ -30,6 +31,19 @@ pub enum Command {
     Migrate,
     /// 单机部署：迁移后同时运行 serve 与 consume。
     All,
+    /// 给存量事件补报表维度、按天重算访问表与访客首访表（迁移 `m20261204_000002_visits` 之后对存量跑一次；可反复跑）。
+    /// **写线上库时由用户执行。**
+    RebuildDerived {
+        /// 第一天（UTC，含），如 2026-11-01。
+        #[arg(long)]
+        from: NaiveDate,
+        /// 最后一天（UTC，含）。
+        #[arg(long)]
+        to: NaiveDate,
+        /// 只处理这个站点（8 位站点 ID）；不填 = 这些天里有事件的所有站点。
+        #[arg(long)]
+        site: Option<String>,
+    },
     /// 把套餐目录同步成 Waffo 订阅商品并写入 `t_prices`（默认只读，列出要做的事）。**写 Waffo，由用户执行。**
     WaffoCatalog {
         /// 真的建 / 改商品、分组、回调，并写 `t_prices`。

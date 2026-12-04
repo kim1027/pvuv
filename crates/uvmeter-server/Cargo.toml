@@ -34,3 +34,4 @@ config.workspace = true
 anyhow.workspace = true
 tracing.workspace = true
 base64.workspace = true
+uaparser.workspace = true

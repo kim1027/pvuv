@@ -32,7 +32,13 @@
    ```
    - **不要用 Transaction pooler（6543）**：它不支持预处理语句，SeaORM（底层 sqlx）会报错。
    - 不用 Direct connection：它只有 IPv6，Railway 出站连不上。
-3. 不需要手动建表：每次 backend 部署前 Railway 会跑 `uvmeter migrate`（建表 + 提前建好当月起三个月的事件分区）。
+3. 不需要手动建表：每次 backend 部署前 Railway 会跑 `uvmeter migrate`（建表 + 提前建好当月起三个月的事件与访问分区）。
+4. **派生表回填**（站点报表的底座，迁移 `m20261204_000002_visits` 之后一次性；可反复跑）：新消费端只给上线后的事件写访问表，
+   上线前的事件要补一次。在能连到线上库的机器上（Railway 的 backend shell，或本机设好 `UVMETER_POSTGRES__URL`）执行：
+   ```
+   uvmeter rebuild-derived --from <第一条事件的日期> --to <上线当天>
+   ```
+   逐天打印 `derived data rebuilt`；与消费并行不冲突。设计说明见 `docs/design/2026-12-04-site-reports.md` §8。
 
 ### 2. Google OAuth
 

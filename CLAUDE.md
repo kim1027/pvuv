@@ -15,6 +15,8 @@
   （`make release-backend` / `deploy-*`、`wrangler deploy` / `secret put`、`seo:indexnow --submit`），不改 Railway / Supabase / Cloudflare 面板。
   发版清单、能不能发、发版完成后的收尾，一律按技能 `uvmeter-release`（`.agents/skills/uvmeter-release/SKILL.md`，`.claude/skills` 软链到 `.agents/skills`）做。
   只有用户明确说「发版完成」才合进 `main`、切下一版 `release/vX.Y.Z` 分支、第一个提交递增版本号（Cargo workspace + `frontend` + `packages/sdk`，连同两份锁文件）；合并或推送不算。
+- 站点报表（11–17：报表、目标、漏斗、留存）的系统设计：`docs/design/2026-12-04-site-reports.md`（已确认，按 §11 分期；第 1 期底座已完成）。
+  派生表 `t_visits` / `t_visitor_firsts` 只由 `modules/visit` 的 `VisitProjector` 写（从事件整行重算，消费端每批调用）；存量用 `uvmeter rebuild-derived` 回填
 - 公开页（SEO / GEO）的前置标准、三处登记与验收：`docs/standards/seo-geo.md`。公开页 = 预渲染 + 正式主机名上由前端 Worker 实时 SSR（边缘缓存 5 分钟，
   失败退回预渲染；**要 Workers 付费版**），应用页（控制台、登录）= `ssr: false` 的 SPA 外壳，`noindex`
 - 前端（照 meme）：`src/routes/*` 只做路由并委托 `src/pages/<Page>/index.tsx`；数据走 `repositories/*`（拼 path + zod schema）→ `stores/*`（MobX，经 `@uvmeter/ioc` 构造注入，`RootStore` 装配）；
@@ -28,7 +30,9 @@
 - 当前版本：**Flow v2**（2026-12-03 开，同日用户「确认」，设计项目版本 `1796312116-eeaa`），在画布的 **Flow v2** 页、文件在 `project/v2/`。
   **打开 `MainV2` 这一块**：整份可交互原型（一个状态机 + 右下角 PROTOTYPE ONLY 面板，按功能分组：Design notes · 公开站 · 登录 · 站点 · 看板 · 设置 · Plan & usage，下面是 EDGE STATES / ACCOUNT）。
   其余画板是它用 `<dc-import>` 挂进来的部件（每个只收一个 `app` 属性；画布要求文件名不重复，所以与 v1 同名的加了 `V2` 后缀）：
-  `HomeScreenV2`（01）· `SignInScreenV2`（02）· `SitesScreenV2`（03，含 03h 站点数到上限）· `NewSiteModalV2`（03c–03g）· `DashboardScreenV2`（04）· `SettingsScreenV2`（05）·
+  `HomeScreenV2`（01）· `SignInScreenV2`（02）· `SitesScreenV2`（03，含 03h 站点数到上限）· `NewSiteModalV2`（03c–03g）· `DashboardScreenV2`（04 Overview）· `SettingsScreenV2`（05）·
+  `ReportHeader`（W3 报表页头：周期 + 跨报表保留的筛选）· `AnalyticsReport`（11 Pages · 12 Sources · 13 Audience · 14 Traffic quality，一个数据驱动的部件）·
+  `LiveCard`（W4 最近 30 分钟，挂在 04 顶部）· `GoalsScreen`（15 Goals）· `GoalModal`（M4）· `FunnelsScreen`（16 Funnels）· `FunnelModal`（M5）· `RetentionScreen`（17 Retention）·
   `DocsScreen`（06 安装指南）· `PricingScreen`（07）· `LegalScreen`（08 条款 / 09 隐私）· `BillingScreen`（10 Plan & usage，10a–10i）· `BillingModal`（M1 结账 · M2 取消 · M3 降级）·
   `SiteHeader` / `SiteFooter`（W1 公开站页头页脚）· `SidebarV2`（W0，280px，底部套餐块）· `TopStripV2` · `NotesScreenV2`（Design notes：DECIDED / OPEN / 屏幕地图）· `ProtoPanelV2`。
   另有 `KitV2`（配色 E 的令牌与原子）、`Directions` 与 `Palette2`（两轮配色评审板，记录用）。

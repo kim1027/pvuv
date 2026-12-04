@@ -1,12 +1,12 @@
 use anyhow::Context;
 use chrono::{DateTime, Duration, NaiveDate, Utc};
 use sea_orm::sea_query::{
-    Alias, Asterisk, CommonTableExpression, Condition, Expr, ExprTrait, Func, FunctionCall, IntoIden, Order, Query,
-    SelectStatement, TableRef, WindowStatement, WithClause,
+    Asterisk, Condition, Expr, ExprTrait, Func, FunctionCall, IntoIden, Order, Query, TableRef, WindowStatement,
 };
 use sea_orm::{DatabaseConnection, DbErr, FromQueryResult, StatementBuilder};
 
 use crate::entity::audit::AuditedEntity;
+use crate::infra::sql::SqlQuery;
 use crate::entity::t_events::{Column as Ev, Entity as Events};
 use crate::modules::stats::domain::{
     CrawlerUaRow, DailyPoint, MonthlySitePageviews, NetworkCountRow, Overview, PageRow, QualityRow, SignalCountRow,
@@ -120,7 +120,7 @@ impl StatsRepository {
             .left_join("agg", Expr::col(("days", "date")).equals(("agg", "date")))
             .order_by(("days", "date"), Order::Asc)
             .to_owned()
-            .with(Self::ctes([("days", days), ("agg", agg)]));
+            .with(SqlQuery::ctes([("days", days), ("agg", agg)]));
         self.fetch_all(&query)
             .await
             .with_context(|| format!("daily series for {site_id}"))
@@ -176,7 +176,7 @@ impl StatsRepository {
             .order_by("source", Order::Asc)
             .limit(Self::TOP_LIMIT)
             .to_owned()
-            .with(Self::ctes([("src", src)]));
+            .with(SqlQuery::ctes([("src", src)]));
         self.fetch_all(&query)
             .await
             .with_context(|| format!("top sources for {site_id}"))
@@ -223,7 +223,7 @@ impl StatsRepository {
             .from("bucketed")
             .group_by_col("bucket")
             .to_owned()
-            .with(Self::ctes([("ua", ua), ("ranked", ranked), ("bucketed", bucketed)]));
+            .with(SqlQuery::ctes([("ua", ua), ("ranked", ranked), ("bucketed", bucketed)]));
         self.fetch_all(&query)
             .await
             .with_context(|| format!("crawler user agents for {site_id}"))
@@ -311,7 +311,7 @@ impl StatsRepository {
                 Order::Desc,
             )
             .to_owned()
-            .with(Self::ctes([("agg", agg), ("ranked", ranked), ("bucketed", bucketed)]));
+            .with(SqlQuery::ctes([("agg", agg), ("ranked", ranked), ("bucketed", bucketed)]));
         self.fetch_all(&query)
             .await
             .with_context(|| format!("network counts for {site_id}"))
@@ -367,7 +367,7 @@ impl StatsRepository {
             .from("rows")
             .group_by_columns(["site_id", "month"])
             .to_owned()
-            .with(Self::ctes([("rows", rows)]));
+            .with(SqlQuery::ctes([("rows", rows)]));
         self.fetch_all(&query)
             .await
             .with_context(|| format!("monthly pageviews for {} sites", site_ids.len()))
@@ -375,9 +375,7 @@ impl StatsRepository {
 
     /// 执行构造好的查询，按列名映射成结果行。
     async fn fetch_all<T: FromQueryResult, S: StatementBuilder>(&self, query: &S) -> Result<Vec<T>, DbErr> {
-        T::find_by_statement(self.db.get_database_backend().build(query))
-            .all(&self.db)
-            .await
+        SqlQuery::fetch_all(&self.db, query).await
     }
 
     /// 所有统计共用的范围：本站点、`ts >= since`、未软删除。
@@ -420,14 +418,5 @@ impl StatsRepository {
     /// `CAST(SUM(col) AS bigint)`：PG 的 sum(bigint) 返回 numeric，转回 i64 才能映射。
     fn sum_bigint(column: &'static str) -> Expr {
         Expr::from(Func::sum(Expr::col(column))).cast_as("bigint")
-    }
-
-    /// 按顺序拼 WITH 子句（后面的 CTE 可以引用前面的）。
-    fn ctes<const N: usize>(parts: [(&'static str, SelectStatement); N]) -> WithClause {
-        let mut clause = WithClause::new();
-        for (name, query) in parts {
-            clause.cte(CommonTableExpression::new().query(query).table_name(Alias::new(name)).to_owned());
-        }
-        clause
     }
 }

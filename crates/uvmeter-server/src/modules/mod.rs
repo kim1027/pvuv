@@ -7,3 +7,4 @@ pub mod billing;
 pub mod event;
 pub mod site;
 pub mod stats;
+pub mod visit;

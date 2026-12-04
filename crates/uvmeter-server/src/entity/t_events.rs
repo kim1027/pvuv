@@ -2,7 +2,7 @@ use sea_orm::entity::prelude::*;
 
 use crate::entity::audit::AuditedEntity;
 
-/// 事件原始表（`t_events`），按 `ts` 月分区（分区由 `EventPartitionMaintainer` 提前建）。
+/// 事件原始表（`t_events`），按 `ts` 月分区（分区由 `MonthlyPartitionMaintainer` 提前建）。
 ///
 /// 主键是 `(id, ts)`：`id` 是雪花 ID，PG 要求分区表的主键 / 唯一约束都包含分区键，所以带上 `ts`。
 /// 另有唯一约束 `(event_id, ts)`：`event_id` 是队列消息 ID，消息重投时不变，
@@ -58,6 +58,17 @@ pub struct Model {
     pub duration_ms: Option<i64>,
     #[sea_orm(column_type = "JsonBinary", nullable)]
     pub props: Option<Json>,
+
+    /// 以下五列是报表维度，消费端写入时算好（`EventRow`），存量由 `uvmeter rebuild-derived` 补（迁移 `m20261204_000002_visits`）。
+    /// 外部来源主机（小写、去 `www.`），站内跳转为 NULL。
+    pub referrer_host: Option<String>,
+    pub browser: Option<String>,
+    /// 主版本号。
+    pub browser_version: Option<String>,
+    pub os: Option<String>,
+    pub os_version: Option<String>,
+    /// `phone` / `tablet` / `desktop`。
+    pub device: Option<String>,
 
     pub bot_score: i16,
     pub verdict: String,

@@ -1,0 +1,418 @@
+use std::collections::BTreeSet;
+
+use anyhow::Context;
+use chrono::{Duration, NaiveDate};
+use sea_orm::sea_query::{CaseStatement, Expr, ExprTrait, Func, OnConflict, Order, OverStatement, Query, WindowStatement};
+use sea_orm::{ActiveValue, ConnectionTrait, DatabaseConnection, DatabaseTransaction, EntityTrait, QueryFilter, TransactionTrait};
+use uvmeter_core::classify::channel::{ChannelClassifier, ChannelInput};
+use uvmeter_infra::snowflake::SnowflakeGenerator;
+
+use crate::entity::audit::{AuditedEntity, DbClock};
+use crate::entity::t_events::{Column as Ev, Entity as Events};
+use crate::entity::t_visitor_firsts::{Column as Vf, Entity as VisitorFirsts};
+use crate::entity::t_visits::{Column as Vi, Entity as Visits};
+use crate::entity::{t_visitor_firsts, t_visits};
+use crate::infra::sql::SqlQuery;
+use crate::modules::visit::domain::{VisitFacts, VisitKey, VisitorFacts, VisitorKey};
+
+/// 派生表的唯一写入方：按受影响的访问，从 `t_events` **整行重算** `t_visits`，再按受影响的访客从 `t_visits` 整行重算
+/// `t_visitor_firsts`（系统设计 §4）。
+///
+/// 为什么整行重算而不是按新事件增量累加（与系统设计初稿的差异）：消费是「至少一次」、事件会乱序、批量改判会改旧事件的判定，
+/// 增量累加要为每种情况各写一套补偿（只认新增行、LEAST / GREATEST、按时间比较才覆盖…），回填与改判还得另写一份聚合；
+/// 整行重算是事件的纯函数，重投、乱序、改判、回填都是「再算一遍」，逻辑只有这一份。代价是每批要回读受影响访问的全部事件——
+/// 访问很短（30 分钟无操作即断），按 `(site_id, session_id, ts)` 索引取，量很小。
+///
+/// 并发：两个消费者同时重算同一访问，先读后写的那个可能用旧快照覆盖新结果。重算放在一个带全局咨询锁的事务里串行执行：
+/// 每批先提交事件、再拿锁重算，最后一个拿到锁的一定看得到所有已提交的事件。现在只有一个消费进程，锁几乎没有竞争。
+#[derive(Debug, Clone)]
+pub struct VisitProjector {
+    db: DatabaseConnection,
+    ids: SnowflakeGenerator,
+    channels: ChannelClassifier,
+}
+
+impl VisitProjector {
+    /// `pg_advisory_xact_lock` 的键：任意固定值，只要别的地方不用（ASCII "uvvisits"）。
+    const LOCK_KEY: i64 = 0x7576_7669_7369_7473;
+    /// 判定的「差」的程度，访问取最差的（14 Traffic quality）。SQL 里的 CASE 与读回来的映射都从这一张表来。
+    const VERDICT_RANKS: &'static [(&'static str, i32)] = &[("clean", 0), ("crawler", 1), ("suspect", 2), ("bot", 3)];
+    const PAGEVIEW: &'static str = "pageview";
+    const PAGE_LEAVE: &'static str = "page_leave";
+    const CLEAN: &'static str = "clean";
+    /// 访问取**第一条事件**上的这些列（入口决定来源）；名字与 `t_events`、`t_visits`、`VisitFacts` 的字段同名。
+    const FIRST_EVENT_COLUMNS: &'static [&'static str] = &[
+        "referrer_host",
+        "utm_source",
+        "utm_medium",
+        "utm_campaign",
+        "utm_term",
+        "utm_content",
+        "click_id_type",
+        "country",
+        "region",
+        "city",
+        "device",
+        "browser",
+        "os",
+        "lang",
+        "screen_width",
+    ];
+    /// 首访取访客第一次真人访问的这些列：(`t_visits` 的列, `t_visitor_firsts` 的列)。
+    const FIRST_VISIT_COLUMNS: &'static [(&'static str, &'static str)] = &[
+        ("channel", "first_channel"),
+        ("referrer_host", "first_referrer_host"),
+        ("utm_campaign", "first_utm_campaign"),
+        ("entry_path", "first_entry_path"),
+    ];
+
+    pub fn new(db: DatabaseConnection, ids: SnowflakeGenerator) -> Self {
+        Self {
+            db,
+            ids,
+            channels: ChannelClassifier,
+        }
+    }
+
+    /// 重算这些访问，以及其中访客的首访。一个事务：失败时什么都不改，调用方不 ack、等重投再来一遍。
+    pub async fn refresh(&self, keys: &BTreeSet<VisitKey>) -> anyhow::Result<()> {
+        let (Some(first), Some(last)) = (keys.iter().map(|k| k.day).min(), keys.iter().map(|k| k.day).max()) else {
+            return Ok(());
+        };
+        let tx = self.db.begin().await.context("begin visit projection")?;
+        self.lock(&tx).await?;
+        let facts = self.visit_facts(&tx, keys, first, last).await?;
+        self.upsert_visits(&tx, &facts).await?;
+        let visitors: BTreeSet<VisitorKey> = facts
+            .iter()
+            .map(|f| VisitorKey {
+                site_id: f.site_id.clone(),
+                visitor_id: f.visitor_id.clone(),
+            })
+            .collect();
+        self.refresh_visitors(&tx, &visitors).await?;
+        tx.commit().await.context("commit visit projection")
+    }
+
+    async fn lock(&self, tx: &DatabaseTransaction) -> anyhow::Result<()> {
+        let query = Query::select()
+            .expr(Func::cust("pg_advisory_xact_lock").arg(Expr::val(Self::LOCK_KEY)))
+            .to_owned();
+        tx.execute(&query).await.context("take visit projection lock")?;
+        Ok(())
+    }
+
+    /// 从事件聚合出这些访问。三层：
+    /// `ev` 取事件并算出排序用的列 → `w` 用窗口函数取「第一条事件的来源」「入口 / 出口页」「最近的 user_id」→ 外层按访问分组计数。
+    /// 窗口与分组都只按普通列（`day` 在 `ev` 里先算成列），避开 GROUP BY 里重复参数表达式的坑（见 `StatsRepository` 的类型注释）。
+    async fn visit_facts(
+        &self,
+        tx: &DatabaseTransaction,
+        keys: &BTreeSet<VisitKey>,
+        first: NaiveDate,
+        last: NaiveDate,
+    ) -> anyhow::Result<Vec<VisitFacts>> {
+        let sessions: BTreeSet<(&str, &str)> = keys.iter().map(|k| (k.site_id.as_str(), k.session_id.as_str())).collect();
+        let start = first.and_hms_opt(0, 0, 0).unwrap_or_default().and_utc();
+        let end = (last + Duration::days(1)).and_hms_opt(0, 0, 0).unwrap_or_default().and_utc();
+
+        let ev = Query::select()
+            .columns([Ev::SiteId, Ev::SessionId, Ev::Ts, Ev::Event, Ev::Path, Ev::VisitorId, Ev::UserId, Ev::Verdict, Ev::DurationMs])
+            .columns(Self::FIRST_EVENT_COLUMNS.iter().copied())
+            // `timezone('UTC', ts)` = `ts AT TIME ZONE 'UTC'`：取 UTC 日期
+            .expr_as(Expr::from(Func::cust("timezone").args([Expr::val("UTC"), Expr::col(Ev::Ts)])).cast_as("date"), "day")
+            .expr_as(self.verdict_rank(), "verdict_rank")
+            .expr_as(Expr::col(Ev::Event).eq(Self::PAGEVIEW), "is_pageview")
+            .expr_as(Expr::col(Ev::UserId).is_null(), "no_user")
+            .from(Events)
+            .and_where(
+                Expr::tuple([Expr::col(Ev::SiteId), Expr::col(Ev::SessionId)])
+                    .is_in(sessions.iter().map(|(site, session)| Expr::tuple([Expr::val(*site), Expr::val(*session)]))),
+            )
+            .and_where(Expr::col(Ev::Ts).gte(start))
+            .and_where(Expr::col(Ev::Ts).lt(end))
+            .and_where(Events::alive())
+            .to_owned();
+
+        let mut w = Query::select();
+        w.columns(["site_id", "day", "session_id", "ts", "event", "verdict", "duration_ms", "visitor_id", "verdict_rank", "is_pageview"])
+            .from("ev")
+            // 窗口都内联写：sea-query 一条 SELECT 只支持一个命名 WINDOW（`.window()` 会覆盖前一个），不能用 `expr_window_name_as`。
+            // 入口页：pageview 优先、最早的；出口页：pageview 优先、最晚的；没有 pageview 时退回最早 / 最晚的事件
+            .expr_window_as(
+                Self::first_value("path"),
+                Self::visit_window([("is_pageview", Order::Desc), ("ts", Order::Asc)]),
+                "entry_path",
+            )
+            .expr_window_as(
+                Self::first_value("path"),
+                Self::visit_window([("is_pageview", Order::Desc), ("ts", Order::Desc)]),
+                "exit_path",
+            )
+            // 最近出现的非空 user_id（false 排在 true 前）
+            .expr_window_as(
+                Self::first_value("user_id"),
+                Self::visit_window([("no_user", Order::Asc), ("ts", Order::Desc)]),
+                "user_id",
+            );
+        for column in Self::FIRST_EVENT_COLUMNS {
+            w.expr_window_as(Self::first_value(column), Self::visit_window([("ts", Order::Asc)]), *column);
+        }
+
+        let mut query = Query::select();
+        query
+            .columns(["site_id", "day", "session_id"])
+            // 下面这些在一个访问里各行都相同（同一个窗口值，或访客 id 本就不变），MIN 只是为了能放进 GROUP BY 的结果
+            .expr_as(Func::min(Expr::col("visitor_id")), "visitor_id")
+            .expr_as(Func::min(Expr::col("user_id")), "user_id")
+            .expr_as(Func::min(Expr::col("ts")), "started_at")
+            .expr_as(Func::max(Expr::col("ts")), "ended_at")
+            .expr_as(Func::min(Expr::col("entry_path")), "entry_path")
+            .expr_as(Func::min(Expr::col("exit_path")), "exit_path")
+            .expr_as(
+                Func::count(Expr::col("ts")).filter(Expr::col("is_pageview").and(Expr::col("verdict").eq(Self::CLEAN))),
+                "pageviews_clean",
+            )
+            .expr_as(
+                Func::count(Expr::col("ts")).filter(Expr::col("is_pageview").and(Expr::col("verdict").ne(Self::CLEAN))),
+                "pageviews_excluded",
+            )
+            .expr_as(
+                Expr::from(Func::coalesce([
+                    Func::sum(Expr::col("duration_ms")).filter(Expr::col("event").eq(Self::PAGE_LEAVE)).into(),
+                    Expr::val(0i64),
+                ]))
+                .cast_as("bigint"),
+                "duration_ms",
+            )
+            .expr_as(Func::max(Expr::col("verdict_rank")), "worst_rank");
+        for column in Self::FIRST_EVENT_COLUMNS {
+            query.expr_as(Func::min(Expr::col(*column)), *column);
+        }
+        let query = query
+            .from("w")
+            .group_by_columns(["site_id", "day", "session_id"])
+            .to_owned()
+            .with(SqlQuery::ctes([("ev", ev), ("w", w.to_owned())]));
+        SqlQuery::fetch_all(tx, &query).await.context("aggregate visits from events")
+    }
+
+    /// 整行写回 `t_visits`：新访问插入，已有的除业务键、`id`、`created_at` 外全部覆盖。
+    async fn upsert_visits(&self, tx: &DatabaseTransaction, facts: &[VisitFacts]) -> anyhow::Result<()> {
+        if facts.is_empty() {
+            return Ok(());
+        }
+        let rows = facts.iter().map(|f| self.visit_row(f));
+        let on_conflict = OnConflict::columns([Vi::SiteId, Vi::Day, Vi::SessionId])
+            .update_columns([
+                Vi::VisitorId,
+                Vi::UserId,
+                Vi::StartedAt,
+                Vi::EndedAt,
+                Vi::EntryPath,
+                Vi::ExitPath,
+                Vi::PageviewsClean,
+                Vi::PageviewsExcluded,
+                Vi::DurationMs,
+                Vi::Channel,
+                Vi::ReferrerHost,
+                Vi::UtmSource,
+                Vi::UtmMedium,
+                Vi::UtmCampaign,
+                Vi::UtmTerm,
+                Vi::UtmContent,
+                Vi::ClickIdType,
+                Vi::Country,
+                Vi::Region,
+                Vi::City,
+                Vi::Device,
+                Vi::Browser,
+                Vi::Os,
+                Vi::Lang,
+                Vi::ScreenWidth,
+                Vi::WorstVerdict,
+            ])
+            .value(Vi::UpdatedAt, DbClock::now_ms())
+            .to_owned();
+        Visits::insert_many(rows)
+            .on_conflict(on_conflict)
+            .exec_without_returning(tx)
+            .await
+            .with_context(|| format!("upsert {} visits", facts.len()))?;
+        Ok(())
+    }
+
+    fn visit_row(&self, f: &VisitFacts) -> t_visits::ActiveModel {
+        let channel = self.channels.classify(&ChannelInput {
+            referrer_host: f.referrer_host.as_deref(),
+            utm_source: f.utm_source.as_deref(),
+            utm_medium: f.utm_medium.as_deref(),
+            click_id_type: f.click_id_type.as_deref(),
+        });
+        t_visits::ActiveModel {
+            id: ActiveValue::Set(self.ids.next_id()),
+            site_id: ActiveValue::Set(f.site_id.clone()),
+            day: ActiveValue::Set(f.day),
+            session_id: ActiveValue::Set(f.session_id.clone()),
+            visitor_id: ActiveValue::Set(f.visitor_id.clone()),
+            user_id: ActiveValue::Set(f.user_id.clone()),
+            started_at: ActiveValue::Set(f.started_at),
+            ended_at: ActiveValue::Set(f.ended_at),
+            entry_path: ActiveValue::Set(f.entry_path.clone()),
+            exit_path: ActiveValue::Set(f.exit_path.clone()),
+            pageviews_clean: ActiveValue::Set(f.pageviews_clean),
+            pageviews_excluded: ActiveValue::Set(f.pageviews_excluded),
+            duration_ms: ActiveValue::Set(f.duration_ms),
+            channel: ActiveValue::Set(channel.as_str().to_owned()),
+            referrer_host: ActiveValue::Set(f.referrer_host.clone()),
+            utm_source: ActiveValue::Set(f.utm_source.clone()),
+            utm_medium: ActiveValue::Set(f.utm_medium.clone()),
+            utm_campaign: ActiveValue::Set(f.utm_campaign.clone()),
+            utm_term: ActiveValue::Set(f.utm_term.clone()),
+            utm_content: ActiveValue::Set(f.utm_content.clone()),
+            click_id_type: ActiveValue::Set(f.click_id_type.clone()),
+            country: ActiveValue::Set(f.country.clone()),
+            region: ActiveValue::Set(f.region.clone()),
+            city: ActiveValue::Set(f.city.clone()),
+            device: ActiveValue::Set(f.device.clone()),
+            browser: ActiveValue::Set(f.browser.clone()),
+            os: ActiveValue::Set(f.os.clone()),
+            lang: ActiveValue::Set(f.lang.clone()),
+            screen_width: ActiveValue::Set(f.screen_width),
+            worst_verdict: ActiveValue::Set(self.verdict_of_rank(f.worst_rank).to_owned()),
+            ..Default::default()
+        }
+    }
+
+    /// 从这些访客的全部真人访问（`pageviews_clean > 0`）重算首访。已经没有真人访问的访客（被批量改判成了 bot）软删其首访行。
+    async fn refresh_visitors(&self, tx: &DatabaseTransaction, visitors: &BTreeSet<VisitorKey>) -> anyhow::Result<()> {
+        if visitors.is_empty() {
+            return Ok(());
+        }
+        let facts = self.visitor_facts(tx, visitors).await?;
+        let found: BTreeSet<(&str, &str)> = facts.iter().map(|f| (f.site_id.as_str(), f.visitor_id.as_str())).collect();
+        let gone: Vec<&VisitorKey> = visitors
+            .iter()
+            .filter(|k| !found.contains(&(k.site_id.as_str(), k.visitor_id.as_str())))
+            .collect();
+        self.upsert_visitors(tx, &facts).await?;
+        if gone.is_empty() {
+            return Ok(());
+        }
+        VisitorFirsts::soft_delete()
+            .filter(
+                Expr::tuple([Expr::col(Vf::SiteId), Expr::col(Vf::VisitorId)])
+                    .is_in(gone.iter().map(|k| Expr::tuple([Expr::val(k.site_id.as_str()), Expr::val(k.visitor_id.as_str())]))),
+            )
+            .exec(tx)
+            .await
+            .context("soft-delete visitors without human visits")?;
+        Ok(())
+    }
+
+    /// 两层：`v` 取这些访客的真人访问并用窗口取第一次访问的来源 → 外层按访客分组取首末时间。
+    async fn visitor_facts(&self, tx: &DatabaseTransaction, visitors: &BTreeSet<VisitorKey>) -> anyhow::Result<Vec<VisitorFacts>> {
+        let mut v = Query::select();
+        v.columns([Vi::SiteId, Vi::VisitorId, Vi::StartedAt, Vi::EndedAt])
+            .from(Visits)
+            .and_where(
+                Expr::tuple([Expr::col(Vi::SiteId), Expr::col(Vi::VisitorId)])
+                    .is_in(visitors.iter().map(|k| Expr::tuple([Expr::val(k.site_id.as_str()), Expr::val(k.visitor_id.as_str())]))),
+            )
+            .and_where(Expr::col(Vi::PageviewsClean).gt(0))
+            .and_where(Visits::alive());
+        for (from, to) in Self::FIRST_VISIT_COLUMNS {
+            v.expr_window_as(Self::first_value(from), Self::window(["site_id", "visitor_id"], [("started_at", Order::Asc)]), *to);
+        }
+
+        let mut query = Query::select();
+        query
+            .columns(["site_id", "visitor_id"])
+            .expr_as(Func::min(Expr::col("started_at")), "first_seen_at")
+            .expr_as(Func::max(Expr::col("ended_at")), "last_seen_at");
+        for (_, to) in Self::FIRST_VISIT_COLUMNS {
+            query.expr_as(Func::min(Expr::col(*to)), *to);
+        }
+        let query = query
+            .from("v")
+            .group_by_columns(["site_id", "visitor_id"])
+            .to_owned()
+            .with(SqlQuery::ctes([("v", v.to_owned())]));
+        SqlQuery::fetch_all(tx, &query).await.context("aggregate first visits")
+    }
+
+    async fn upsert_visitors(&self, tx: &DatabaseTransaction, facts: &[VisitorFacts]) -> anyhow::Result<()> {
+        if facts.is_empty() {
+            return Ok(());
+        }
+        let rows = facts.iter().map(|f| t_visitor_firsts::ActiveModel {
+            id: ActiveValue::Set(self.ids.next_id()),
+            site_id: ActiveValue::Set(f.site_id.clone()),
+            visitor_id: ActiveValue::Set(f.visitor_id.clone()),
+            first_day: ActiveValue::Set(f.first_seen_at.date_naive()),
+            first_seen_at: ActiveValue::Set(f.first_seen_at),
+            last_seen_at: ActiveValue::Set(f.last_seen_at),
+            first_channel: ActiveValue::Set(f.first_channel.clone()),
+            first_referrer_host: ActiveValue::Set(f.first_referrer_host.clone()),
+            first_utm_campaign: ActiveValue::Set(f.first_utm_campaign.clone()),
+            first_entry_path: ActiveValue::Set(f.first_entry_path.clone()),
+            ..Default::default()
+        });
+        let on_conflict = OnConflict::columns([Vf::SiteId, Vf::VisitorId])
+            .update_columns([
+                Vf::FirstDay,
+                Vf::FirstSeenAt,
+                Vf::LastSeenAt,
+                Vf::FirstChannel,
+                Vf::FirstReferrerHost,
+                Vf::FirstUtmCampaign,
+                Vf::FirstEntryPath,
+            ])
+            .value(Vf::UpdatedAt, DbClock::now_ms())
+            // 之前软删过的（访客曾被改判为 bot、又改回来）复活
+            .value(Vf::DeletedAt, Expr::val(VisitorFirsts::ALIVE))
+            .to_owned();
+        VisitorFirsts::insert_many(rows)
+            .on_conflict(on_conflict)
+            .exec_without_returning(tx)
+            .await
+            .with_context(|| format!("upsert {} first visits", facts.len()))?;
+        Ok(())
+    }
+
+    /// `CASE WHEN verdict = 'bot' THEN 3 … ELSE 0 END`。
+    fn verdict_rank(&self) -> Expr {
+        let mut case = CaseStatement::new();
+        for (verdict, rank) in Self::VERDICT_RANKS.iter().filter(|(_, rank)| *rank > 0) {
+            case = case.case(Expr::col(Ev::Verdict).eq(*verdict), *rank);
+        }
+        case.finally(0).into()
+    }
+
+    fn verdict_of_rank(&self, rank: i32) -> &'static str {
+        Self::VERDICT_RANKS
+            .iter()
+            .find(|(_, r)| *r == rank)
+            .map_or(Self::CLEAN, |(verdict, _)| verdict)
+    }
+
+    /// 按访问分区的窗口。
+    fn visit_window<const N: usize>(order: [(&'static str, Order); N]) -> WindowStatement {
+        Self::window(["site_id", "day", "session_id"], order)
+    }
+
+    fn window<const P: usize, const N: usize>(partition: [&'static str; P], order: [(&'static str, Order); N]) -> WindowStatement {
+        let mut window = WindowStatement::new();
+        for column in partition {
+            window.partition_by(column);
+        }
+        for (column, direction) in order {
+            window.order_by(column, direction);
+        }
+        window
+    }
+
+    fn first_value(column: &'static str) -> Expr {
+        Func::cust("first_value").arg(Expr::col(column)).into()
+    }
+}
