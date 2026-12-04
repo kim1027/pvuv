@@ -1,3 +1,4 @@
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uvmeter_infra::snowflake::SnowflakeId;
 
@@ -29,6 +30,9 @@ pub struct SessionView {
     /// 都会调 `/auth/me`、访客也调：定价页的内测横幅与控制台都读它，前端不另设开关（2026-12-04 产品负责人：
     /// 「把后端配置的开关，通过用户信息接口返回，共用一个逻辑」）。
     pub free_beta: bool,
+    /// 内测按日期结束的时刻（`UVMETER_BILLING__FREE_BETA_ENDS`）；定价页的通知期横幅（07f）、控制台的通知条（10k）
+    /// 与结束后的说明（10l）读它。不限期内测或正常收费时为 null。
+    pub free_beta_ends_at: Option<DateTime<Utc>>,
 }
 
 /// 登出响应。

@@ -25,12 +25,14 @@ use crate::modules::auth::user_repository::UserRepository;
 use crate::modules::billing::catalog_sync::{CatalogSyncOptions, WaffoCatalogSync};
 use crate::modules::billing::checkout_repository::CheckoutRepository;
 use crate::modules::billing::checkout_service::CheckoutService;
+use crate::modules::billing::free_beta::FreeBeta;
 use crate::modules::billing::gateway::WaffoGateway;
 use crate::modules::billing::payment_event_service::PaymentEventService;
 use crate::modules::billing::payment_repository::PaymentRepository;
 use crate::modules::billing::price_repository::PriceRepository;
 use crate::modules::billing::subscription_repository::SubscriptionRepository;
 use crate::modules::billing::subscription_service::SubscriptionService;
+use crate::modules::billing::usage_service::UsageService;
 use crate::modules::event::consumer::EventConsumer;
 use crate::modules::event::event_repository::PgEventStore;
 use crate::modules::event::partition::EventPartitionMaintainer;
@@ -111,7 +113,9 @@ impl App {
             SiteRepository::new(self.db.clone(), self.ids.clone()),
             self.site_edge_publisher()?,
         );
-        let stats = StatsService::new(sites.clone(), StatsRepository::new(self.db.clone()));
+        let stats_repository = StatsRepository::new(self.db.clone());
+        let stats = StatsService::new(sites.clone(), stats_repository.clone());
+        let free_beta = FreeBeta::new(&self.config.billing);
         let waffo = self.waffo_gateway()?;
         let subscriptions = SubscriptionRepository::new(self.db.clone(), self.ids.clone());
         let prices = PriceRepository::new(self.db.clone(), self.ids.clone());
@@ -121,7 +125,7 @@ impl App {
             health: HealthProbe::new(self.db.clone()),
             auth,
             session_cookie: SessionCookie::new(auth_config.cookie_secure, auth_config.session_days),
-            sites,
+            sites: sites.clone(),
             stats,
             checkout: CheckoutService::new(
                 waffo.clone(),
@@ -130,15 +134,16 @@ impl App {
                 checkouts.clone(),
                 self.ids.clone(),
                 &auth_config.app_base_url,
-                self.config.billing.free_beta,
+                free_beta,
             ),
             subscription: SubscriptionService::new(
                 waffo.clone(),
                 subscriptions.clone(),
                 prices,
                 payments.clone(),
-                self.config.billing.free_beta,
+                free_beta,
             ),
+            usage: UsageService::new(sites, stats_repository),
             payment_events: PaymentEventService::new(waffo, subscriptions, checkouts, payments),
         })
     }

@@ -12,6 +12,7 @@ use crate::modules::billing::domain::{
     SubscriptionStatus,
 };
 use crate::modules::billing::error::BillingError;
+use crate::modules::billing::free_beta::FreeBeta;
 use crate::modules::billing::gateway::{CheckoutArgs, HostedSession, WaffoGateway};
 use crate::modules::billing::plan_change_policy::PlanChangePolicy;
 use crate::modules::billing::price_repository::PriceRepository;
@@ -33,8 +34,8 @@ pub struct CheckoutService {
     checkouts: CheckoutRepository,
     ids: SnowflakeGenerator,
     app_base_url: String,
-    /// 免费内测（`BillingConfig::free_beta`）：打开时不开收银台、也不换方案。
-    free_beta: bool,
+    /// 免费内测：期间不开收银台、也不换方案；到结束日自动放开（见 `FreeBeta`）。
+    free_beta: FreeBeta,
 }
 
 impl CheckoutService {
@@ -48,7 +49,7 @@ impl CheckoutService {
         checkouts: CheckoutRepository,
         ids: SnowflakeGenerator,
         app_base_url: &str,
-        free_beta: bool,
+        free_beta: FreeBeta,
     ) -> Self {
         Self {
             gateway,
@@ -66,7 +67,7 @@ impl CheckoutService {
     /// 内测期间先于一切拦下（40331）：放过去就是让人在「免费」的时候付钱。已有订阅的换方案也一起拦 ——
     /// 内测里换档没有意义（量与站点数都不限），升级还会立即扣款。
     pub async fn checkout(&self, user: &User, input: CheckoutInput) -> Result<CheckoutCreated, ApiError> {
-        if self.free_beta {
+        if self.free_beta.is_on() {
             return Err(BillingError::FreeBeta.into());
         }
         let gateway = self.gateway.as_ref().ok_or(BillingError::Unavailable)?;

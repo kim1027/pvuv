@@ -55,6 +55,27 @@ export class PlanCatalog {
     return PlanCatalog.PLANS[PlanCatalog.PLANS.length - 1];
   }
 
+  /** 按 id 找套餐；认不出（后端加了前端还没有的档）时按免费档，与后端「认不出的价格按免费档」一致。 */
+  static byId(id: PlanId): Plan {
+    return PlanCatalog.PLANS.find((plan) => plan.id === id) ?? PlanCatalog.free();
+  }
+
+  /**
+   * 后端价格代码（`starter_month`、`growth_year`，见 backend `PlanCatalog::PRICES`）所属的套餐：代码以套餐 id 开头。
+   * @param priceCode 价格代码
+   */
+  static fromPriceCode(priceCode: string): Plan {
+    return PlanCatalog.byId(priceCode.split('_')[0] as PlanId);
+  }
+
+  /**
+   * 这个月用量放得下的最便宜一档（设计稿 10j「FITS THIS MONTH」，2026-12-04 产品负责人「保留」）；比最高档还多时给最高档。
+   * @param pageviews 本月真人 pageview
+   */
+  static fitting(pageviews: number): Plan {
+    return PlanCatalog.PLANS.find((plan) => plan.pageviews >= pageviews) ?? PlanCatalog.top();
+  }
+
   /** `10,000` 这类千分位写法。 */
   static pageviewsText(plan: Plan): string {
     return NumberFormat.int(plan.pageviews);

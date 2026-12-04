@@ -10,6 +10,7 @@ pub mod checkout_service;
 pub mod controller;
 pub mod domain;
 pub mod error;
+pub mod free_beta;
 pub mod gateway;
 pub mod payment_event;
 pub mod payment_event_service;
@@ -19,6 +20,7 @@ pub mod price_repository;
 pub mod subscription_policy;
 pub mod subscription_repository;
 pub mod subscription_service;
+pub mod usage_service;
 
 use axum::Router;
 use axum::routing::{get, post};
@@ -39,6 +41,7 @@ impl BillingModule {
             .route("/billing/subscription/resume", post(BillingController::resume))
             .route("/billing/portal", post(BillingController::portal))
             .route("/billing/payments", get(BillingController::payments))
+            .route("/billing/usage", get(BillingController::usage))
             .route("/billing/webhooks/waffo", post(BillingController::waffo_webhook))
     }
 }

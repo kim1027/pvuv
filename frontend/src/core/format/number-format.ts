@@ -34,6 +34,7 @@ export class DateFormat {
   private static readonly ADDED = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   private static readonly CALENDAR = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
   private static readonly CALENDAR_LONG = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  private static readonly MONTH = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' });
 
   /** `2026-12-02` → `Dec 2`。 */
   static shortDay(isoDate: string): string {
@@ -61,5 +62,17 @@ export class DateFormat {
   /** 同上，月份写全：`December 3, 2026`（条款与隐私的「Last updated」）。 */
   static calendarDayLong(isoDate: string): string {
     return DateFormat.CALENDAR_LONG.format(new Date(`${isoDate}T00:00:00Z`));
+  }
+
+  /**
+   * 计费月（UTC 自然月，Plan & usage 设计稿 10）：`2026-12-01` → 月名 `Dec`、整月 `Dec 1–31`、下月 1 日 `Jan 1`（「Resets Jan 1」）。
+   * @param isoMonth 该月任一天，通常是 1 日（`YYYY-MM-DD`）
+   */
+  static billingMonth(isoMonth: string): { name: string; span: string; resets: string } {
+    const first = new Date(`${isoMonth.slice(0, 7)}-01T00:00:00Z`);
+    const next = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 1));
+    const lastDay = new Date(next.getTime() - 86_400_000).getUTCDate();
+    const name = DateFormat.MONTH.format(first);
+    return { name, span: `${name} 1–${lastDay}`, resets: DateFormat.SHORT.format(next) };
   }
 }

@@ -1,23 +1,29 @@
 import { Link, useLocation, useNavigate, useParams } from '@tanstack/react-router';
 import { observer } from 'mobx-react';
+import { useEffect } from 'react';
 import { Logo } from '@/components/Logo';
 import { SiteConfig } from '@/core/site/config';
 import { Cx } from '@/core/ui/cx';
+import PlanBlock from '@/layouts/ConsoleLayout/PlanBlock';
 import { useStores } from '@/stores';
 
 /**
  * 侧栏（设计稿 W0 Sidebar，2026-12-02 产品负责人「侧边栏宽度放大」→ 280px）：
- * Logo · 「+ New site」· All sites · 你的站点（当前站点展开 Dashboard / Settings & code）· 底部 Install guide / Help。
+ * Logo · 「+ New site」· All sites · 你的站点（当前站点展开 Dashboard / Settings & code）· 底部套餐块（`PlanBlock`）· Install guide / Contact support。
  *
- * Install guide 与 Help 在 v1 没有页面：设计稿的决定是按钮说明「还没有」，而不是链到一个空页（Design notes › NOT IN V1）。
+ * 侧栏常驻，所以套餐与用量由这里第一次加载（`BillingStore.ensureLoaded`），Plan & usage 页进来时再刷新。
  */
 const Sidebar = observer(() => {
-  const { sites, ui } = useStores();
+  const { sites, billing } = useStores();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const params = useParams({ strict: false }) as { siteId?: string };
   const onSettings = pathname.endsWith('/settings');
   const onList = pathname === '/sites' || pathname === '/sites/';
+
+  useEffect(() => {
+    billing.ensureLoaded();
+  }, [billing]);
 
   const newSite = () => {
     sites.openCreate();
@@ -103,13 +109,17 @@ const Sidebar = observer(() => {
         );
       })}
 
-      <div className="mt-auto flex flex-col gap-0.5 pt-4">
-        <button type="button" onClick={() => ui.toast('The install guide is coming soon')} className={Cx.join(row, 'text-[13px] text-muted')}>
-          Install guide
-        </button>
-        <button type="button" onClick={() => ui.toast('Help is coming soon')} className={Cx.join(row, 'text-[13px] text-muted')}>
-          Help
-        </button>
+      <div className="mt-auto flex flex-col gap-2 pt-4">
+        <PlanBlock />
+        {/* Flow v2：安装指南已有真页面（06），Help 改成 Contact support（没有帮助中心，就是一封邮件） */}
+        <div className="flex flex-col gap-0.5">
+          <Link to="/docs/install-analytics-script" className={Cx.join(row, 'text-[13px] text-muted no-underline')}>
+            Install guide
+          </Link>
+          <a href={`mailto:${SiteConfig.SUPPORT_EMAIL}`} className={Cx.join(row, 'text-[13px] text-muted no-underline')}>
+            Contact support
+          </a>
+        </div>
       </div>
     </aside>
   );

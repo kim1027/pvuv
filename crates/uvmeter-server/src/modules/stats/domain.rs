@@ -128,6 +128,16 @@ pub struct NetworkCountRow {
     pub suspect_pageviews: i64,
 }
 
+/// 仓储层的原始行：某站点某 UTC 月的 pageview（计费用量，见 `StatsRepository::monthly_pageviews`）。
+#[derive(Debug, Clone, FromQueryResult)]
+pub struct MonthlySitePageviews {
+    pub site_id: String,
+    /// 该月 1 日。
+    pub month: NaiveDate,
+    pub pageviews: i64,
+    pub excluded_pageviews: i64,
+}
+
 impl StatsQuery {
     const DEFAULT_DAYS: u32 = 7;
     /// 上限一年：再长的区间应当走预聚合表，扫原始事件会拖垮数据库。

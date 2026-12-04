@@ -4,6 +4,7 @@ use crate::modules::auth::session_cookie::SessionCookie;
 use crate::modules::billing::checkout_service::CheckoutService;
 use crate::modules::billing::payment_event_service::PaymentEventService;
 use crate::modules::billing::subscription_service::SubscriptionService;
+use crate::modules::billing::usage_service::UsageService;
 use crate::modules::site::service::SiteService;
 use crate::modules::stats::service::StatsService;
 
@@ -18,5 +19,7 @@ pub struct AppState {
     /// 计费：结账、我的订阅、Waffo 回调。
     pub checkout: CheckoutService,
     pub subscription: SubscriptionService,
+    /// 用量（Plan & usage 与侧栏套餐块的数字）。
+    pub usage: UsageService,
     pub payment_events: PaymentEventService,
 }

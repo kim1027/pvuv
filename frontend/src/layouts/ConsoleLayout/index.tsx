@@ -3,6 +3,7 @@ import { observer } from 'mobx-react';
 import { useEffect } from 'react';
 import { Button } from '@/components/Button';
 import { Notice } from '@/components/Notice';
+import BetaNoticeStrip from '@/layouts/ConsoleLayout/BetaNoticeStrip';
 import NewSiteDialog from '@/layouts/ConsoleLayout/NewSiteDialog';
 import Sidebar from '@/layouts/ConsoleLayout/Sidebar';
 import TopStrip from '@/layouts/ConsoleLayout/TopStrip';
@@ -19,10 +20,13 @@ import { useStores } from '@/stores';
  * 侧栏、列表页、设置页都依赖这份列表，失败时它们各自只会是空的，原因与出路统一在这里给。
  */
 const ConsoleLayout = observer(() => {
-  const { auth, sites } = useStores();
+  const { auth, sites, billing } = useStores();
   const navigate = useNavigate();
   const location = useLocation();
   const listError = sites.loaded ? null : sites.state.of('list').errorMsg;
+  // 10k 通知条：只在通知期、没关过、且不在 Plan & usage（那里有完整的说明条）时出现
+  const endsAt = auth.beta.phase === 'ending' ? auth.freeBetaEndsAt : null;
+  const showBetaNotice = endsAt !== null && location.pathname !== '/billing' && !billing.isNoticeHidden(endsAt);
 
   useEffect(() => {
     void sites.ensureLoaded();
@@ -41,6 +45,7 @@ const ConsoleLayout = observer(() => {
       </div>
       <div className="flex min-w-0 flex-[999_1_560px] flex-col">
         <TopStrip />
+        {showBetaNotice && endsAt ? <BetaNoticeStrip endsAt={endsAt} /> : null}
         {listError ? (
           <div className="px-8 pt-7">
             <Notice

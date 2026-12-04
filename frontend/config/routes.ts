@@ -16,6 +16,7 @@ const routes: readonly string[] = [
   '/sites',
   '/sites/:siteId',
   '/sites/:siteId/settings',
+  '/billing',
 ];
 
 export default routes;

@@ -46,6 +46,7 @@ impl AuthController {
         SessionView {
             user,
             free_beta: state.subscription.free_beta(),
+            free_beta_ends_at: state.subscription.free_beta_ends_at(),
         }
     }
 }

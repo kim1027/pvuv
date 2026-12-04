@@ -9,7 +9,8 @@ use sea_orm::{DatabaseConnection, DbErr, FromQueryResult, StatementBuilder};
 use crate::entity::audit::AuditedEntity;
 use crate::entity::t_events::{Column as Ev, Entity as Events};
 use crate::modules::stats::domain::{
-    CrawlerUaRow, DailyPoint, NetworkCountRow, Overview, PageRow, QualityRow, SignalCountRow, SourceRow,
+    CrawlerUaRow, DailyPoint, MonthlySitePageviews, NetworkCountRow, Overview, PageRow, QualityRow, SignalCountRow,
+    SourceRow,
 };
 
 /// 看板查询。目前直接扫 `t_events`（按 site_id + event + ts 索引，月分区裁剪）；量上来后改读预聚合表，接口不变。
@@ -329,6 +330,47 @@ impl StatsRepository {
         self.fetch_all(&query)
             .await
             .with_context(|| format!("quality for {site_id}"))
+    }
+
+    /// 计费用量：多个站点按 UTC 自然月分组的 pageview（clean 与被排除的分开）。`since` 应是某月 1 日零点（UTC）。
+    ///
+    /// 放在这里而不是计费域：它读的是 `t_events`，口径（clean、未软删除、只算 pageview）与看板必须同一份，
+    /// 不在两处各写一遍判据。只回有数据的 (站点, 月)，补 0 由调用方做。
+    pub async fn monthly_pageviews(
+        &self,
+        site_ids: &[String],
+        since: DateTime<Utc>,
+    ) -> anyhow::Result<Vec<MonthlySitePageviews>> {
+        // `date_trunc('month', ts AT TIME ZONE 'UTC')::date`：该行所在月的 1 日（UTC）
+        let month = Expr::from(Func::cust("date_trunc").args([
+            Expr::val("month"),
+            Func::cust("timezone").args([Expr::val("UTC"), Expr::col(Ev::Ts)]).into(),
+        ]))
+        .cast_as("date");
+        let rows = Query::select()
+            .columns([Ev::SiteId, Ev::Verdict])
+            .expr_as(month, "month")
+            .from(Events)
+            .cond_where(
+                Condition::all()
+                    .add(Expr::col(Ev::SiteId).is_in(site_ids.iter().map(String::as_str)))
+                    .add(Expr::col(Ev::Ts).gte(since))
+                    .add(Events::alive()),
+            )
+            .and_where(Self::is_pageview())
+            .to_owned();
+        // 月份先在 CTE 里算成普通列，外层按列名分组（见类型注释里 GROUP BY 的坑）
+        let query = Query::select()
+            .columns(["site_id", "month"])
+            .expr_as(Self::count_all().filter(Expr::col("verdict").eq(Self::CLEAN)), "pageviews")
+            .expr_as(Self::count_all().filter(Expr::col("verdict").ne(Self::CLEAN)), "excluded_pageviews")
+            .from("rows")
+            .group_by_columns(["site_id", "month"])
+            .to_owned()
+            .with(Self::ctes([("rows", rows)]));
+        self.fetch_all(&query)
+            .await
+            .with_context(|| format!("monthly pageviews for {} sites", site_ids.len()))
     }
 
     /// 执行构造好的查询，按列名映射成结果行。

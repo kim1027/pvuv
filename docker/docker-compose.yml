@@ -67,6 +67,8 @@ services:
     #                           {APP_BASE_URL}/oauth/callback。
     # UVMETER_CLOUDFLARE__*        本地一般不配：不配时新建站点只写库、不同步边缘 KV，也不从队列消费。
     # UVMETER_BILLING__FREE_BETA   免费内测开关，缺省 true（不卖套餐、不限量）；联调付费流程时设 false。
+    # UVMETER_BILLING__FREE_BETA_ENDS  内测结束日（如 2027-02-01，UTC 某月 1 日）；不设 = 不限期。设了即进入通知期，
+    #                           本地看 07f / 10k 设一个将来的日子，看 10l 设一个过去的日子。
     env_file: *env_file
     depends_on:
       db:

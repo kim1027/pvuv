@@ -16,6 +16,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as ConsoleBillingRouteImport } from './routes/_console/billing'
 import { Route as DocsInstallAnalyticsScriptRouteImport } from './routes/docs.install-analytics-script'
 import { Route as OauthCallbackRouteImport } from './routes/oauth.callback'
 import { Route as ConsoleSitesIndexRouteImport } from './routes/_console/sites.index'
@@ -56,6 +57,11 @@ const TermsRoute = TermsRouteImport.update({
   path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ConsoleBillingRoute = ConsoleBillingRouteImport.update({
+  id: '/billing',
+  path: '/billing',
+  getParentRoute: () => ConsoleRoute,
+} as any)
 const DocsInstallAnalyticsScriptRoute =
   DocsInstallAnalyticsScriptRouteImport.update({
     id: '/docs/install-analytics-script',
@@ -91,6 +97,7 @@ export interface FileRoutesByFullPath {
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
+  '/billing': typeof ConsoleBillingRoute
   '/docs/install-analytics-script': typeof DocsInstallAnalyticsScriptRoute
   '/oauth/callback': typeof OauthCallbackRoute
   '/sites/': typeof ConsoleSitesIndexRoute
@@ -104,6 +111,7 @@ export interface FileRoutesByTo {
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
+  '/billing': typeof ConsoleBillingRoute
   '/docs/install-analytics-script': typeof DocsInstallAnalyticsScriptRoute
   '/oauth/callback': typeof OauthCallbackRoute
   '/sites': typeof ConsoleSitesIndexRoute
@@ -119,6 +127,7 @@ export interface FileRoutesById {
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
+  '/_console/billing': typeof ConsoleBillingRoute
   '/docs/install-analytics-script': typeof DocsInstallAnalyticsScriptRoute
   '/oauth/callback': typeof OauthCallbackRoute
   '/_console/sites/': typeof ConsoleSitesIndexRoute
@@ -134,6 +143,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/privacy'
     | '/terms'
+    | '/billing'
     | '/docs/install-analytics-script'
     | '/oauth/callback'
     | '/sites/'
@@ -147,6 +157,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/privacy'
     | '/terms'
+    | '/billing'
     | '/docs/install-analytics-script'
     | '/oauth/callback'
     | '/sites'
@@ -161,6 +172,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/privacy'
     | '/terms'
+    | '/_console/billing'
     | '/docs/install-analytics-script'
     | '/oauth/callback'
     | '/_console/sites/'
@@ -231,6 +243,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_console/billing': {
+      id: '/_console/billing'
+      path: '/billing'
+      fullPath: '/billing'
+      preLoaderRoute: typeof ConsoleBillingRouteImport
+      parentRoute: typeof ConsoleRoute
+    }
     '/docs/install-analytics-script': {
       id: '/docs/install-analytics-script'
       path: '/docs/install-analytics-script'
@@ -270,12 +289,14 @@ declare module '@tanstack/react-router' {
 }
 
 interface ConsoleRouteChildren {
+  ConsoleBillingRoute: typeof ConsoleBillingRoute
   ConsoleSitesIndexRoute: typeof ConsoleSitesIndexRoute
   ConsoleSitesSiteIdSettingsRoute: typeof ConsoleSitesSiteIdSettingsRoute
   ConsoleSitesSiteIdIndexRoute: typeof ConsoleSitesSiteIdIndexRoute
 }
 
 const ConsoleRouteChildren: ConsoleRouteChildren = {
+  ConsoleBillingRoute: ConsoleBillingRoute,
   ConsoleSitesIndexRoute: ConsoleSitesIndexRoute,
   ConsoleSitesSiteIdSettingsRoute: ConsoleSitesSiteIdSettingsRoute,
   ConsoleSitesSiteIdIndexRoute: ConsoleSitesSiteIdIndexRoute,

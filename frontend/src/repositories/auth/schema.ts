@@ -13,9 +13,14 @@ export type User = z.infer<typeof UserSchema>;
 
 /**
  * 登录态（`/auth/me` 与 `/auth/google`）。`user` 为 null = 访客（2026-12-04 起 `/auth/me` 对访客回 200 + null，不再回 401）；
- * `free_beta` 是后端的免费内测开关 `UVMETER_BILLING__FREE_BETA`，前端只从这里读，没有自己的开关。
+ * `free_beta` 是后端的免费内测开关 `UVMETER_BILLING__FREE_BETA`，前端只从这里读，没有自己的开关；
+ * `free_beta_ends_at` 是按日期结束内测的时刻（ISO，`UVMETER_BILLING__FREE_BETA_ENDS`），与 `free_beta` 合起来见 `FreeBeta`。
  */
-export const SessionSchema = z.object({ user: UserSchema.nullable(), free_beta: z.boolean() });
+export const SessionSchema = z.object({
+  user: UserSchema.nullable(),
+  free_beta: z.boolean(),
+  free_beta_ends_at: z.string().nullable(),
+});
 export type Session = z.infer<typeof SessionSchema>;
 
 export const LogoutSchema = z.object({ logged_out: z.boolean() });

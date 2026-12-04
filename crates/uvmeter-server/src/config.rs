@@ -1,6 +1,7 @@
 use std::path::Path;
 
 use anyhow::Context;
+use chrono::NaiveDate;
 use config::{Config, Environment, File};
 use serde::Deserialize;
 use uvmeter_infra::google::GoogleConfig;
@@ -47,6 +48,9 @@ pub struct BillingConfig {
     ///
     /// **缺省打开**：忘了配时宁可多送一段免费，也不在用户以为免费的时候拦下或收钱。关掉要显式设 `false`。
     pub free_beta: bool,
+    /// 内测结束日（`UVMETER_BILLING__FREE_BETA_ENDS=2027-02-01`，UTC，取某月 1 日）。不设 = 不限期。
+    /// 设了就进入通知期，到那天零点自动结束（设计稿 07f / 10k / 10l，规则与「为什么至少提前一个月设」见 `FreeBeta`）。
+    pub free_beta_ends: Option<NaiveDate>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -159,7 +163,10 @@ impl Default for AuthConfig {
 
 impl Default for BillingConfig {
     fn default() -> Self {
-        Self { free_beta: true }
+        Self {
+            free_beta: true,
+            free_beta_ends: None,
+        }
     }
 }
 

@@ -8,7 +8,7 @@ use crate::http::extract::ApiJson;
 use crate::http::state::AppState;
 use crate::modules::auth::current_user::CurrentUser;
 use crate::modules::billing::domain::{
-    BillingOverview, CheckoutCreated, CheckoutInput, CheckoutView, PaymentView, PortalView,
+    BillingOverview, CheckoutCreated, CheckoutInput, CheckoutView, PaymentView, PortalView, UsageView,
 };
 use crate::modules::billing::payment_event_service::WebhookOutcome;
 
@@ -69,6 +69,11 @@ impl BillingController {
         CurrentUser(user): CurrentUser,
     ) -> Result<ApiOk<Vec<PaymentView>>, ApiError> {
         Ok(ApiOk(state.subscription.payments(&user).await?))
+    }
+
+    /// `GET /api/billing/usage`
+    pub async fn usage(State(state): State<AppState>, CurrentUser(user): CurrentUser) -> Result<ApiOk<UsageView>, ApiError> {
+        Ok(ApiOk(state.usage.usage(&user).await?))
     }
 
     /// `POST /api/billing/webhooks/waffo`：Waffo 回调。

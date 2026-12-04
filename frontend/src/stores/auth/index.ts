@@ -1,6 +1,7 @@
 import { HttpClient } from '@uvmeter/http-client';
 import { inject, injectable } from '@uvmeter/ioc';
 import { makeAutoObservable, runInAction } from 'mobx';
+import { FreeBeta } from '@/core/billing/free-beta';
 import { SessionExpiry } from '@/core/http-client/session-expiry';
 import { AuthRepository } from '@/repositories/auth/auth.repository';
 import { AuthErrorCode, type Session, type User } from '@/repositories/auth/schema';
@@ -37,6 +38,8 @@ export class AuthStore {
    * 公开页的预渲染是非内测版，确认后再切（与 `EntryLink` 同一个时机），所以内测横幅不进预渲染的 HTML。
    */
   freeBeta = false;
+  /** 内测按日期结束的时刻（ISO），随 `/auth/me` 下发；与 `freeBeta` 合成 `beta`。 */
+  freeBetaEndsAt: string | null = null;
   readonly google = new GoogleOAuth();
   private resolving: Promise<void> | null = null;
 
@@ -55,6 +58,11 @@ export class AuthStore {
 
   get isLoggedIn(): boolean {
     return this.user !== null;
+  }
+
+  /** 免费内测的阶段与文案（定价页、Plan & usage、侧栏、通知条都读它）。 */
+  get beta(): FreeBeta {
+    return new FreeBeta(this.freeBeta, this.freeBetaEndsAt);
   }
 
   /** 头像里的两个字母：名字的首字母，没有名字用邮箱的前两位。 */
@@ -115,7 +123,9 @@ export class AuthStore {
    */
   private applySession(session: Session | null): void {
     this.user = session?.user ?? null;
-    if (session) this.freeBeta = session.free_beta;
+    if (!session) return;
+    this.freeBeta = session.free_beta;
+    this.freeBetaEndsAt = session.free_beta_ends_at;
   }
 
   private static errorOf(code: number): SignInError {

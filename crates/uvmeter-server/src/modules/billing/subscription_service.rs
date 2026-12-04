@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use chrono::Utc;
+use chrono::{DateTime, Utc};
 use sea_orm::ActiveValue;
 use tracing::info;
 
@@ -13,6 +13,7 @@ use crate::modules::billing::domain::{
     PlanView, PortalView, SubscriptionStatus, SubscriptionView,
 };
 use crate::modules::billing::error::BillingError;
+use crate::modules::billing::free_beta::FreeBeta;
 use crate::modules::billing::gateway::WaffoGateway;
 use crate::modules::billing::payment_repository::PaymentRepository;
 use crate::modules::billing::plan_change_policy::PlanChangePolicy;
@@ -30,8 +31,8 @@ pub struct SubscriptionService {
     subscriptions: SubscriptionRepository,
     prices: PriceRepository,
     payments: PaymentRepository,
-    /// 免费内测（`BillingConfig::free_beta`）：打开时概览报「不能买」，取消 / 恢复 / 门户 / 账单照常（管的是已付的钱）。
-    free_beta: bool,
+    /// 免费内测（`FreeBeta`）：期间概览报「不能买」，取消 / 恢复 / 门户 / 账单照常（管的是已付的钱）。
+    free_beta: FreeBeta,
 }
 
 impl SubscriptionService {
@@ -43,7 +44,7 @@ impl SubscriptionService {
         subscriptions: SubscriptionRepository,
         prices: PriceRepository,
         payments: PaymentRepository,
-        free_beta: bool,
+        free_beta: FreeBeta,
     ) -> Self {
         Self {
             gateway,
@@ -57,7 +58,12 @@ impl SubscriptionService {
     /// 此刻是否免费内测。前端只从 `/api/auth/me` 的 `free_beta` 读它（`AuthController` 调这里），计费概览也用这里，
     /// 不各读一遍配置。
     pub fn free_beta(&self) -> bool {
-        self.free_beta
+        self.free_beta.is_on()
+    }
+
+    /// 内测结束的时刻（按日期结束时才有，含已过的；语义见 `FreeBeta::ends_at`）。与 `free_beta` 一起出现在 `/api/auth/me` 与概览里。
+    pub fn free_beta_ends_at(&self) -> Option<DateTime<Utc>> {
+        self.free_beta.ends_at()
     }
 
     /// `GET /api/billing/subscription`
@@ -82,6 +88,7 @@ impl SubscriptionService {
             change_options,
             payable,
             free_beta: self.free_beta(),
+            free_beta_ends_at: self.free_beta_ends_at(),
         })
     }
 

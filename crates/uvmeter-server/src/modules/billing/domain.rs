@@ -1,4 +1,4 @@
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, NaiveDate, Utc};
 use sea_orm::entity::prelude::*;
 use serde::{Deserialize, Serialize};
 use uvmeter_infra::snowflake::SnowflakeId;
@@ -139,6 +139,40 @@ pub struct BillingOverview {
     /// 免费内测中（`UVMETER_BILLING__FREE_BETA`）：`plan` 仍是账号真实的套餐，但它的量与站点数**不拦**，
     /// 前端据此显示内测说明而不是用量条与升级入口。
     pub free_beta: bool,
+    /// 内测按日期结束的时刻（UTC 某月 1 日零点）；不限期内测或正常收费时为 null。与 `free_beta` 组合出通知期 / 已结束，
+    /// 语义见 `FreeBeta::ends_at`。
+    pub free_beta_ends_at: Option<DateTime<Utc>>,
+}
+
+/// `GET /api/billing/usage`：本账号按 UTC 自然月的真人（clean）pageview —— Plan & usage 页（设计稿 10 / 10j）与侧栏套餐块的数字。
+///
+/// 只统计账号**现有**站点（已删站点不算，与看板一致）；套餐上限的执行（Phase 4，200% 暂停）以后也从这份口径取。
+#[derive(Debug, Clone, Serialize)]
+pub struct UsageView {
+    /// 本月 1 日（UTC），前端拿它写「Dec 1–31 (UTC)」。
+    pub month: NaiveDate,
+    /// 本月真人 pageview（计费口径）。
+    pub pageviews: i64,
+    /// 本月被排除的 pageview（suspect / bot / crawler，不计费，单独展示）。
+    pub excluded_pageviews: i64,
+    /// 本月各站点的真人 pageview，多的在前。
+    pub sites: Vec<SiteUsage>,
+    /// 含本月在内最近 6 个月，旧的在前；没有数据的月记 0。
+    pub history: Vec<MonthUsage>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct SiteUsage {
+    pub site_id: String,
+    pub name: String,
+    pub pageviews: i64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct MonthUsage {
+    /// 该月 1 日（UTC）。
+    pub month: NaiveDate,
+    pub pageviews: i64,
 }
 
 /// 套餐的量。
