@@ -17,6 +17,7 @@ pub mod payment_event_service;
 pub mod payment_repository;
 pub mod plan_change_policy;
 pub mod price_repository;
+pub mod rule_limit;
 pub mod subscription_policy;
 pub mod subscription_repository;
 pub mod subscription_service;

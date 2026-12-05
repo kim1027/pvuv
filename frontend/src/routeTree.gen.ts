@@ -22,6 +22,7 @@ import { Route as OauthCallbackRouteImport } from './routes/oauth.callback'
 import { Route as ConsoleSitesIndexRouteImport } from './routes/_console/sites.index'
 import { Route as ConsoleSitesSiteIdIndexRouteImport } from './routes/_console/sites.$siteId.index'
 import { Route as ConsoleSitesSiteIdAudienceRouteImport } from './routes/_console/sites.$siteId.audience'
+import { Route as ConsoleSitesSiteIdFunnelsRouteImport } from './routes/_console/sites.$siteId.funnels'
 import { Route as ConsoleSitesSiteIdGoalsRouteImport } from './routes/_console/sites.$siteId.goals'
 import { Route as ConsoleSitesSiteIdPagesRouteImport } from './routes/_console/sites.$siteId.pages'
 import { Route as ConsoleSitesSiteIdQualityRouteImport } from './routes/_console/sites.$siteId.quality'
@@ -94,6 +95,12 @@ const ConsoleSitesSiteIdAudienceRoute =
     path: '/sites/$siteId/audience',
     getParentRoute: () => ConsoleRoute,
   } as any)
+const ConsoleSitesSiteIdFunnelsRoute =
+  ConsoleSitesSiteIdFunnelsRouteImport.update({
+    id: '/sites/$siteId/funnels',
+    path: '/sites/$siteId/funnels',
+    getParentRoute: () => ConsoleRoute,
+  } as any)
 const ConsoleSitesSiteIdGoalsRoute = ConsoleSitesSiteIdGoalsRouteImport.update({
   id: '/sites/$siteId/goals',
   path: '/sites/$siteId/goals',
@@ -135,6 +142,7 @@ export interface FileRoutesByFullPath {
   '/oauth/callback': typeof OauthCallbackRoute
   '/sites/': typeof ConsoleSitesIndexRoute
   '/sites/$siteId/audience': typeof ConsoleSitesSiteIdAudienceRoute
+  '/sites/$siteId/funnels': typeof ConsoleSitesSiteIdFunnelsRoute
   '/sites/$siteId/goals': typeof ConsoleSitesSiteIdGoalsRoute
   '/sites/$siteId/pages': typeof ConsoleSitesSiteIdPagesRoute
   '/sites/$siteId/quality': typeof ConsoleSitesSiteIdQualityRoute
@@ -154,6 +162,7 @@ export interface FileRoutesByTo {
   '/oauth/callback': typeof OauthCallbackRoute
   '/sites': typeof ConsoleSitesIndexRoute
   '/sites/$siteId/audience': typeof ConsoleSitesSiteIdAudienceRoute
+  '/sites/$siteId/funnels': typeof ConsoleSitesSiteIdFunnelsRoute
   '/sites/$siteId/goals': typeof ConsoleSitesSiteIdGoalsRoute
   '/sites/$siteId/pages': typeof ConsoleSitesSiteIdPagesRoute
   '/sites/$siteId/quality': typeof ConsoleSitesSiteIdQualityRoute
@@ -175,6 +184,7 @@ export interface FileRoutesById {
   '/oauth/callback': typeof OauthCallbackRoute
   '/_console/sites/': typeof ConsoleSitesIndexRoute
   '/_console/sites/$siteId/audience': typeof ConsoleSitesSiteIdAudienceRoute
+  '/_console/sites/$siteId/funnels': typeof ConsoleSitesSiteIdFunnelsRoute
   '/_console/sites/$siteId/goals': typeof ConsoleSitesSiteIdGoalsRoute
   '/_console/sites/$siteId/pages': typeof ConsoleSitesSiteIdPagesRoute
   '/_console/sites/$siteId/quality': typeof ConsoleSitesSiteIdQualityRoute
@@ -196,6 +206,7 @@ export interface FileRouteTypes {
     | '/oauth/callback'
     | '/sites/'
     | '/sites/$siteId/audience'
+    | '/sites/$siteId/funnels'
     | '/sites/$siteId/goals'
     | '/sites/$siteId/pages'
     | '/sites/$siteId/quality'
@@ -215,6 +226,7 @@ export interface FileRouteTypes {
     | '/oauth/callback'
     | '/sites'
     | '/sites/$siteId/audience'
+    | '/sites/$siteId/funnels'
     | '/sites/$siteId/goals'
     | '/sites/$siteId/pages'
     | '/sites/$siteId/quality'
@@ -235,6 +247,7 @@ export interface FileRouteTypes {
     | '/oauth/callback'
     | '/_console/sites/'
     | '/_console/sites/$siteId/audience'
+    | '/_console/sites/$siteId/funnels'
     | '/_console/sites/$siteId/goals'
     | '/_console/sites/$siteId/pages'
     | '/_console/sites/$siteId/quality'
@@ -348,6 +361,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ConsoleSitesSiteIdAudienceRouteImport
       parentRoute: typeof ConsoleRoute
     }
+    '/_console/sites/$siteId/funnels': {
+      id: '/_console/sites/$siteId/funnels'
+      path: '/sites/$siteId/funnels'
+      fullPath: '/sites/$siteId/funnels'
+      preLoaderRoute: typeof ConsoleSitesSiteIdFunnelsRouteImport
+      parentRoute: typeof ConsoleRoute
+    }
     '/_console/sites/$siteId/goals': {
       id: '/_console/sites/$siteId/goals'
       path: '/sites/$siteId/goals'
@@ -390,6 +410,7 @@ interface ConsoleRouteChildren {
   ConsoleBillingRoute: typeof ConsoleBillingRoute
   ConsoleSitesIndexRoute: typeof ConsoleSitesIndexRoute
   ConsoleSitesSiteIdAudienceRoute: typeof ConsoleSitesSiteIdAudienceRoute
+  ConsoleSitesSiteIdFunnelsRoute: typeof ConsoleSitesSiteIdFunnelsRoute
   ConsoleSitesSiteIdGoalsRoute: typeof ConsoleSitesSiteIdGoalsRoute
   ConsoleSitesSiteIdPagesRoute: typeof ConsoleSitesSiteIdPagesRoute
   ConsoleSitesSiteIdQualityRoute: typeof ConsoleSitesSiteIdQualityRoute
@@ -402,6 +423,7 @@ const ConsoleRouteChildren: ConsoleRouteChildren = {
   ConsoleBillingRoute: ConsoleBillingRoute,
   ConsoleSitesIndexRoute: ConsoleSitesIndexRoute,
   ConsoleSitesSiteIdAudienceRoute: ConsoleSitesSiteIdAudienceRoute,
+  ConsoleSitesSiteIdFunnelsRoute: ConsoleSitesSiteIdFunnelsRoute,
   ConsoleSitesSiteIdGoalsRoute: ConsoleSitesSiteIdGoalsRoute,
   ConsoleSitesSiteIdPagesRoute: ConsoleSitesSiteIdPagesRoute,
   ConsoleSitesSiteIdQualityRoute: ConsoleSitesSiteIdQualityRoute,

@@ -45,9 +45,14 @@ use crate::modules::event::source::{CfQueueSource, FileSource};
 use crate::modules::site::edge_publisher::SiteEdgePublisher;
 use crate::modules::site::service::SiteService;
 use crate::modules::site::site_repository::SiteRepository;
+use crate::modules::billing::rule_limit::RuleLimit;
+use crate::modules::funnel::funnel_report_repository::FunnelReportRepository;
+use crate::modules::funnel::funnel_repository::FunnelRepository;
+use crate::modules::funnel::service::FunnelService;
 use crate::modules::goal::goal_report_repository::GoalReportRepository;
 use crate::modules::goal::goal_repository::GoalRepository;
 use crate::modules::goal::service::GoalService;
+use crate::modules::report::report_cache::ReportCache;
 use crate::modules::report::report_repository::ReportRepository;
 use crate::modules::report::service::ReportService;
 use crate::modules::stats::service::StatsService;
@@ -140,12 +145,25 @@ impl App {
         let report_repository = ReportRepository::new(self.db.clone());
         let reports = ReportService::new(sites.clone(), report_repository.clone(), stats_repository.clone(), stats.clone());
         let free_beta = FreeBeta::new(&self.config.billing);
+        let rule_limit = RuleLimit::new(free_beta);
+        let goal_repository = GoalRepository::new(self.db.clone(), self.ids.clone());
+        let goal_report_repository = GoalReportRepository::new(self.db.clone());
         let goals = GoalService::new(
             sites.clone(),
-            GoalRepository::new(self.db.clone(), self.ids.clone()),
-            GoalReportRepository::new(self.db.clone()),
+            goal_repository.clone(),
+            goal_report_repository.clone(),
+            report_repository.clone(),
+            rule_limit,
+        );
+        let funnels = FunnelService::new(
+            sites.clone(),
+            FunnelRepository::new(self.db.clone(), self.ids.clone()),
+            FunnelReportRepository::new(self.db.clone()),
+            ReportCache::new(self.db.clone(), self.ids.clone()),
             report_repository,
-            free_beta,
+            goal_repository,
+            goal_report_repository,
+            rule_limit,
         );
         let waffo = self.waffo_gateway()?;
         let subscriptions = SubscriptionRepository::new(self.db.clone(), self.ids.clone());
@@ -160,7 +178,8 @@ impl App {
             stats,
             reports,
             goals,
-            checkout: CheckoutService::new(
+            funnels,
+            checkout:CheckoutService::new(
                 waffo.clone(),
                 prices.clone(),
                 subscriptions.clone(),

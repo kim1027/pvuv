@@ -2,7 +2,7 @@ use anyhow::Context;
 use chrono::{DateTime, Utc};
 use sea_orm::sea_query::extension::postgres::PgExpr;
 use sea_orm::sea_query::{
-    Condition, Expr, ExprTrait, Func, IntoIden, JoinType, Order, Query, SelectStatement, TableRef, UnionType,
+    Condition, Expr, ExprTrait, Func, IntoIden, JoinType, Order, Query, SelectStatement, TableRef,
 };
 use sea_orm::{DatabaseConnection, FromQueryResult};
 use uvmeter_core::score::outcome::Verdict;
@@ -83,7 +83,7 @@ impl GoalReportRepository {
                 .cond_where(Condition::all().add(both.events()).add(goal.rule().condition()))
                 .to_owned()
         });
-        let Some(query) = Self::union_all(branches) else {
+        let Some(query) = SqlQuery::union_all(branches) else {
             return Ok(Vec::new());
         };
         SqlQuery::fetch_all(&self.db, &query)
@@ -208,7 +208,7 @@ impl GoalReportRepository {
                 .group_by_col(("bit", "bit"))
                 .to_owned()
         });
-        let Some(query) = Self::union_all(branches) else {
+        let Some(query) = SqlQuery::union_all(branches) else {
             return Ok(Vec::new());
         };
         SqlQuery::fetch_all(&self.db, &query)
@@ -230,7 +230,7 @@ impl GoalReportRepository {
                 .group_by_col(Ev::Asn)
                 .to_owned()
         });
-        let Some(query) = Self::union_all(branches) else {
+        let Some(query) = SqlQuery::union_all(branches) else {
             return Ok(Vec::new());
         };
         SqlQuery::fetch_all(&self.db, &query)
@@ -391,21 +391,13 @@ impl GoalReportRepository {
         Expr::from(Func::sum(Self::revenue_amount(goal)).filter(filter)).cast_as("double precision")
     }
 
-    /// 把各目标的分段查询用 `UNION ALL` 连起来；没有目标时为 `None`。
-    fn union_all(branches: impl Iterator<Item = SelectStatement>) -> Option<SelectStatement> {
-        let mut branches = branches;
-        let mut query = branches.next()?;
-        for branch in branches {
-            query.union(UnionType::All, branch);
-        }
-        Some(query)
-    }
-
-    fn is_clean() -> Expr {
+    /// 算数的事件：clean。列名不带表名；漏斗（`FunnelReportRepository`）也用这一份。
+    pub fn is_clean() -> Expr {
         Expr::col(Ev::Verdict).eq(Self::CLEAN)
     }
 
-    fn is_bot_or_suspect() -> Expr {
+    /// 「被排除、但像在转化」的事件：bot / suspect（爬虫不算，见 [`Self::excluded`]）。漏斗被排除的那一行也用这一份。
+    pub fn is_bot_or_suspect() -> Expr {
         Expr::col(Ev::Verdict).is_in([Self::BOT, Self::SUSPECT])
     }
 }

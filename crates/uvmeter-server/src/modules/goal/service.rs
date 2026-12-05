@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use crate::http::error::ApiError;
 use crate::modules::auth::domain::User;
-use crate::modules::billing::free_beta::FreeBeta;
+use crate::modules::billing::rule_limit::RuleLimit;
 use crate::modules::goal::domain::{
     Goal, GoalChanges, GoalCountRow, GoalDay, GoalDayRow, GoalDetail, GoalDraft, GoalInput, GoalNetworkRow, GoalSignalRow, GoalTile,
     GoalsReport, GoalsReportQuery, NotCountedRow, SeenEvent, SeenEventsQuery, SeenPage, SeenPagesQuery, TopNetwork,
@@ -24,7 +24,8 @@ pub struct GoalService {
     goals: GoalRepository,
     reports: GoalReportRepository,
     report_totals: ReportRepository,
-    free_beta: FreeBeta,
+    /// 目标数量的检查点（与漏斗同一个）。
+    limit: RuleLimit,
     /// 15.4 的信号位与位名，与 14 同一份（`BotFlags`）。
     signals: BreakdownAssembler,
 }
@@ -38,14 +39,14 @@ impl GoalService {
         goals: GoalRepository,
         reports: GoalReportRepository,
         report_totals: ReportRepository,
-        free_beta: FreeBeta,
+        limit: RuleLimit,
     ) -> Self {
         Self {
             sites,
             goals,
             reports,
             report_totals,
-            free_beta,
+            limit,
             signals: BreakdownAssembler::default(),
         }
     }
@@ -58,7 +59,7 @@ impl GoalService {
     pub async fn create(&self, user: &User, site_id: &str, input: GoalInput) -> Result<Goal, ApiError> {
         let draft = GoalDraft::new(&input.name, input.kind, &input.pattern, input.revenue, input.currency.as_deref())?;
         self.sites.require_owned(user, site_id).await?;
-        self.ensure_within_limit()?;
+        self.limit.ensure_can_add()?;
         let saved = self.goals.insert(site_id, &draft).await?;
         Self::saved(saved, &draft)
     }
@@ -291,15 +292,6 @@ impl GoalService {
     async fn find(&self, site_id: &str, goal_id: &str) -> Result<Goal, ApiError> {
         let goal = self.goals.find(site_id, Self::goal_key(goal_id)?).await?;
         goal.ok_or_else(|| GoalError::NotFound.into())
-    }
-
-    /// 目标数量的检查点（系统设计 §7）。内测期间不限（用户 2026-12-04「3 内测期间不限」）；
-    /// 内测后限不限、限多少还没定（「1 内测后再定」），定了在这里按套餐数一下，现在一律放行。
-    fn ensure_within_limit(&self) -> Result<(), ApiError> {
-        if self.free_beta.is_on() {
-            return Ok(());
-        }
-        Ok(())
     }
 
     fn saved(saved: GoalSaved, draft: &GoalDraft) -> Result<Goal, ApiError> {

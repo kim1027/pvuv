@@ -1,6 +1,7 @@
 use chrono::NaiveDate;
 use sea_orm::sea_query::{
-    Alias, Asterisk, CommonTableExpression, Expr, ExprTrait, Func, FunctionCall, IntoColumnRef, Query, SelectStatement, WithClause,
+    Alias, Asterisk, CommonTableExpression, Expr, ExprTrait, Func, FunctionCall, IntoColumnRef, Query, SelectStatement, UnionType,
+    WithClause,
 };
 use sea_orm::{ConnectionTrait, DbErr, FromQueryResult, StatementBuilder};
 
@@ -50,12 +51,22 @@ impl SqlQuery {
         Expr::from(Func::cust("timezone").args([Expr::val("UTC"), Expr::col(column)])).cast_as("date")
     }
 
-    /// 按顺序拼 WITH 子句（后面的 CTE 可以引用前面的）。
-    pub fn ctes<const N: usize>(parts: [(&'static str, SelectStatement); N]) -> WithClause {
+    /// 按顺序拼 WITH 子句（后面的 CTE 可以引用前面的）。名字可以是字面量，也可以是拼出来的（漏斗逐步的 `s1`…`s8`）。
+    pub fn ctes<N: Into<String>>(parts: impl IntoIterator<Item = (N, SelectStatement)>) -> WithClause {
         let mut clause = WithClause::new();
         for (name, query) in parts {
-            clause.cte(CommonTableExpression::new().query(query).table_name(Alias::new(name)).to_owned());
+            clause.cte(CommonTableExpression::new().query(query).table_name(Alias::new(name.into())).to_owned());
         }
         clause
+    }
+
+    /// 把同形的几段查询用 `UNION ALL` 连起来（每个目标 / 每一步一段，一个来回取齐）；一段都没有时为 `None`。
+    pub fn union_all(branches: impl IntoIterator<Item = SelectStatement>) -> Option<SelectStatement> {
+        let mut branches = branches.into_iter();
+        let mut query = branches.next()?;
+        for branch in branches {
+            query.union(UnionType::All, branch);
+        }
+        Some(query)
     }
 }

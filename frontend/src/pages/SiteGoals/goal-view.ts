@@ -1,22 +1,17 @@
 import type { ReportColumn, ReportTableRow } from '@/components/ReportTable';
 import { DateFormat, NumberFormat } from '@/core/format/number-format';
+import { type PeriodDelta, PeriodChange } from '@/core/report/period-change';
 import { ReportLabels } from '@/core/report/report-labels';
 import { type FilterDimension, ReportSearch } from '@/core/report/report-search';
 import { SignalMeta } from '@/core/stats/signal';
 import type { GoalBy, GoalCredit } from '@/repositories/goals/goals.repository';
 import type { Goal, GoalDay, GoalDetail, GoalsReport, GoalTile, NotCountedRow, SeenEvent } from '@/repositories/goals/schema';
 
-/** 磁贴上的涨跌（设计稿 15.1：▲ 绿 / ▼ 红，一位小数；上一周期为 0 时 `New` / `No change`）。 */
-export interface GoalDelta {
-  text: string;
-  tone: 'up' | 'down' | 'flat';
-}
-
 /** 画好的一个磁贴。 */
 export interface GoalTileView {
   goal: Goal;
   value: string;
-  delta: GoalDelta;
+  delta: PeriodDelta;
   rate: string;
   /** 只对带收入的目标；这期没有一笔可用金额时说「No revenue amount sent yet」（设计稿：别画成 $0，那读起来是「没卖出去」）。 */
   revenue: string | null;
@@ -41,20 +36,9 @@ export class GoalView {
   /** 自动事件：不是「你的站点发的」，不建议做成目标（设计稿 15c 的注释；后端的 `seen_events` 已经不含，这里兜一层）。 */
   private static readonly AUTOMATIC = new Set(['pageview', 'page_leave', 'outbound_click']);
 
-  static delta(cur: number, prev: number): GoalDelta {
-    if (!prev) return { text: cur ? 'New' : 'No change', tone: 'flat' };
-    const change = Math.round(((cur - prev) / prev) * 1000) / 10;
-    if (change === 0) return { text: 'No change', tone: 'flat' };
-    return { text: `${change > 0 ? '▲' : '▼'} ${Math.abs(change).toFixed(1)}%`, tone: change > 0 ? 'up' : 'down' };
-  }
-
-  /** 上一周期的日子，图例与磁贴的「vs …」：同月 `Nov 22–28`，跨月 `Nov 28 – Dec 4`。 */
+  /** 上一周期的日子，图例与磁贴的「vs …」（写法见 `PeriodChange.span`）。 */
   static previousSpan(daily: GoalDay[]): string {
-    const first = daily[0]?.previous_date;
-    const last = daily[daily.length - 1]?.previous_date;
-    if (!first || !last) return 'the period before';
-    if (first.slice(0, 7) === last.slice(0, 7)) return `${DateFormat.shortDay(first)}–${Number(last.slice(8, 10))}`;
-    return `${DateFormat.shortDay(first)} – ${DateFormat.shortDay(last)}`;
+    return PeriodChange.span(daily[0]?.previous_date, daily[daily.length - 1]?.previous_date);
   }
 
   static tiles(report: GoalsReport): GoalTileView[] {
@@ -164,7 +148,7 @@ export class GoalView {
     return {
       goal,
       value: NumberFormat.int(conversions),
-      delta: GoalView.delta(conversions, tile?.previous_conversions ?? 0),
+      delta: PeriodChange.delta(conversions, tile?.previous_conversions ?? 0),
       rate,
       revenue: goal.revenue ? GoalView.revenue(goal, tile) : null,
     };
@@ -173,7 +157,7 @@ export class GoalView {
   private static revenue(goal: Goal, tile: GoalTile | undefined): string {
     if (tile?.revenue === null || tile?.revenue === undefined) return 'No revenue amount sent yet';
     const currency = goal.currency ?? 'USD';
-    return `${NumberFormat.money(tile.revenue, currency)} revenue · ${GoalView.delta(tile.revenue, tile.previous_revenue ?? 0).text}`;
+    return `${NumberFormat.money(tile.revenue, currency)} revenue · ${PeriodChange.delta(tile.revenue, tile.previous_revenue ?? 0).text}`;
   }
 
   /** `Hetzner Online GmbH · AS24940`；只有其一时显示其一。 */

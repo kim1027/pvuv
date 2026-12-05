@@ -22,6 +22,8 @@ const routes: readonly string[] = [
   '/sites/:siteId/quality',
   // 15 Goals（2026-12-05 第 3 期）
   '/sites/:siteId/goals',
+  // 16 Funnels（2026-12-05 第 4 期）
+  '/sites/:siteId/funnels',
   '/sites/:siteId/settings',
   '/billing',
 ];

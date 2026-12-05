@@ -5,6 +5,7 @@ use crate::modules::billing::checkout_service::CheckoutService;
 use crate::modules::billing::payment_event_service::PaymentEventService;
 use crate::modules::billing::subscription_service::SubscriptionService;
 use crate::modules::billing::usage_service::UsageService;
+use crate::modules::funnel::service::FunnelService;
 use crate::modules::goal::service::GoalService;
 use crate::modules::report::service::ReportService;
 use crate::modules::site::service::SiteService;
@@ -22,6 +23,8 @@ pub struct AppState {
     pub reports: ReportService,
     /// 15 Goals：目标的增删改与报表。
     pub goals: GoalService,
+    /// 16 Funnels：漏斗的增删改、预览与报表。
+    pub funnels: FunnelService,
     /// 计费：结账、我的订阅、Waffo 回调。
     pub checkout: CheckoutService,
     pub subscription: SubscriptionService,

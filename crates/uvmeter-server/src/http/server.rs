@@ -11,6 +11,7 @@ use crate::http::health::HealthController;
 use crate::http::state::AppState;
 use crate::modules::auth::AuthModule;
 use crate::modules::billing::BillingModule;
+use crate::modules::funnel::FunnelModule;
 use crate::modules::goal::GoalModule;
 use crate::modules::report::ReportModule;
 use crate::modules::site::SiteModule;
@@ -31,7 +32,8 @@ impl HttpServer {
             .merge(SiteModule::router())
             .merge(StatsModule::router())
             .merge(ReportModule::router())
-            .merge(GoalModule::router());
+            .merge(GoalModule::router())
+            .merge(FunnelModule::router());
         Router::new()
             .nest("/api", api)
             .fallback(Self::not_found)

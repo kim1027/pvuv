@@ -19,6 +19,11 @@ export class FieldStyle {
     return Cx.join(FieldStyle.BASE, 'w-full px-3 py-[11px] text-sm', error ? 'border-red' : 'border-field');
   }
 
+  /** 一行里并排的小输入框（M5 每一步的路径 / 事件名）：没有可见标签（用 `aria-label`），等宽字、矮一档。 */
+  static compact(error?: boolean): string {
+    return Cx.join(FieldStyle.BASE, 'min-h-10 w-full min-w-0 px-2.5 py-[9px] font-mono text-[13px]', error ? 'border-red' : 'border-field');
+  }
+
   /** 嵌在一句话里的小控件（M4 收入那句里的币种下拉）：宽度随内容。 */
   static inline(): string {
     return Cx.join(FieldStyle.BASE, 'border-field px-2 py-1 font-mono text-xs');

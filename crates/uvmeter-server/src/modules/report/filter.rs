@@ -173,6 +173,17 @@ impl ReportFilter {
     pub fn is_empty(&self) -> bool {
         self.terms.is_empty()
     }
+
+    /// 规范写法：`维度:值`、排好序。同一组筛选不管在地址栏里什么顺序，都得到同一串（慢报表的缓存键用它）。
+    pub fn canonical(&self) -> Vec<String> {
+        let mut terms: Vec<String> = self
+            .terms
+            .iter()
+            .map(|(dimension, value)| format!("{}:{value}", dimension.key()))
+            .collect();
+        terms.sort();
+        terms
+    }
 }
 
 /// 一次报表查询的范围：站点 + UTC 日期区间 + 筛选。筛选只在这里实现一次（系统设计 §6.1），

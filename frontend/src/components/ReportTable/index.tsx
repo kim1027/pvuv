@@ -7,9 +7,11 @@ import { Cx } from '@/core/ui/cx';
  * 列的种类（设计稿 AnalyticsReport 的 column kinds）：
  * `label` 第一列 · `n` 计数 · `p` 0–1 → % · `dur` 毫秒 · `delta` 与上一周期比 · `share` 占总数的比例（画条，条按本列最大值归一）·
  * `human` 真人占比（< 50% 琥珀色 + MOSTLY NOT HUMAN）· `txt` 文字 ·
- * `rate` 转化率 0–1（一位小数；条按「样本够的行」里的最大值归一，FEW VISITS 的行条与字都变灰，设计稿 15.3）· `money` 金额（列的 `currency`）。
+ * `rate` 转化率 0–1（一位小数；条按「样本够的行」里的最大值归一，FEW VISITS 的行条与字都变灰，设计稿 15.3）· `money` 金额（列的 `currency`）·
+ * `step` 一步的通过率 0–1（一位小数、不画条；低于列的 `baseline` 的 ¾ 标红 = 这一组在这步卡住，FEW VISITS 的行变灰；
+ * 没有 `baseline` 的是汇总列，用 ink 字，设计稿 16.3）。
  */
-export type ColumnKind = 'label' | 'n' | 'p' | 'dur' | 'delta' | 'share' | 'human' | 'txt' | 'rate' | 'money';
+export type ColumnKind = 'label' | 'n' | 'p' | 'dur' | 'delta' | 'share' | 'human' | 'txt' | 'rate' | 'money' | 'step';
 
 export interface ReportColumn {
   head: string;
@@ -20,6 +22,8 @@ export interface ReportColumn {
   fewVisits?: boolean;
   /** `money` 列的币种（ISO 4217）。 */
   currency?: string;
+  /** `step` 列的对照值（整体在这一步的通过率，0–1）。 */
+  baseline?: number;
 }
 
 /** `delta` 列的值：本周期与上一周期。 */
@@ -218,6 +222,13 @@ const ReportCell: React.FC<{
         </td>
       );
     }
+    case 'step': {
+      if (typeof value !== 'number') return <td className={Cx.join(right, 'text-muted')}>—</td>;
+      const few = ReportTableSort.tag(row, columns) === 'FEW VISITS';
+      const stalls = column.baseline !== undefined && value < column.baseline * ReportTableSort.STALL;
+      const tone = few ? 'text-muted' : stalls ? 'text-red' : column.baseline === undefined ? 'text-ink' : 'text-body';
+      return <td className={Cx.join(right, tone)}>{`${(value * 100).toFixed(1)}%`}</td>;
+    }
     case 'share':
     case 'human': {
       const share = typeof value === 'number' ? value : 0;
@@ -244,6 +255,8 @@ const ReportCell: React.FC<{
 class ReportTableSort {
   /** FEW VISITS 的门槛（设计稿：少于 30 个真人访客）。 */
   private static readonly FEW = 30;
+  /** `step` 列标红的门槛：低于整体这一步通过率的 ¾（设计稿 16.3 的脚注）。 */
+  static readonly STALL = 0.75;
 
   /** 按列排序；Unknown 行（muted）不管怎么排都在最后。不排时保持服务端的顺序。 */
   static apply(rows: ReportTableRow[], sort: { index: number; desc: boolean } | null): ReportTableRow[] {

@@ -40,6 +40,18 @@ export class NumberFormat {
     const seconds = total % 60;
     return minutes > 0 ? `${minutes}m ${seconds}s` : `${seconds}s`;
   }
+
+  /**
+   * 秒 → 可以长到几天的间隔（设计稿 16.2「median 1d 3h to the next step」）：一小时内同 `duration`（`3m 20s`），
+   * 再往上只留两个单位、零的那个不写（`2h`、`5h 10m`、`1d 3h`）。不改 `duration`：访问时长那几处的写法不动。
+   */
+  static elapsed(seconds: number): string {
+    const total = Math.round(seconds);
+    if (total < 3600) return NumberFormat.duration(total * 1000);
+    const [big, small, bigUnit, smallUnit] =
+      total < 86400 ? [Math.floor(total / 3600), Math.floor((total % 3600) / 60), 'h', 'm'] : [Math.floor(total / 86400), Math.floor((total % 86400) / 3600), 'd', 'h'];
+    return small > 0 ? `${big}${bigUnit} ${small}${smallUnit}` : `${big}${bigUnit}`;
+  }
 }
 
 /** 日期格式（统计按 UTC 天聚合，展示也按 UTC，否则跨时区的人会看到错一天的标签）。 */
