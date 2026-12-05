@@ -83,21 +83,9 @@ impl StatsRepository {
 
     /// 按 UTC 天聚合，没有数据的天补 0（前端画折线不用自己补洞）。
     pub async fn daily(&self, window: &EventWindow) -> anyhow::Result<Vec<DailyPoint>> {
-        let days = Query::select()
-            .expr_as(
-                Expr::from(Func::cust("generate_series").args([
-                    Expr::val(window.from).cast_as("date"),
-                    Expr::val(window.to).cast_as("date"),
-                    Expr::val("1 day").cast_as("interval"),
-                ]))
-                .cast_as("date"),
-                "date",
-            )
-            .to_owned();
-        // `timezone('UTC', ts)` = `ts AT TIME ZONE 'UTC'`：取 UTC 日期
-        let utc_date = Expr::from(Func::cust("timezone").args([Expr::val("UTC"), Expr::col(Ev::Ts)])).cast_as("date");
+        let days = SqlQuery::date_series(window.from, window.to);
         let agg = Query::select()
-            .expr_as(utc_date, "date")
+            .expr_as(SqlQuery::utc_date(Ev::Ts), "date")
             .expr_as(SqlQuery::count_all().filter(Self::is_clean()), "pageviews")
             .expr_as(Func::count_distinct(Expr::col(Ev::VisitorId)).filter(Self::is_clean()), "visitors")
             .expr_as(SqlQuery::count_all().filter(Expr::col(Ev::Verdict).ne(Self::CLEAN)), "excluded_pageviews")

@@ -2,6 +2,8 @@ import { inject, injectable } from '@uvmeter/ioc';
 import { AuthStore } from '@/stores/auth';
 import { BillingStore } from '@/stores/billing';
 import { DashboardStore } from '@/stores/dashboard';
+import { GoalEditorStore } from '@/stores/goal-editor';
+import { GoalsStore } from '@/stores/goals';
 import { LiveStore } from '@/stores/live';
 import { ReportStore } from '@/stores/report';
 import { SiteSettingsStore } from '@/stores/site-settings';
@@ -12,7 +14,7 @@ import { UIStore } from '@/stores/ui';
 /**
  * mobx 状态树的根，由 DI 容器装配（照 meme 的 `RootStore`：构造器注入，token 显式传类本身）。
  *
- * 会话级的 store（`auth`、`ui`、`theme`、`sites`、`billing`）刻意不实现 `dispose`；页面级的（`dashboard`、`siteSettings`、`report`；
+ * 会话级的 store（`auth`、`ui`、`theme`、`sites`、`billing`）刻意不实现 `dispose`；页面级的（`dashboard`、`siteSettings`、`report`、`goals`、`goalEditor`；
  * `live` 是 `start` / `stop`）实现，
  * 由页面在卸载时调用。加 store 就是在构造参数里追加一个 `@inject(XxxStore) readonly xxx: XxxStore`。
  */
@@ -37,5 +39,9 @@ export class RootStore {
     @inject(ReportStore) readonly report: ReportStore,
     /** 04 顶部的最近 30 分钟（页面级，轮询）。 */
     @inject(LiveStore) readonly live: LiveStore,
+    /** 15 Goals 整页（页面级）。 */
+    @inject(GoalsStore) readonly goals: GoalsStore,
+    /** 目标弹窗 M4（页面级）。 */
+    @inject(GoalEditorStore) readonly goalEditor: GoalEditorStore,
   ) {}
 }

@@ -65,6 +65,7 @@
   --color-red: var(--uv-red);
   --color-red-bg: var(--uv-red-bg);
   --color-red-line: var(--uv-red-line);
+  --color-up: var(--uv-up);
   --color-amber: var(--uv-amber);
   --color-amber-bg: var(--uv-amber-bg);
   --color-blue: var(--uv-blue);
@@ -125,6 +126,8 @@
   --uv-red-bg: #2a1420;
   /* 描边小标签（ALWAYS BOT）的边：Kit 没列，取 red 与 surface 之间、E 的偏紫红 */
   --uv-red-line: #5a2838;
+  /* 变好的方向（Kit 01 · up，2026-12-04）：15 目标磁贴的 ▲。不是判定色 clean 的青绿，判定色只给数据 */
+  --uv-up: #4ade80;
   --uv-amber: #f5c26b;
   --uv-amber-bg: #2a2110;
   --uv-blue: #93b4ff;
@@ -174,6 +177,7 @@
   --uv-red: #b42318;
   --uv-red-bg: #fdecea;
   --uv-red-line: #f2b8b5;
+  --uv-up: #15803d;
   --uv-amber: #8a5a00;
   --uv-amber-bg: #fff4dd;
   --uv-blue: #1f4fd1;

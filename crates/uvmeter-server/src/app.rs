@@ -45,6 +45,9 @@ use crate::modules::event::source::{CfQueueSource, FileSource};
 use crate::modules::site::edge_publisher::SiteEdgePublisher;
 use crate::modules::site::service::SiteService;
 use crate::modules::site::site_repository::SiteRepository;
+use crate::modules::goal::goal_report_repository::GoalReportRepository;
+use crate::modules::goal::goal_repository::GoalRepository;
+use crate::modules::goal::service::GoalService;
 use crate::modules::report::report_repository::ReportRepository;
 use crate::modules::report::service::ReportService;
 use crate::modules::stats::service::StatsService;
@@ -134,13 +137,16 @@ impl App {
         );
         let stats_repository = StatsRepository::new(self.db.clone());
         let stats = StatsService::new(sites.clone(), stats_repository.clone());
-        let reports = ReportService::new(
-            sites.clone(),
-            ReportRepository::new(self.db.clone()),
-            stats_repository.clone(),
-            stats.clone(),
-        );
+        let report_repository = ReportRepository::new(self.db.clone());
+        let reports = ReportService::new(sites.clone(), report_repository.clone(), stats_repository.clone(), stats.clone());
         let free_beta = FreeBeta::new(&self.config.billing);
+        let goals = GoalService::new(
+            sites.clone(),
+            GoalRepository::new(self.db.clone(), self.ids.clone()),
+            GoalReportRepository::new(self.db.clone()),
+            report_repository,
+            free_beta,
+        );
         let waffo = self.waffo_gateway()?;
         let subscriptions = SubscriptionRepository::new(self.db.clone(), self.ids.clone());
         let prices = PriceRepository::new(self.db.clone(), self.ids.clone());
@@ -153,6 +159,7 @@ impl App {
             sites: sites.clone(),
             stats,
             reports,
+            goals,
             checkout: CheckoutService::new(
                 waffo.clone(),
                 prices.clone(),

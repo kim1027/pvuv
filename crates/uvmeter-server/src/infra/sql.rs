@@ -1,5 +1,6 @@
+use chrono::NaiveDate;
 use sea_orm::sea_query::{
-    Alias, Asterisk, CommonTableExpression, Expr, ExprTrait, Func, FunctionCall, IntoColumnRef, SelectStatement, WithClause,
+    Alias, Asterisk, CommonTableExpression, Expr, ExprTrait, Func, FunctionCall, IntoColumnRef, Query, SelectStatement, WithClause,
 };
 use sea_orm::{ConnectionTrait, DbErr, FromQueryResult, StatementBuilder};
 
@@ -27,6 +28,26 @@ impl SqlQuery {
     /// `COALESCE(col, 0)`：LEFT JOIN 补出来的空行记 0。
     pub fn zero_if_null(column: impl IntoColumnRef) -> Expr {
         Func::coalesce([Expr::col(column), Expr::val(0i64)]).into()
+    }
+
+    /// `SELECT generate_series(from, to, '1 day')::date AS date`：区间里每天一行（含两端），按天的曲线拿它 LEFT JOIN 补 0。
+    pub fn date_series(from: NaiveDate, to: NaiveDate) -> SelectStatement {
+        Query::select()
+            .expr_as(
+                Expr::from(Func::cust("generate_series").args([
+                    Expr::val(from).cast_as("date"),
+                    Expr::val(to).cast_as("date"),
+                    Expr::val("1 day").cast_as("interval"),
+                ]))
+                .cast_as("date"),
+                "date",
+            )
+            .to_owned()
+    }
+
+    /// `timezone('UTC', col)::date`（= `col AT TIME ZONE 'UTC'`）：时间戳所在的 UTC 日期。
+    pub fn utc_date(column: impl IntoColumnRef) -> Expr {
+        Expr::from(Func::cust("timezone").args([Expr::val("UTC"), Expr::col(column)])).cast_as("date")
     }
 
     /// 按顺序拼 WITH 子句（后面的 CTE 可以引用前面的）。

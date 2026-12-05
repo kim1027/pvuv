@@ -84,7 +84,7 @@ const LiveCard = observer(() => {
                 <span
                   // biome-ignore lint/suspicious/noArrayIndexKey: 位置就是分钟，30 根固定
                   key={i}
-                  title={`${last - i === 0 ? 'This minute' : `${last - i} min ago`}: ${visitors} human visitor${visitors === 1 ? '' : 's'}${i === last ? ' (so far)' : ''}`}
+                  title={`${last - i === 0 ? 'This minute' : `${last - i} min ago`}: ${NumberFormat.count(visitors, 'human visitor')}${i === last ? ' (so far)' : ''}`}
                   className={Cx.join('flex-[1_1_0] rounded-t-[2px] bg-verdict-clean', i === last && 'opacity-60')}
                   style={{ height: `${Math.max(2, (visitors / max) * 82)}px` }}
                 />

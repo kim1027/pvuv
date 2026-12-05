@@ -7,6 +7,7 @@
 pub mod audit;
 pub mod t_checkouts;
 pub mod t_events;
+pub mod t_goals;
 pub mod t_payment_events;
 pub mod t_payments;
 pub mod t_prices;

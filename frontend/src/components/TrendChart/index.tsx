@@ -2,6 +2,7 @@ import type React from 'react';
 import { useState } from 'react';
 import { Card, CardTitle } from '@/components/Card';
 import { DateFormat, NumberFormat } from '@/core/format/number-format';
+import { ChartScale } from '@/core/stats/chart-scale';
 import type { DailyPoint } from '@/repositories/stats/schema';
 
 /** 画图前算好的一根柱子。 */
@@ -12,32 +13,19 @@ interface Bar {
   tick: string;
 }
 
-/** 柱子与坐标的计算（与渲染分开，便于看清楚口径）。 */
+/** 柱子的计算（与渲染分开，便于看清楚口径；轴顶、刻度、间距的规则在 `ChartScale`，与 15.2 共用）。 */
 class TrendScale {
-  /** 纵轴顶取「好读的整数」：1 / 2 / 2.5 / 5 × 10ⁿ 里第一个不小于最大值的。小站点每天几次浏览也能看清柱子。 */
-  private static readonly NICE = [1, 2, 2.5, 5, 10];
-
   static top(points: DailyPoint[]): number {
-    const max = Math.max(0, ...points.map((p) => p.pageviews + p.excluded_pageviews));
-    if (max <= 0) return 10;
-    const magnitude = 10 ** Math.floor(Math.log10(max));
-    const nice = TrendScale.NICE.find((step) => step * magnitude >= max) ?? 10;
-    return nice * magnitude;
+    return ChartScale.top(Math.max(0, ...points.map((p) => p.pageviews + p.excluded_pageviews)));
   }
 
-  /** 7 天每天一个刻度，30 天每 5 天，更长每 15 天（从最右一天往回数，最新的一天总有标签）。 */
   static bars(points: DailyPoint[], top: number): Bar[] {
-    const every = points.length <= 7 ? 1 : points.length <= 30 ? 5 : 15;
     return points.map((point, i) => ({
       point,
       cleanPct: (point.pageviews / top) * 100,
       excludedPct: (point.excluded_pageviews / top) * 100,
-      tick: (points.length - 1 - i) % every === 0 ? DateFormat.shortDay(point.date) : '',
+      tick: ChartScale.tick(point.date, i, points.length),
     }));
-  }
-
-  static gap(count: number): string {
-    return count <= 7 ? '14px' : count <= 31 ? '4px' : '2px';
   }
 }
 
@@ -50,7 +38,7 @@ export const TrendChart: React.FC<{ points: DailyPoint[] }> = ({ points }) => {
   const [hover, setHover] = useState<number | null>(null);
   const top = TrendScale.top(points);
   const bars = TrendScale.bars(points, top);
-  const gap = TrendScale.gap(points.length);
+  const gap = ChartScale.gap(points.length);
   const clean = points.reduce((sum, p) => sum + p.pageviews, 0);
   const excluded = points.reduce((sum, p) => sum + p.excluded_pageviews, 0);
   // 异常日的图例只在这段时间里真有异常日时出现（没有的图例项是噪音）
@@ -80,7 +68,7 @@ export const TrendChart: React.FC<{ points: DailyPoint[] }> = ({ points }) => {
       <div className="flex gap-2.5">
         <div aria-hidden="true" className="flex h-[220px] min-w-9 flex-col justify-between text-right font-mono text-[10px] text-muted">
           <span>{NumberFormat.int(top)}</span>
-          <span>{NumberFormat.int(top / 2)}</span>
+          <span>{ChartScale.midLabel(top)}</span>
           <span>0</span>
         </div>
         <div className="flex min-w-0 flex-auto flex-col gap-1.5">

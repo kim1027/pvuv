@@ -5,7 +5,7 @@ use crate::modules::auth::domain::User;
 use crate::modules::report::domain::{
     AudienceReport, ChannelRow, DimensionRow, LiveReport, PagesReport, QualityReport, ReportQuery, SourcesReport, UnusualDayRow,
 };
-use crate::modules::report::filter::{FilterDimension, ReportFilter, ReportScope};
+use crate::modules::report::filter::{FilterDimension, ReportScope};
 use crate::modules::report::live_cache::LiveCache;
 use crate::modules::report::report_repository::{LiveMinute, ReportRepository};
 use crate::modules::site::service::SiteService;
@@ -177,9 +177,9 @@ impl ReportService {
     }
 
     async fn scope(&self, user: &User, site_id: &str, query: &ReportQuery) -> Result<ReportScope, ApiError> {
-        let filter = ReportFilter::parse(&query.filter)?;
+        let scope = query.scope(site_id)?;
         self.sites.require_owned(user, site_id).await?;
-        Ok(ReportScope::last_days(site_id, query.days(), filter))
+        Ok(scope)
     }
 
     /// 12.1：给每个渠道配上上一周期的真人访客（上一周期没有这个渠道记 0）。

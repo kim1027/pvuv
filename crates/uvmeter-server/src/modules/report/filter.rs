@@ -209,6 +209,15 @@ impl ReportScope {
         }
     }
 
+    /// 上一周期 + 本周期连成的一段，同一组筛选：一条查询里用 `ts` 分开两期（15 的磁贴与按天曲线），
+    /// 不必为上一周期再扫一遍。会话子查询覆盖整段，访问不跨天，所以每期筛出的会话与各自单独筛完全一样。
+    pub fn with_previous(&self) -> Self {
+        Self {
+            from: self.previous().from,
+            ..self.clone()
+        }
+    }
+
     /// 区间里的某一天，同一组筛选（14.2 查某个异常日的原因）。
     pub fn day_window(&self, day: NaiveDate) -> EventWindow {
         EventWindow {

@@ -6,9 +6,10 @@ import { Cx } from '@/core/ui/cx';
 /**
  * 列的种类（设计稿 AnalyticsReport 的 column kinds）：
  * `label` 第一列 · `n` 计数 · `p` 0–1 → % · `dur` 毫秒 · `delta` 与上一周期比 · `share` 占总数的比例（画条，条按本列最大值归一）·
- * `human` 真人占比（< 50% 琥珀色 + MOSTLY NOT HUMAN）· `txt` 文字。
+ * `human` 真人占比（< 50% 琥珀色 + MOSTLY NOT HUMAN）· `txt` 文字 ·
+ * `rate` 转化率 0–1（一位小数；条按「样本够的行」里的最大值归一，FEW VISITS 的行条与字都变灰，设计稿 15.3）· `money` 金额（列的 `currency`）。
  */
-export type ColumnKind = 'label' | 'n' | 'p' | 'dur' | 'delta' | 'share' | 'human' | 'txt';
+export type ColumnKind = 'label' | 'n' | 'p' | 'dur' | 'delta' | 'share' | 'human' | 'txt' | 'rate' | 'money';
 
 export interface ReportColumn {
   head: string;
@@ -17,6 +18,8 @@ export interface ReportColumn {
   width: string;
   /** 这一列是真人访客数：小于 30 的行标 FEW VISITS（设计稿：样本太小，比例别当真）。 */
   fewVisits?: boolean;
+  /** `money` 列的币种（ISO 4217）。 */
+  currency?: string;
 }
 
 /** `delta` 列的值：本周期与上一周期。 */
@@ -36,7 +39,11 @@ export interface ReportTableRow {
   muted?: boolean;
   /** 悬停提示（长路径看全）。 */
   title?: string;
+  /** 直接指定标签格后面的小标（15.4 的 MOSTLY NOT HUMAN 由「被排除的占比」判断，不是本表的真人占比列）。 */
+  tag?: RowTag;
 }
+
+export type RowTag = 'MOSTLY NOT HUMAN' | 'FEW VISITS';
 
 /**
  * 报表表格（设计稿 11–14 的每一张表）：表头可点排序（数值列）、行点一下加筛选（W3）、Unknown 行灰色排最后、
@@ -54,9 +61,15 @@ export const ReportTable: React.FC<{
   const [sort, setSort] = useState<{ index: number; desc: boolean } | null>(null);
   const grid = columns.map((column) => column.width).join(' ');
   const sorted = ReportTableSort.apply(rows, sort);
-  const maxShare = columns.map((column, i) =>
-    column.kind === 'share' ? Math.max(0, ...rows.map((row) => ReportTableSort.number(row.cells[i]))) : 0,
-  );
+  const maxShare = columns.map((column, i) => {
+    if (column.kind === 'share') return Math.max(0, ...rows.map((row) => ReportTableSort.number(row.cells[i])));
+    // 转化率的条只拿样本够的行来归一：9 个访客里 1 单 = 11%，不该把别的行都压成一截
+    if (column.kind === 'rate') {
+      const steady = rows.filter((row) => ReportTableSort.tag(row, columns) !== 'FEW VISITS');
+      return Math.max(0, ...steady.map((row) => ReportTableSort.number(row.cells[i])));
+    }
+    return 0;
+  });
 
   // 真 <table>（读屏能按行列读）；每个 <tr> 自己是 CSS grid，列宽来自 `columns[].width`，表头与各行对齐
   return (
@@ -187,6 +200,24 @@ const ReportCell: React.FC<{
       return <td className={right}>{NumberFormat.duration(typeof value === 'number' ? value : null)}</td>;
     case 'delta':
       return <td className={right}>{ReportTableSort.delta(value)}</td>;
+    case 'money':
+      return <td className={right}>{typeof value === 'number' ? NumberFormat.money(value, column.currency ?? 'USD') : '—'}</td>;
+    case 'rate': {
+      const rate = typeof value === 'number' ? value : 0;
+      const few = ReportTableSort.tag(row, columns) === 'FEW VISITS';
+      const width = maxShare > 0 ? Math.min(100, (rate / maxShare) * 100) : 0;
+      return (
+        <td className={Cx.join(right, few ? 'text-muted' : 'text-ink')}>
+          <span className="h-1.5 min-w-10 flex-auto rounded-full bg-line2">
+            <span
+              className={Cx.join('block h-1.5 rounded-full', few ? 'bg-field' : 'bg-verdict-clean')}
+              style={{ width: `${Math.round(width)}%` }}
+            />
+          </span>
+          <span className="min-w-12 text-right">{typeof value === 'number' ? `${(rate * 100).toFixed(1)}%` : '—'}</span>
+        </td>
+      );
+    }
     case 'share':
     case 'human': {
       const share = typeof value === 'number' ? value : 0;
@@ -233,7 +264,8 @@ class ReportTableSort {
   }
 
   /** 真人占比 < 50% 优先于样本太小（前者是这一行有问题，后者只是数太少）。 */
-  static tag(row: ReportTableRow, columns: ReportColumn[]): 'MOSTLY NOT HUMAN' | 'FEW VISITS' | null {
+  static tag(row: ReportTableRow, columns: ReportColumn[]): RowTag | null {
+    if (row.tag) return row.tag;
     const human = columns.findIndex((column) => column.kind === 'human');
     if (human >= 0 && typeof row.cells[human] === 'number' && (row.cells[human] as number) < 0.5) return 'MOSTLY NOT HUMAN';
     const few = columns.findIndex((column) => column.fewVisits);

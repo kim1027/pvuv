@@ -6,10 +6,30 @@ export class NumberFormat {
     return NumberFormat.INT.format(value);
   }
 
+  /**
+   * 带单位的个数，单复数跟着数走：`1 conversion` / `12 conversions`（英文界面只有加 s 这一种规则用得到）。
+   * @param noun 单数形式
+   */
+  static count(value: number, noun: string): string {
+    return `${NumberFormat.int(value)} ${noun}${value === 1 ? '' : 's'}`;
+  }
+
   /** 占比，一位小数；分母为 0 时给 0%。 */
   static percent(part: number, whole: number): string {
     if (whole <= 0) return '0%';
     return `${((part / whole) * 100).toFixed(1)}%`;
+  }
+
+  /**
+   * 金额，整数（设计稿 15：`$1,653`）：目标的收入是汇总，分位没有意义。币种代码不认识时退回 `1,653 XYZ`。
+   * @param currency ISO 4217，目标上设的那一种
+   */
+  static money(value: number, currency: string): string {
+    try {
+      return new Intl.NumberFormat('en-US', { style: 'currency', currency, maximumFractionDigits: 0, minimumFractionDigits: 0 }).format(value);
+    } catch {
+      return `${NumberFormat.int(Math.round(value))} ${currency}`;
+    }
   }
 
   /** 毫秒 → `1m 48s` / `42s`；没有数据时给 em dash。 */
@@ -55,9 +75,9 @@ export class DateFormat {
   static ago(timestamp: string, now: Date): string {
     const minutes = Math.max(0, Math.round((now.getTime() - new Date(timestamp).getTime()) / 60_000));
     if (minutes < 1) return 'just now';
-    if (minutes < 60) return `${minutes} minute${minutes === 1 ? '' : 's'} ago`;
+    if (minutes < 60) return `${NumberFormat.count(minutes, 'minute')} ago`;
     const hours = Math.round(minutes / 60);
-    if (hours < 48) return `${hours} hour${hours === 1 ? '' : 's'} ago`;
+    if (hours < 48) return `${NumberFormat.count(hours, 'hour')} ago`;
     return `${Math.round(hours / 24)} days ago`;
   }
 

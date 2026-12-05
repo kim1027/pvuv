@@ -2,6 +2,8 @@ use chrono::{DateTime, NaiveDate, Utc};
 use sea_orm::FromQueryResult;
 use serde::{Deserialize, Serialize};
 
+use crate::http::error::ApiError;
+use crate::modules::report::filter::{ReportFilter, ReportScope};
 use crate::modules::stats::domain::{ExclusionBreakdown, QualityRow, StatsQuery, TrendDay};
 
 /// 报表接口的查询参数（11–14 共用）：`?period_days=30&filter=channel:Email&filter=country:IE`。
@@ -21,6 +23,12 @@ impl ReportQuery {
             period_days: self.period_days,
         }
         .days()
+    }
+
+    /// 解析筛选、按周期拼出范围（不查站点归属，由调用方的服务先查）。11–14 与 15 共用这一处。
+    pub fn scope(&self, site_id: &str) -> Result<ReportScope, ApiError> {
+        let filter = ReportFilter::parse(&self.filter)?;
+        Ok(ReportScope::last_days(site_id, self.days(), filter))
     }
 }
 

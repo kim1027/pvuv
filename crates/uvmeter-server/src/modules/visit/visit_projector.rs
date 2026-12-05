@@ -126,8 +126,7 @@ impl VisitProjector {
         let ev = Query::select()
             .columns([Ev::SiteId, Ev::SessionId, Ev::Ts, Ev::Event, Ev::Path, Ev::VisitorId, Ev::UserId, Ev::Verdict, Ev::DurationMs])
             .columns(Self::FIRST_EVENT_COLUMNS.iter().copied())
-            // `timezone('UTC', ts)` = `ts AT TIME ZONE 'UTC'`：取 UTC 日期
-            .expr_as(Expr::from(Func::cust("timezone").args([Expr::val("UTC"), Expr::col(Ev::Ts)])).cast_as("date"), "day")
+            .expr_as(SqlQuery::utc_date(Ev::Ts), "day")
             .expr_as(self.verdict_rank(), "verdict_rank")
             .expr_as(Expr::col(Ev::Event).eq(Self::PAGEVIEW), "is_pageview")
             .expr_as(Expr::col(Ev::UserId).is_null(), "no_user")

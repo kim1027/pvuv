@@ -100,7 +100,7 @@ SDK 的会话在 30 分钟无操作、跨 UTC 自然日、或带新 UTM 时结�
 | `site_id` | |
 | `name` | 站内不重名（`lower(name)` 唯一，仅 `deleted_at = 0`），重名返回业务码 → M4c |
 | `kind` | `event` \| `page` |
-| `match` | 事件名（精确、区分大小写）或页面路径（`*` 通配，不含域名与查询串） |
+| `pattern` | 事件名（精确、区分大小写）或页面路径（`*` 通配，不含域名与查询串）。（设计时叫 `match`，那是 Rust 关键字，实现改名，§14） |
 | `revenue` (bool), `currency` (text null) | 只对 `event`；金额读事件 `props.revenue`，只加 `props.currency = currency` 的 |
 | 审计三列 | 删除 = 软删，事件不动（设计稿 M4b「事件保留，加回来数字都回来」） |
 
@@ -212,7 +212,7 @@ SDK 的会话在 30 分钟无操作、跨 UTC 自然日、或带新 UTM 时结�
 - **收入**：`SUM((props->>'revenue')::numeric)`，只取 `props->>'currency' = goal.currency`；解析失败的值不计（`jsonb_typeof = 'number'`）。
 - **15.3 归因**：Converting visit = 转化事件所在的访问（按 `(site_id, day, session_id)` ⨝ `t_visits`）；First visit = ⨝ `t_visitor_firsts`。
 - **15.4 Not counted**：同一规则但 `verdict IN ('bot','suspect')`，按目标给条数、占比、最常见的 `bot_flags` 位与 `asn`。
-- **15c / M4 用的「站点发过的事件」**：近 7 天 `event NOT IN (pageview, page_leave, outbound_click)` 的名字与条数。
+- **15c / M4 用的「站点发过的事件」**：近 7 天 `event NOT IN (pageview, page_leave, outbound_click)` 的名字与条数（只数 clean，§14）。
 - **M4a 页面预览**：近 7 天 pageview 的 path 里匹配该通配的 Top 5。
 
 ### 6.4 漏斗
@@ -257,7 +257,7 @@ SDK 的会话在 30 分钟无操作、跨 UTC 自然日、或带新 UTM 时结�
 |---|---|---|
 | GET | `reports/pages` · `reports/sources` · `reports/audience` · `reports/quality` | `period_days`、`filter`；返回该页各区块 |
 | GET | `reports/goals` | `period_days`、`filter`、`goal_id`、`by`(channel\|source\|campaign\|landing_page)、`credit`(visit\|first)；返回 tiles、daily、breakdown、not_counted、seen_events |
-| GET · POST · PATCH · DELETE | `goals` · `goals/{goal_id}` | 规则 CRUD；重名 → 业务码（新号段，不复用 40301） |
+| GET · POST · PATCH · DELETE | `goals` · `goals/{goal_id}` | 规则 CRUD（GET 列表、POST 新建、PATCH 改名 / 规则 / 收入，类型不能改）；重名 → 40041 `ERR_GOAL_NAME_TAKEN`，找不到 → 40441 |
 | GET | `events/seen` · `pages/seen?pattern=` | M4 / 15c / M4a 的候选 |
 | GET | `reports/funnels/{funnel_id}` | `period_days`、`filter`、`by`(channel\|device\|country)；可能返回 `{ "status": "computing" }` |
 | GET · POST · PATCH · DELETE | `funnels` · `funnels/{funnel_id}` | 2–8 步校验、重名 |
@@ -338,7 +338,9 @@ SEO 再改，并且与 Goals 同版上线；其它公开页零差异。
    （没有界面变化。`ReportFilter` 挪到第 2 期，跟第一个用它的报表接口一起写，免得先写出没人用的代码。）
 2. **11–14 + W4**（2026-12-05 完成，本地 compose 用 7 天假数据逐个接口与页面验证过）：四个报表接口 + `SiteReport` 页 + W3；
    04 顶部的最近 30 分钟（`reports/live` + `LiveCard`）；04 收短（§12.2）。与设计稿的出入见 §13。
-3. **15 Goals**：表、CRUD、报表、候选事件；06 新增一节（SEO 先行）。
+3. **15 Goals**（2026-12-05 后端与控制台完成，本地 compose 用 14 天假数据逐个接口与 15 / M4 各状态验证过）：`t_goals`、CRUD、
+   `reports/goals`、`events/seen` · `pages/seen`；15 页与 M4–M4c。06 新增「Goals & events」一节（SEO 先行，待用户确认后写码，须与 15 同版上线）。
+   与设计稿的出入见 §14。
 4. **16 Funnels**：表、CRUD、预览、报表、缓存与「计算中」。
 5. **17 Retention**：`t_user_firsts`、报表、缓存；06 的 identify 一节。
 
@@ -362,3 +364,18 @@ SEO 再改，并且与 Goals 同版上线；其它公开页零差异。
 6. **W4「updated …」写绝对时刻**（`updated 3:12 am UTC`），不是「4 seconds ago」：后者要每秒重绘，15 秒一刷的卡片写时刻同样说清新不新。
 7. **14.2 最多给 7 个异常日查原因**（每天 3 条小查询）；更多的异常日仍在 14.1 图上标出。
 8. **12.4 没有 Meta · fbclid 一行**：Facebook 给自然分享的链接也加 fbclid，单看它会把自然流量记成广告（§5 已定）。
+
+## 14. 第 3 期与设计稿 / 本文的出入（2026-12-05，回写设计稿 Design notes）
+
+1. **列名 `pattern`**（§3.4 原写 `match`）：`match` 是 Rust 关键字，实体字段要写成 `r#match`，改名省事；接口字段同名 `pattern`。
+2. **M4b 第一条**原文「The goal and its numbers leave Goals, Funnels that use it, and filters」改为「The goal and its numbers leave Goals.」：
+   漏斗（§3.5）存自己的步骤、不引用目标，目标也不是筛选维度，删目标只影响 15。
+3. **15b 以前有过、这段时间没有**：设计稿只有「…, or before.」（从来没有）一句；接口多回 `last_converted_at`，有过时说
+   「The last one was on {日期}.」，不说成从来没有。
+4. **选中的目标不进地址**：目标 id 是 64 位雪花，TanStack 默认的查询串解析会把纯数字读成 JSON 数字丢精度；选中放在 `GoalsStore`，
+   周期、筛选与 15.3 的两组页签（`by` / `credit`）在地址里，侧栏切到 11–14 时只带周期与筛选。
+5. **「站点发过的事件」只数 clean**（§6.3 原文没说）：bot 刷出来的事件名不该出现在「Make it a goal」里。
+6. **15.3 First visit 的基数只算真人访客**：分母是区间内的真人访客按首访来源分组，与 Converting visit 同一个口径。
+7. **令牌 `up`**（KitV2 01 已有，代码里原先没用到）：磁贴的 ▲ 用它，▼ 用 `red`。
+8. **币种下拉**只列常用 9 种（USD EUR GBP CAD AUD JPY CNY INR BRL）；后端接受任何 3 位大写代码。
+9. **15.4 的行不能点**：同 §13.1，「被排除」不是访问级维度。

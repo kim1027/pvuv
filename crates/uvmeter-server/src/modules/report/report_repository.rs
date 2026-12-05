@@ -519,8 +519,8 @@ impl ReportRepository {
             .into()
     }
 
-    /// 「算真人」的访问（系统设计 §3.2）。
-    fn is_human_visit() -> Expr {
+    /// 「算真人」的访问（系统设计 §3.2）。列名不带表名，在只 FROM `t_visits` 的查询里用；目标报表（`GoalReportRepository`）也用这一份。
+    pub fn is_human_visit() -> Expr {
         Expr::col("pageviews_clean").gt(0i64)
     }
 }

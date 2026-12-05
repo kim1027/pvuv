@@ -5,15 +5,17 @@ export interface SitePage {
   label: string;
   /** 设计稿编号。 */
   num: string;
-  group: 'ANALYTICS' | 'SITE';
+  group: 'ANALYTICS' | 'CONVERSIONS' | 'SITE';
   /** 报表标题下面那一行（「站点名 · purpose」）。 */
   purpose: string;
   to: SitePagePath;
-  /** 走 W3 页头、认地址里的周期与筛选（11–14）；04 与设置页不认。 */
+  /** 走 W3 页头、认地址里的周期与筛选（11–15）；04 与设置页不认。 */
   report: boolean;
+  /** W3 页头右边那个主按钮的字（设计稿 SITE_PAGES 的 `action`）；做什么由页面给。 */
+  action?: string;
 }
 
-export type SitePageKey = 'overview' | 'pages' | 'sources' | 'audience' | 'quality' | 'settings';
+export type SitePageKey = 'overview' | 'pages' | 'sources' | 'audience' | 'quality' | 'goals' | 'settings';
 
 /** 路由路径（TanStack 的类型化 `to`）。 */
 export type SitePagePath =
@@ -22,13 +24,14 @@ export type SitePagePath =
   | '/sites/$siteId/sources'
   | '/sites/$siteId/audience'
   | '/sites/$siteId/quality'
+  | '/sites/$siteId/goals'
   | '/sites/$siteId/settings';
 
 /**
  * 站点下的页面清单（设计稿 MainV2 的 `SITE_PAGES`：侧栏、面包屑、报表页头读同一份）。
  *
- * 2026-12-04 第 2 期：ANALYTICS 五页（04 Overview + 11–14）与 Settings & code。CONVERSIONS（15 Goals · 16 Funnels ·
- * 17 Retention）在各自那一期上线时加进来 —— 没做的页面不进侧栏，不放点了是空页的入口。
+ * 2026-12-04 第 2 期：ANALYTICS 五页（04 Overview + 11–14）与 Settings & code。2026-12-05 第 3 期：CONVERSIONS 加 15 Goals；
+ * 16 Funnels · 17 Retention 在各自那一期上线时加进来 —— 没做的页面不进侧栏，不放点了是空页的入口。
  * 设计稿里 04 叫「Overview」（原来侧栏写「Dashboard」，04 现在是几个报表之一）。
  */
 export class SitePages {
@@ -69,6 +72,16 @@ export class SitePages {
       purpose: 'how much of the traffic is human, where the rest comes from and why it was caught',
       to: '/sites/$siteId/quality',
       report: true,
+    },
+    {
+      key: 'goals',
+      label: 'Goals',
+      num: '15',
+      group: 'CONVERSIONS',
+      purpose: 'what counts as a conversion, how many humans convert, and which sources bring them',
+      to: '/sites/$siteId/goals',
+      report: true,
+      action: '+ New goal',
     },
     { key: 'settings', label: 'Settings & code', num: '05', group: 'SITE', purpose: '', to: '/sites/$siteId/settings', report: false },
   ];

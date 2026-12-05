@@ -11,11 +11,17 @@ interface FieldMeta {
 
 /** 输入框的共用样式与无障碍关联（设计稿 Kit 04 · Field）。 */
 export class FieldStyle {
+  /** 边框、底色、焦点环：两种尺寸共用。尺寸类不能靠后面再拼一个去覆盖（`Cx.join` 不合并 Tailwind 类，谁赢看 CSS 顺序）。 */
+  private static readonly BASE =
+    'rounded-input border bg-ground text-ink placeholder:text-placeholder focus:outline-none focus:ring-2 focus:ring-brand/40';
+
   static control(error?: string | null): string {
-    return Cx.join(
-      'w-full rounded-input border bg-ground px-3 py-[11px] text-sm text-ink placeholder:text-placeholder focus:outline-none focus:ring-2 focus:ring-brand/40',
-      error ? 'border-red' : 'border-field',
-    );
+    return Cx.join(FieldStyle.BASE, 'w-full px-3 py-[11px] text-sm', error ? 'border-red' : 'border-field');
+  }
+
+  /** 嵌在一句话里的小控件（M4 收入那句里的币种下拉）：宽度随内容。 */
+  static inline(): string {
+    return Cx.join(FieldStyle.BASE, 'border-field px-2 py-1 font-mono text-xs');
   }
 
   /** 错误与提示的 id，挂到输入框的 `aria-describedby` 上，读屏能读到它们。 */

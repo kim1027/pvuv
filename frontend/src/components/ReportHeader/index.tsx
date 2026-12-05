@@ -1,4 +1,5 @@
 import type React from 'react';
+import { Button } from '@/components/Button';
 import { Segmented } from '@/components/Segmented';
 import { ReportLabels } from '@/core/report/report-labels';
 import { ReportSearch } from '@/core/report/report-search';
@@ -18,7 +19,9 @@ export const ReportHeader: React.FC<{
   onDays: (days: number) => void;
   filters: readonly string[];
   onRemoveFilter: (term: string) => void;
-}> = ({ title, siteName, purpose, days, onDays, filters, onRemoveFilter }) => (
+  /** 这一页唯一的主按钮（15「+ New goal」），在周期切换右边；11–14 没有。 */
+  action?: { label: string; onClick: () => void };
+}> = ({ title, siteName, purpose, days, onDays, filters, onRemoveFilter, action }) => (
   <div data-screen-label="W3 Report header" className="flex flex-col gap-3.5">
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div className="flex min-w-0 flex-col gap-1">
@@ -27,12 +30,15 @@ export const ReportHeader: React.FC<{
           {siteName} · {purpose}
         </span>
       </div>
-      <Segmented
-        label="Period"
-        value={days}
-        onPick={onDays}
-        options={ReportSearch.PERIODS.map((period) => ({ value: period, label: `${period} days` }))}
-      />
+      <div className="flex flex-wrap items-center gap-3">
+        <Segmented
+          label="Period"
+          value={days}
+          onPick={onDays}
+          options={ReportSearch.PERIODS.map((period) => ({ value: period, label: `${period} days` }))}
+        />
+        {action ? <Button onClick={action.onClick}>{action.label}</Button> : null}
+      </div>
     </div>
     <div className="flex min-h-[30px] flex-wrap items-center gap-2 text-[13px]">
       <span className="font-mono text-[10px] tracking-[0.08em] text-muted">FILTERS</span>

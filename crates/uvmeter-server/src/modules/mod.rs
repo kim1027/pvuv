@@ -5,6 +5,7 @@
 pub mod auth;
 pub mod billing;
 pub mod event;
+pub mod goal;
 pub mod report;
 pub mod site;
 pub mod stats;

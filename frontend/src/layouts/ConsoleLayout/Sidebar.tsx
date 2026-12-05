@@ -13,8 +13,8 @@ import { useStores } from '@/stores';
 /**
  * 侧栏（设计稿 W0 Sidebar，2026-12-02 产品负责人「侧边栏宽度放大」→ 280px）：
  * Logo · 「+ New site」· All sites · 你的站点 · 底部套餐块（`PlanBlock`）· Install guide / Contact support。
- * 当前站点展开 ANALYTICS（Overview · Pages · Sources · Audience · Traffic quality）· 分隔线 · Settings & code
- * （设计稿 SidebarV2，2026-12-04 站点报表结构；页面清单在 `SitePages`，CONVERSIONS 一组随第 3 期加）。
+ * 当前站点展开 ANALYTICS（Overview · Pages · Sources · Audience · Traffic quality）· CONVERSIONS（Goals；Funnels、Retention
+ * 随第 4、5 期加）· 分隔线 · Settings & code（设计稿 SidebarV2，2026-12-04 站点报表结构；页面清单在 `SitePages`）。
  *
  * 侧栏常驻，所以套餐与用量由这里第一次加载（`BillingStore.ensureLoaded`），Plan & usage 页进来时再刷新。
  */
@@ -96,6 +96,10 @@ const Sidebar = observer(() => {
               <div className="flex flex-col gap-px pb-1.5 pl-3">
                 <span className="px-3 pt-1.5 pb-1 font-mono text-[9.5px] tracking-[0.12em] text-muted">ANALYTICS</span>
                 {SitePages.group('ANALYTICS').map((item) => (
+                  <SitePageLink key={item.key} page={item} siteId={site.site_id} active={item.key === currentPage.key} search={reportSearch} />
+                ))}
+                <span className="px-3 pt-2.5 pb-1 font-mono text-[9.5px] tracking-[0.12em] text-muted">CONVERSIONS</span>
+                {SitePages.group('CONVERSIONS').map((item) => (
                   <SitePageLink key={item.key} page={item} siteId={site.site_id} active={item.key === currentPage.key} search={reportSearch} />
                 ))}
                 <div className="mx-3 my-1.5 h-px bg-line2" />

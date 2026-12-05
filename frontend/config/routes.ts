@@ -20,6 +20,8 @@ const routes: readonly string[] = [
   '/sites/:siteId/sources',
   '/sites/:siteId/audience',
   '/sites/:siteId/quality',
+  // 15 Goals（2026-12-05 第 3 期）
+  '/sites/:siteId/goals',
   '/sites/:siteId/settings',
   '/billing',
 ];
