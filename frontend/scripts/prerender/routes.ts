@@ -16,12 +16,12 @@ import type { PrerenderRoute } from './domain';
  */
 export class PrerenderRoutes {
   /**
-   * lastmod 只写真知道哪天变的：安装指南、定价、条款、隐私都是 2026-12-03 写成的（各页 `seo.ts` / `LegalContent` 的 UPDATED，改文时一起改）；
-   * 首页文案常随版本小改，不写。
+   * lastmod 只写真知道哪天变的：定价、条款、隐私都是 2026-12-03 写成的，安装指南 2026-12-05 加了「Goals & revenue」一节
+   * （各页 `seo.ts` / `LegalContent` 的 UPDATED，改文时一起改）；首页文案常随版本小改，不写。
    */
   static readonly ALL: readonly PrerenderRoute[] = [
     { path: '/', h1: 'required' },
-    { path: '/docs/install-analytics-script', h1: 'required', lastmod: '2026-12-03' },
+    { path: '/docs/install-analytics-script', h1: 'required', lastmod: '2026-12-05' },
     { path: '/pricing', h1: 'required', lastmod: '2026-12-03' },
     { path: '/terms', h1: 'required', lastmod: '2026-12-03' },
     { path: '/privacy', h1: 'required', lastmod: '2026-12-03' },

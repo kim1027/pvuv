@@ -339,8 +339,8 @@ SEO 再改，并且与 Goals 同版上线；其它公开页零差异。
 2. **11–14 + W4**（2026-12-05 完成，本地 compose 用 7 天假数据逐个接口与页面验证过）：四个报表接口 + `SiteReport` 页 + W3；
    04 顶部的最近 30 分钟（`reports/live` + `LiveCard`）；04 收短（§12.2）。与设计稿的出入见 §13。
 3. **15 Goals**（2026-12-05 后端与控制台完成，本地 compose 用 14 天假数据逐个接口与 15 / M4 各状态验证过）：`t_goals`、CRUD、
-   `reports/goals`、`events/seen` · `pages/seen`；15 页与 M4–M4c。06 新增「Goals & events」一节（SEO 先行，待用户确认后写码，须与 15 同版上线）。
-   与设计稿的出入见 §14。
+   `reports/goals`、`events/seen` · `pages/seen`；15 页与 M4–M4c。06 新增「Goals & revenue」一节（`#goals-and-events`，选词
+   `docs/seo/2026-12-05-goals-serp.md`，2026-12-05 用户确认后写完，与 15 同版上线；其它公开页零差异）。与设计稿的出入见 §14。
 4. **16 Funnels**：表、CRUD、预览、报表、缓存与「计算中」。
 5. **17 Retention**：`t_user_firsts`、报表、缓存；06 的 identify 一节。
 
@@ -379,3 +379,5 @@ SEO 再改，并且与 Goals 同版上线；其它公开页零差异。
 7. **令牌 `up`**（KitV2 01 已有，代码里原先没用到）：磁贴的 ▲ 用它，▼ 用 `red`。
 8. **币种下拉**只列常用 9 种（USD EUR GBP CAD AUD JPY CNY INR BRL）；后端接受任何 3 位大写代码。
 9. **15.4 的行不能点**：同 §13.1，「被排除」不是访问级维度。
+10. **06 那一节叫「Goals & revenue」**（§9 原写「Goals & events」）：目录项与稿一致；锚点仍是 `#goals-and-events`（15a 已链）。
+    示例代码 `uvmeter.track(…, { revenue, currency })` 在 06、15a、M4 三处同出 `TrackSnippet`。

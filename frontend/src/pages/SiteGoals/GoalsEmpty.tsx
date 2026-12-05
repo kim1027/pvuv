@@ -4,6 +4,8 @@ import { Button } from '@/components/Button';
 import { Card, Kicker } from '@/components/Card';
 import { CodeSnippet } from '@/components/CodeSnippet';
 import { NumberFormat } from '@/core/format/number-format';
+import { TrackSnippet } from '@/core/site/config';
+import { DocsContent } from '@/pages/Docs/content';
 import type { SeenEvent } from '@/repositories/goals/schema';
 
 /**
@@ -71,8 +73,8 @@ export const GoalsEmpty: React.FC<{
   </Card>
 );
 
-/** 15a 里写死的两样：示例代码（与安装指南同一套 API）、安装指南那一节的锚点（06 的 `Goals & events`）。 */
+/** 15a 里写死的两样：示例代码（`TrackSnippet`，与安装指南同一种写法）、安装指南那一节的锚点（`DocsContent.GOALS_ID`）。 */
 class GoalsEmptyCopy {
-  static readonly SNIPPET = "uvmeter.track('signup')\nuvmeter.track('purchase', { revenue: 29, currency: 'USD' })";
-  static readonly DOCS_HASH = 'goals-and-events';
+  static readonly SNIPPET = `${TrackSnippet.event('signup')}\n${TrackSnippet.revenue()}`;
+  static readonly DOCS_HASH = DocsContent.GOALS_ID;
 }

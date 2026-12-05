@@ -1,19 +1,25 @@
-import { EmbedSnippet } from '@/core/site/config';
+import { EmbedSnippet, TrackSnippet } from '@/core/site/config';
 
 /**
  * 安装指南的固定文案数据（设计稿 06）。每一条事实都取自 `packages/sdk/src`（config / identity / signals / tracker，2026-12-03），
  * SDK 改了这里要跟着改：`data-site` / `data-spa` / `data-exclude` / `data-api`、`uvmeter.track / identify / reset`、
  * 事件名 ≤ 64 字符、`data-uv-honeypot`、一方 cookie `_hm_vid` 13 个月。
+ * 「Goals & revenue」一节（2026-12-05，与 15 Goals 同版）的事实取自 `crates/uvmeter-server/src/modules/goal`：事件名精确匹配、
+ * 页面按路径 `*` 通配、新建即算全部历史、收入只加 JSON 数字且币种一致的、bot / suspect 的转化单列。目标规则改了这里要跟着改。
  */
 export class DocsContent {
   /** 访客看到的占位 ID（登录后换成所选站点的真 ID）。 */
   static readonly PLACEHOLDER_ID = 'YOUR_SITE_ID';
+
+  /** 「Goals & revenue」一节的锚点：15a 空状态链到这里，改名两边一起断，所以只在这里定义。 */
+  static readonly GOALS_ID = 'goals-and-events';
 
   /** 左侧「ON THIS PAGE」：与各节的 id 一一对应。 */
   static readonly TOC: ReadonlyArray<{ id: string; label: string }> = [
     { id: 'paste', label: 'Paste the script' },
     { id: 'check', label: 'Check it works' },
     { id: 'events', label: 'Track events' },
+    { id: DocsContent.GOALS_ID, label: 'Goals & revenue' },
     { id: 'users', label: 'Signed-in users' },
     { id: 'spa', label: 'Single-page apps' },
     { id: 'exclude', label: 'Exclude pages' },
@@ -30,11 +36,16 @@ export class DocsContent {
     { option: 'data-exclude', does: 'Comma-separated paths not to track; * matches anything.' },
     { option: 'data-uv-honeypot', does: 'Put on a hidden link: a click on it marks the visit as a bot.' },
     { option: 'uvmeter.track(name, props)', does: 'Record a custom event. Name up to 64 characters.' },
+    {
+      option: 'revenue, currency',
+      does: 'Event properties a revenue goal reads: the amount as a number and a 3-letter currency code like USD.',
+    },
     { option: 'uvmeter.identify(id)', does: 'Attach your own user ID to this visitor’s next events.' },
     { option: 'uvmeter.reset()', does: 'Forget the user ID and start a new session (on sign-out).' },
   ];
 
   static readonly TRACK_CODE = "uvmeter.track('signup', { plan: 'free' });";
+  static readonly REVENUE_CODE = TrackSnippet.revenue();
   static readonly IDENTIFY_CODE = "uvmeter.identify('user_8213');   // after sign-in\nuvmeter.reset();                 // after sign-out";
   static readonly EXCLUDE_CODE = 'data-exclude="/admin/*,/preview/*"';
   static readonly HONEYPOT_CODE =

@@ -9,6 +9,7 @@ import { FieldStyle, TextField } from '@/components/Field';
 import { Notice } from '@/components/Notice';
 import { Segmented } from '@/components/Segmented';
 import { NumberFormat } from '@/core/format/number-format';
+import { TrackSnippet } from '@/core/site/config';
 import { Cx } from '@/core/ui/cx';
 import type { Goal } from '@/repositories/goals/schema';
 import { useStores } from '@/stores';
@@ -260,10 +261,7 @@ const EventFields: React.FC<{ goals: Goal[] }> = observer(({ goals }) => {
                 ))}
               </select>
             </span>
-            <CodeSnippet
-              code={`uvmeter.track('${draft.pattern || 'purchase'}', { revenue: 29, currency: '${draft.currency}' })`}
-              showCopy={false}
-            />
+            <CodeSnippet code={TrackSnippet.revenue(draft.pattern || undefined, draft.currency)} showCopy={false} />
             <span className="text-xs leading-normal text-muted">Events in another currency still count as conversions; their amount isn’t added.</span>
           </div>
         ) : null}

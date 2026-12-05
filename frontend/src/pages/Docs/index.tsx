@@ -12,6 +12,7 @@ import {
   DomainSection,
   EventsSection,
   ExcludeSection,
+  GoalsSection,
   HoneypotSection,
   ReferenceSection,
   SpaSection,
@@ -59,13 +60,14 @@ const Docs = observer(() => {
               visit shows up on the dashboard, already labelled clean, suspect, bot or crawler.
             </p>
             <p className="m-0 text-sm text-muted">
-              Updated <time dateTime={DocsSeo.UPDATED}>{DateFormat.calendarDay(DocsSeo.UPDATED)}</time> · 6 min read
+              Updated <time dateTime={DocsSeo.UPDATED}>{DateFormat.calendarDay(DocsSeo.UPDATED)}</time> · 7 min read
             </p>
           </header>
 
           <PasteScript site={site} onPick={setPicked} />
           <CheckSection />
           <EventsSection />
+          <GoalsSection />
           <UsersSection />
           <SpaSection siteId={siteId} />
           <ExcludeSection />

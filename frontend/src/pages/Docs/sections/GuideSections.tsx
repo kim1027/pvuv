@@ -1,8 +1,11 @@
 import { Link } from '@tanstack/react-router';
+import { observer } from 'mobx-react';
 import { Callout } from '@/components/Callout';
 import { CodeSnippet } from '@/components/CodeSnippet';
 import { DocsContent } from '@/pages/Docs/content';
+import { DocsSeo } from '@/pages/Docs/seo';
 import DocSection from '@/pages/Docs/sections/DocSection';
+import { useStores } from '@/stores';
 
 /**
  * 「How do I know it’s working?」（设计稿 06 #check）：按顺序排查的五条。第 5 条是订阅的 200% 上限（2026-12-03「设置上限」），
@@ -28,7 +31,10 @@ export const CheckSection = () => (
   </DocSection>
 );
 
-/** 「How do I track signups, purchases and other events?」（#events）：看板还没有事件报表，如实写 SOON。 */
+/**
+ * 「How do I track signups, purchases and other events?」（#events）。原来末尾有一条 SOON（看板还没有事件报表），
+ * 2026-12-05 15 Goals 上线后不再属实，换成指向下一节的一句。
+ */
 export const EventsSection = () => (
   <DocSection id="events" title="How do I track signups, purchases and other events?">
     <p>
@@ -37,11 +43,63 @@ export const EventsSection = () => (
     </p>
     <CodeSnippet code={DocsContent.TRACK_CODE} showCopy={false} />
     <p className="text-sm! leading-relaxed! text-muted">Event names are up to 64 characters. Events carry the same verdict as the visit they came from.</p>
-    <Callout tone="info" title="Soon">
-      Events are recorded today. A report for them on the dashboard is not built yet.
-    </Callout>
+    <p className="text-sm! leading-relaxed! text-muted">
+      To count an event as a conversion, make it a goal: see <a href={`#${DocsContent.GOALS_ID}`}>how to count conversions and revenue</a>.
+    </p>
   </DocSection>
 );
+
+/**
+ * 「How do I count conversions and revenue?」（#goals-and-events，设计稿 06 Goals & revenue，2026-12-05 与 15 同版上线；
+ * 选词见 `docs/seo/2026-12-05-goals-serp.md`：conversion goals 与 revenue tracking 两个长尾放在这一个 H2）。
+ * 不写目标数量上限（内测期间不限、之后未定）；identify 有自己的一节（#users），这里只链过去。
+ * 「sign in」只给访客：已登录的状态只在浏览器确认身份后出现，预渲染的是访客版（与 #paste 同一条约定）。
+ */
+export const GoalsSection = observer(() => {
+  const { auth } = useStores();
+
+  return (
+    <DocSection id={DocsContent.GOALS_ID} title="How do I count conversions and revenue?">
+      <p>
+        Make a page or an event a goal on your site’s <strong className="text-ink">Goals</strong> page: a thank-you page, a signup, a
+        purchase. Each goal shows how many human visitors converted, the conversion rate, and which sources brought them. To see money as
+        well, send the amount and currency with the event:
+      </p>
+      <CodeSnippet code={DocsContent.REVENUE_CODE} showCopy={false} />
+      <ul className="m-0 list-disc pl-5 text-[15px] leading-[1.8]">
+        <li>
+          <strong className="text-ink">Events</strong> match by exact name, case included: <code>Signup</code> and <code>signup</code> are
+          different events.
+        </li>
+        <li>
+          <strong className="text-ink">Pages</strong> match by path, without the domain or the query string. <code>*</code> matches anything,
+          so <code>/thank-you*</code> also counts <code>/thank-you/pro</code>.
+        </li>
+        <li>
+          <strong className="text-ink">Revenue</strong> is added only in the goal’s currency, and only when <code>revenue</code> is a number.
+          A purchase in another currency still counts as a conversion.
+        </li>
+        <li>
+          A new goal counts your <strong className="text-ink">whole history</strong> straight away. Conversions from bot or suspect visits
+          are listed apart and never added to your numbers.
+        </li>
+      </ul>
+      <p className="text-sm! leading-relaxed! text-muted">
+        Goals are under each site in the dashboard
+        {auth.isLoggedIn ? null : (
+          <>
+            :{' '}
+            <Link to="/login" search={{ redirect: DocsSeo.PATH }}>
+              sign in
+            </Link>{' '}
+            to add one
+          </>
+        )}
+        . To tie conversions to signed-in users, see <a href="#users">signed-in users</a>.
+      </p>
+    </DocSection>
+  );
+});
 
 /** 「How do I connect visits to signed-in users?」（#users）：条款不允许传个人信息，在这里就提醒。 */
 export const UsersSection = () => (

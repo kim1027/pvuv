@@ -40,3 +40,29 @@ export class EmbedSnippet {
     return [{ src: EmbedSnippet.SRC, defer: true, 'data-site': SiteConfig.SELF_SITE_ID }];
   }
 }
+
+/**
+ * 给用户看的 `uvmeter.track` 示例代码：06 安装指南「Goals & revenue」、15a 空状态、M4 收入设置三处同一种写法，
+ * 收入属性名 `revenue` / `currency` 与后端目标报表读的键一致（`modules/goal`，金额须是 JSON 数字）。
+ */
+export class TrackSnippet {
+  /** 示例金额：只是演示，写成整数让人一眼看出要传数字而不是字符串。 */
+  private static readonly SAMPLE_AMOUNT = 29;
+
+  /**
+   * 不带属性的事件。
+   * @param name 事件名
+   */
+  static event(name: string): string {
+    return `uvmeter.track('${name}');`;
+  }
+
+  /**
+   * 带收入的事件。
+   * @param name 事件名，缺省 `purchase`
+   * @param currency 三位币种代码，缺省 `USD`
+   */
+  static revenue(name = 'purchase', currency = 'USD'): string {
+    return `uvmeter.track('${name}', { revenue: ${TrackSnippet.SAMPLE_AMOUNT}, currency: '${currency}' });`;
+  }
+}

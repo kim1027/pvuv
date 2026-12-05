@@ -7,7 +7,8 @@ import { StructuredData } from '@/core/site/structured-data';
  * 安装文档、小厂也有，没有榜单文，所以文档页能排上去）。
  *
  * - 主词 add analytics script to website 进 title 与 H1；长尾（track custom events javascript · single page app pageviews ·
- *   exclude bot traffic from website analytics）各做一个 H2，问句形式；
+ *   exclude bot traffic from website analytics）各做一个 H2，问句形式；2026-12-05 加一节 conversion goals / revenue tracking
+ *   （`docs/seo/2026-12-05-goals-serp.md`，与 15 Goals 同版），地址、title、H1、description 不变；
  * - 结构化数据：TechArticle + BreadcrumbList。**不加 FAQPage**：这些 H2 是操作指南不是问答，且首页与定价页已各有一组问答。
  */
 export class DocsSeo {
@@ -16,7 +17,7 @@ export class DocsSeo {
   static readonly H1 = `Add the ${SiteConfig.NAME} analytics script to your website`;
   static readonly DESCRIPTION = `Add one script tag to count real visitors. ${SiteConfig.NAME} labels every pageview clean, suspect, bot or crawler at the edge. Custom events, SPAs, exclusions.`;
   /** 内容最后一次实质改动的日期：页面上的「Updated」、TechArticle 的 dateModified、sitemap 的 lastmod 三处一致，改文时一起改。 */
-  static readonly UPDATED = '2026-12-03';
+  static readonly UPDATED = '2026-12-05';
 
   static head() {
     return PublicHead.of({
