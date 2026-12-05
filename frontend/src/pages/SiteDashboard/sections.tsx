@@ -1,13 +1,14 @@
 import { Link } from '@tanstack/react-router';
 import type React from 'react';
-import { Card, Kicker } from '@/components/Card';
+import { Card, CardTitle, Kicker } from '@/components/Card';
 import { CodeSnippet } from '@/components/CodeSnippet';
-import { QualityBreakdown } from '@/components/QualityBreakdown';
 import { StatTile } from '@/components/StatTile';
 import { TopList } from '@/components/TopList';
 import { TrendChart } from '@/components/TrendChart';
+import { VerdictSummary } from '@/components/VerdictSummary';
 import { NumberFormat } from '@/core/format/number-format';
 import { EmbedSnippet } from '@/core/site/config';
+import type { Overview, QualityRow } from '@/repositories/stats/schema';
 import type { DashboardData } from '@/stores/dashboard';
 
 /**
@@ -57,7 +58,7 @@ export const DashboardEmpty: React.FC<{ siteId: string }> = ({ siteId }) => (
 );
 
 /** 有数据：指标卡 · 趋势 · Top 页面 / 来源 · 流量质量。口径：除「Not human」外只算 clean。 */
-export const DashboardBody: React.FC<{ data: DashboardData }> = ({ data }) => {
+export const DashboardBody: React.FC<{ siteId: string; data: DashboardData }> = ({ siteId, data }) => {
   const { overview } = data;
   const all = overview.pageviews + overview.excluded_pageviews;
   return (
@@ -92,7 +93,39 @@ export const DashboardBody: React.FC<{ data: DashboardData }> = ({ data }) => {
           footnote="UTM source wins over the referring site. (direct) = no referrer, or a link from your own pages."
         />
       </div>
-      <QualityBreakdown rows={data.quality} breakdown={data.breakdown} />
+      <QualitySummary siteId={siteId} rows={data.quality} overview={data.overview} />
     </>
+  );
+};
+
+/**
+ * 04 的流量质量（2026-12-04 收短，用户「2 可以」）：判定条 + 四格 + 一句非真人占比 + 去 14 的链接。
+ * 为什么不算人、从哪来、按来源 / 页面 / 国家的真人占比都只在 14 Traffic quality（04 说「多少」，14 说「为什么」）。
+ * 那句后面带上一周期（同样天数、紧挨在前，概览接口一起给）：「(11.5% the period before)」；上一周期一条浏览都没有时不写括号（04f）。
+ * 按天曲线上的异常日琥珀点也是这次保留的（在 `TrendChart`）。
+ */
+const QualitySummary: React.FC<{ siteId: string; rows: QualityRow[]; overview: Overview }> = ({ siteId, rows, overview }) => {
+  const total = rows.reduce((sum, row) => sum + row.pageviews, 0);
+  const excluded = total - (rows.find((row) => row.verdict === 'clean')?.pageviews ?? 0);
+  const previousTotal = overview.previous_pageviews + overview.previous_excluded_pageviews;
+  const before = previousTotal > 0 ? ` (${NumberFormat.percent(overview.previous_excluded_pageviews, previousTotal)} the period before)` : '';
+  return (
+    <Card as="section" aria-labelledby="uv-quality" className="flex flex-col gap-3.5 p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <CardTitle id="uv-quality">Traffic quality</CardTitle>
+        <span className="text-xs text-muted">All pageviews in the period, by verdict</span>
+      </div>
+      <VerdictSummary rows={rows} />
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line2 pt-3.5">
+        <span className="text-[13px]">
+          {excluded > 0
+            ? `${NumberFormat.percent(excluded, total)} of pageviews were not human${before}.`
+            : 'Every pageview in this period was human.'}
+        </span>
+        <Link to="/sites/$siteId/quality" params={{ siteId }} className="text-[13px] font-semibold">
+          Where it comes from, in Traffic quality →
+        </Link>
+      </div>
+    </Card>
   );
 };

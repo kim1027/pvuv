@@ -44,6 +44,7 @@ class TrendScale {
 /**
  * 每天的浏览量（设计稿 04 · 趋势）：堆叠柱，下段 clean、上段被排除的；段间 2px 间隙、数据端 4px 圆角（dataviz 规范）；
  * 图例常在；每根柱子悬停出提示（日期 · 两段的数）；UTC 天。
+ * 异常日（后端 `UnusualDayRule` 判好，与 14 同一条规则）在柱顶上一个琥珀点（设计稿 04，2026-12-04 04 收短时保留的那一处）。
  */
 export const TrendChart: React.FC<{ points: DailyPoint[] }> = ({ points }) => {
   const [hover, setHover] = useState<number | null>(null);
@@ -52,6 +53,8 @@ export const TrendChart: React.FC<{ points: DailyPoint[] }> = ({ points }) => {
   const gap = TrendScale.gap(points.length);
   const clean = points.reduce((sum, p) => sum + p.pageviews, 0);
   const excluded = points.reduce((sum, p) => sum + p.excluded_pageviews, 0);
+  // 异常日的图例只在这段时间里真有异常日时出现（没有的图例项是噪音）
+  const unusual = points.some((p) => p.unusual);
 
   return (
     <Card as="section" aria-labelledby="uv-trend" className="flex flex-col gap-3.5 p-5">
@@ -66,6 +69,12 @@ export const TrendChart: React.FC<{ points: DailyPoint[] }> = ({ points }) => {
             <span className="size-2.5 rounded-[3px] bg-verdict-bot" />
             Not human (suspect, bot, crawler)
           </span>
+          {unusual ? (
+            <span className="inline-flex items-center gap-1.5">
+              <span className="size-2 rounded-full bg-amber" />
+              Unusual day
+            </span>
+          ) : null}
         </div>
       </div>
       <div className="flex gap-2.5">
@@ -85,7 +94,7 @@ export const TrendChart: React.FC<{ points: DailyPoint[] }> = ({ points }) => {
               <button
                 type="button"
                 key={bar.point.date}
-                aria-label={`${DateFormat.longDay(bar.point.date)}: ${NumberFormat.int(bar.point.pageviews)} human, ${NumberFormat.int(bar.point.excluded_pageviews)} not human`}
+                aria-label={`${DateFormat.longDay(bar.point.date)}: ${NumberFormat.int(bar.point.pageviews)} human, ${NumberFormat.int(bar.point.excluded_pageviews)} not human${bar.point.unusual ? ', unusual day' : ''}`}
                 onMouseEnter={() => setHover(i)}
                 onMouseLeave={() => setHover(null)}
                 onFocus={() => setHover(i)}
@@ -93,6 +102,14 @@ export const TrendChart: React.FC<{ points: DailyPoint[] }> = ({ points }) => {
                 className="relative flex h-full flex-1 cursor-default appearance-none flex-col justify-end gap-0.5 border-0 bg-transparent p-0 transition-opacity focus-visible:outline-2 focus-visible:outline-brand"
                 style={{ opacity: hover === null || hover === i ? 1 : 0.55 }}
               >
+                {/* 绝对定位在柱顶上方 6px：放进 flex 列里会挤压按百分比算高的两段 */}
+                {bar.point.unusual ? (
+                  <span
+                    aria-hidden="true"
+                    className="absolute left-1/2 size-2 -translate-x-1/2 rounded-full bg-amber"
+                    style={{ bottom: `calc(${bar.cleanPct + bar.excludedPct}% + 6px)` }}
+                  />
+                ) : null}
                 {bar.point.excluded_pageviews > 0 ? (
                   <span className="block rounded-t bg-verdict-bot" style={{ height: `${bar.excludedPct}%` }} />
                 ) : null}
@@ -114,6 +131,12 @@ export const TrendChart: React.FC<{ points: DailyPoint[] }> = ({ points }) => {
                       <span className="size-2 rounded-sm bg-verdict-bot" />
                       Not human {NumberFormat.int(bar.point.excluded_pageviews)}
                     </span>
+                    {bar.point.unusual ? (
+                      <span className="flex items-center gap-1.5">
+                        <span className="size-2 rounded-full bg-amber" />
+                        Unusual day · see Traffic quality
+                      </span>
+                    ) : null}
                   </span>
                 ) : null}
               </button>

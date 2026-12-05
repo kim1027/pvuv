@@ -94,6 +94,13 @@ impl IngestBatch {
 }
 
 impl IngestEvent {
+    /// SDK 自动发的三种事件名（`packages/sdk/src/tracker.ts`）。源站的统计、访问重算、报表查询都按这几个名字认事件，
+    /// 只在这里定义一次。
+    pub const PAGEVIEW: &'static str = "pageview";
+    pub const PAGE_LEAVE: &'static str = "page_leave";
+    /// `props.url` 是被点的外链。
+    pub const OUTBOUND_CLICK: &'static str = "outbound_click";
+
     /// URL 最大长度：超过这个长度的基本是异常请求，直接丢弃以控制存储与队列消息大小。
     const MAX_URL_LEN: usize = 2048;
     /// visitor/session/user 等 ID 与事件名的最大长度。

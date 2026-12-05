@@ -1,0 +1,245 @@
+use chrono::{DateTime, NaiveDate, Utc};
+use sea_orm::FromQueryResult;
+use serde::{Deserialize, Serialize};
+
+use crate::modules::stats::domain::{ExclusionBreakdown, QualityRow, StatsQuery, TrendDay};
+
+/// 报表接口的查询参数（11–14 共用）：`?period_days=30&filter=channel:Email&filter=country:IE`。
+///
+/// `filter` 可重复，`维度:值`，只有「等于」，多个之间是 AND（设计稿 W3；维度清单见 `filter::FilterDimension`）。
+#[derive(Debug, Clone, Deserialize)]
+pub struct ReportQuery {
+    pub period_days: Option<u32>,
+    #[serde(default)]
+    pub filter: Vec<String>,
+}
+
+impl ReportQuery {
+    /// 天数的默认值与上限沿用看板（`StatsQuery`），04 与报表切同一个周期时数字对得上。
+    pub fn days(&self) -> u32 {
+        StatsQuery {
+            period_days: self.period_days,
+        }
+        .days()
+    }
+}
+
+/// 报表各区块共有的「总数」：筛选范围里的真人访客与全部访客。
+///
+/// 前端拿 `visitors` 当 SHARE 列的分母；`all_visitors = 0` 时画「No data yet / 筛选没有匹配」（11a / 11d）。
+#[derive(Debug, Clone, Default, Serialize, FromQueryResult)]
+pub struct ReportTotals {
+    /// 真人访客：有至少一次真人访问（`pageviews_clean > 0`）的去重 `visitor_id`。
+    pub visitors: i64,
+    /// 全部访客（含只有 bot / crawler 访问的）。
+    pub all_visitors: i64,
+}
+
+/// 按一个维度分组的一行（12、13 的大部分表）。
+#[derive(Debug, Clone, Serialize, FromQueryResult)]
+pub struct DimensionRow {
+    /// 维度的值；`None` = 不知道（前端画成灰色的 Unknown，排最后，不能点成筛选）。
+    pub value: Option<String>,
+    /// 真人访客。
+    pub visitors: i64,
+    /// 全部访客，给 HUMAN SHARE 列（= visitors ÷ all_visitors）。
+    pub all_visitors: i64,
+}
+
+/// 12.1 Channels 的一行：带上一个等长周期的真人访客（CHANGE 列）。
+#[derive(Debug, Clone, Serialize)]
+pub struct ChannelRow {
+    pub value: String,
+    pub visitors: i64,
+    pub all_visitors: i64,
+    /// 紧挨着的上一个等长周期（同一组筛选）的真人访客。
+    pub previous_visitors: i64,
+}
+
+/// 11.1 All pages 的一行。
+#[derive(Debug, Clone, Serialize, FromQueryResult)]
+pub struct PageStatRow {
+    pub path: String,
+    pub visitors: i64,
+    /// 真人浏览量。
+    pub pageviews: i64,
+    /// 每次浏览的平均可见时长（毫秒，`page_leave`）；还没有离开事件时为空。
+    pub avg_visible_ms: Option<i64>,
+    /// 从这一页进来的真人访问数（跳出率的分母）。
+    pub entries: i64,
+    /// 其中只看了这一页的（`pageviews_clean = 1`）。
+    pub bounces: i64,
+    /// 在这一页结束的真人访问数（出口率 = exits ÷ pageviews）。
+    pub exits: i64,
+}
+
+/// 11.2 Entry pages 的一行。
+#[derive(Debug, Clone, Serialize, FromQueryResult)]
+pub struct EntryPageRow {
+    pub path: String,
+    pub entries: i64,
+    pub bounces: i64,
+}
+
+/// 11.3 Exit pages 的一行。
+#[derive(Debug, Clone, Serialize, FromQueryResult)]
+pub struct ExitPageRow {
+    pub path: String,
+    pub exits: i64,
+    /// 这一页的真人浏览量（出口率的分母）。
+    pub pageviews: i64,
+}
+
+/// 11.4 Outbound links 的一行。
+#[derive(Debug, Clone, Serialize, FromQueryResult)]
+pub struct OutboundRow {
+    /// 被点的外链（SDK `outbound_click` 的 `props.url`）。
+    pub url: String,
+    pub clicks: i64,
+    pub visitors: i64,
+    /// 点得最多的那一页（MOSTLY FROM）。
+    pub top_path: Option<String>,
+}
+
+/// 11 Pages。
+#[derive(Debug, Clone, Serialize)]
+pub struct PagesReport {
+    pub totals: ReportTotals,
+    /// 范围内有真人浏览的不同页面数（「8 of 214 pages」）。
+    pub pages_total: i64,
+    pub all_pages: Vec<PageStatRow>,
+    pub entry_pages: Vec<EntryPageRow>,
+    pub exit_pages: Vec<ExitPageRow>,
+    pub outbound_links: Vec<OutboundRow>,
+}
+
+/// 12.4 Paid clicks 的一行：带广告点击 id 进来的访问，按广告网络。
+#[derive(Debug, Clone, Serialize, FromQueryResult)]
+pub struct PaidClickRow {
+    /// `click_id_type`，如 `gclid`（前端换成「Google Ads · gclid」）。
+    pub value: String,
+    /// 全部带这个点击 id 的访问（广告网络按它收费）。
+    pub clicks: i64,
+    /// 其中算真人的访问。
+    pub human: i64,
+}
+
+/// 12 Sources。
+#[derive(Debug, Clone, Serialize)]
+pub struct SourcesReport {
+    pub totals: ReportTotals,
+    pub channels: Vec<ChannelRow>,
+    pub referrers: Vec<DimensionRow>,
+    pub utm_campaigns: Vec<DimensionRow>,
+    pub utm_sources: Vec<DimensionRow>,
+    pub utm_mediums: Vec<DimensionRow>,
+    pub paid_clicks: Vec<PaidClickRow>,
+}
+
+/// 13 Audience。
+#[derive(Debug, Clone, Serialize)]
+pub struct AudienceReport {
+    pub totals: ReportTotals,
+    /// ISO 3166-1 alpha-2（Cloudflare 给的），名字由前端按语言取。
+    pub countries: Vec<DimensionRow>,
+    pub regions: Vec<DimensionRow>,
+    pub cities: Vec<DimensionRow>,
+    /// `phone` / `tablet` / `desktop`（`uvmeter_core::classify::device`）。
+    pub devices: Vec<DimensionRow>,
+    pub browsers: Vec<DimensionRow>,
+    pub systems: Vec<DimensionRow>,
+    /// 主语言子标签，小写（`en-US` → `en`）。
+    pub languages: Vec<DimensionRow>,
+    /// 屏宽档（`ScreenBucket::key`），按档位从窄到宽。
+    pub screens: Vec<DimensionRow>,
+}
+
+/// 14.2 异常日：非真人占比明显高于平常的一天，以及那天最主要的原因与网络。
+#[derive(Debug, Clone, Serialize)]
+pub struct UnusualDayRow {
+    pub date: NaiveDate,
+    /// 这一天的非真人浏览占比（0–1）。
+    pub not_human_share: f64,
+    /// 整个周期的中位数（「USUAL」列）。
+    pub usual_share: f64,
+    /// 这一天 bot / suspect 命中最多的信号键（与 `SignalRow::signal` 同一套键）。
+    pub top_signal: Option<String>,
+    /// 这一天 bot / suspect 最多的来源网络。
+    pub top_asn: Option<i64>,
+    pub top_as_organization: Option<String>,
+}
+
+/// 14.3 Human share by 的一行：浏览量，真人与非真人分开。
+#[derive(Debug, Clone, Serialize, FromQueryResult)]
+pub struct HumanShareRow {
+    /// `None`：来源为直接访问（`(direct)`）或国家未知。
+    pub value: Option<String>,
+    pub human: i64,
+    pub not_human: i64,
+}
+
+/// 14 Traffic quality。
+#[derive(Debug, Clone, Serialize)]
+pub struct QualityReport {
+    pub verdicts: Vec<QualityRow>,
+    /// 14.1 按天：与 04 的趋势同一份（[`TrendDay`]），带筛选。
+    pub daily: Vec<TrendDay>,
+    pub unusual_days: Vec<UnusualDayRow>,
+    pub by_source: Vec<HumanShareRow>,
+    pub by_page: Vec<HumanShareRow>,
+    pub by_country: Vec<HumanShareRow>,
+    pub breakdown: ExclusionBreakdown,
+}
+
+/// W4 最近 30 分钟里的一行（Reading now / Came from）。
+#[derive(Debug, Clone, Serialize, FromQueryResult)]
+pub struct LiveRow {
+    pub value: String,
+    pub visitors: i64,
+}
+
+/// W4「最近 30 分钟」（系统设计 §6.6）。不受周期与筛选影响。
+#[derive(Debug, Clone, Serialize)]
+pub struct LiveReport {
+    /// 最近 30 分钟有真人浏览的去重访客。
+    pub human_visitors: i64,
+    /// 最近 30 分钟有非真人浏览的去重访客（单独一个数，不混进上面）。
+    pub excluded_visitors: i64,
+    /// 30 个数，从 29 分钟前到当前这一分钟（最后一个还没走完）：每分钟有真人浏览的去重访客。
+    pub per_minute: Vec<i64>,
+    /// 每个真人访客最近一次浏览的页面，按人数 Top 4。
+    pub pages: Vec<LiveRow>,
+    /// 这些访客当前这次访问的渠道。
+    pub channels: Vec<LiveRow>,
+    /// 最近一次真人浏览的时刻；只在最近 30 分钟没有人（W4a）时查，否则为空。
+    pub last_seen_at: Option<DateTime<Utc>>,
+}
+
+/// 13.5 的屏宽档：CSS 像素，左闭右开，从窄到宽（设计稿 13.5 的六档）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ScreenBucket {
+    /// 线上的键，也是 `filter=screen:<key>` 的值，前端据此出文案（`under 400 px`、`400–767 px` …）。
+    pub key: &'static str,
+    pub min: Option<i32>,
+    /// 不含。
+    pub max: Option<i32>,
+}
+
+impl ScreenBucket {
+    pub const ALL: [Self; 6] = [
+        Self::new("lt400", None, Some(400)),
+        Self::new("400-767", Some(400), Some(768)),
+        Self::new("768-1023", Some(768), Some(1024)),
+        Self::new("1024-1439", Some(1024), Some(1440)),
+        Self::new("1440-1919", Some(1440), Some(1920)),
+        Self::new("ge1920", Some(1920), None),
+    ];
+
+    const fn new(key: &'static str, min: Option<i32>, max: Option<i32>) -> Self {
+        Self { key, min, max }
+    }
+
+    pub fn by_key(key: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|bucket| bucket.key == key)
+    }
+}

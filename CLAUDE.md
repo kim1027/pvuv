@@ -15,7 +15,8 @@
   （`make release-backend` / `deploy-*`、`wrangler deploy` / `secret put`、`seo:indexnow --submit`），不改 Railway / Supabase / Cloudflare 面板。
   发版清单、能不能发、发版完成后的收尾，一律按技能 `uvmeter-release`（`.agents/skills/uvmeter-release/SKILL.md`，`.claude/skills` 软链到 `.agents/skills`）做。
   只有用户明确说「发版完成」才合进 `main`、切下一版 `release/vX.Y.Z` 分支、第一个提交递增版本号（Cargo workspace + `frontend` + `packages/sdk`，连同两份锁文件）；合并或推送不算。
-- 站点报表（11–17：报表、目标、漏斗、留存）的系统设计：`docs/design/2026-12-04-site-reports.md`（已确认，按 §11 分期；第 1 期底座已完成）。
+- 站点报表（11–17：报表、目标、漏斗、留存）的系统设计：`docs/design/2026-12-04-site-reports.md`（已确认，按 §11 分期；第 1 期底座、第 2 期 11–14 + W4 已完成，下一期 15 Goals；与设计稿的出入记在 §13）。
+  报表接口在 `modules/report`（筛选 `ReportFilter` / `ReportScope` 只在这里实现一次，目标 / 漏斗 / 留存复用）；异常日规则 `UnusualDayRule` 在 `modules/stats`，04 与 14 共用
   派生表 `t_visits` / `t_visitor_firsts` 只由 `modules/visit` 的 `VisitProjector` 写（从事件整行重算，消费端每批调用）；存量用 `uvmeter rebuild-derived` 回填
 - 公开页（SEO / GEO）的前置标准、三处登记与验收：`docs/standards/seo-geo.md`。公开页 = 预渲染 + 正式主机名上由前端 Worker 实时 SSR（边缘缓存 5 分钟，
   失败退回预渲染；**要 Workers 付费版**），应用页（控制台、登录）= `ssr: false` 的 SPA 外壳，`noindex`

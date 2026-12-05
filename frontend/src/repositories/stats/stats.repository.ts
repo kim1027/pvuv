@@ -5,8 +5,6 @@ import { BaseRepository } from '@/repositories/base.repository';
 import {
   type DailyPoint,
   DailyPointSchema,
-  type ExclusionBreakdown,
-  ExclusionBreakdownSchema,
   type Overview,
   OverviewSchema,
   type PageRow,
@@ -19,7 +17,7 @@ import {
 
 /** 看板接口的路径：`/sites/{site_id}/stats/{kind}`。 */
 class StatsApi {
-  static of(siteId: string, kind: 'overview' | 'daily' | 'pages' | 'sources' | 'quality' | 'breakdown'): string {
+  static of(siteId: string, kind: 'overview' | 'daily' | 'pages' | 'sources' | 'quality'): string {
     return `/sites/${siteId}/stats/${kind}`;
   }
 }
@@ -49,9 +47,5 @@ export class StatsRepository extends BaseRepository {
 
   quality(siteId: string, days: number): Promise<HttpResponse<QualityRow[]>> {
     return this.http.get(StatsApi.of(siteId, 'quality'), { params: { period_days: days }, schema: z.array(QualityRowSchema) });
-  }
-
-  breakdown(siteId: string, days: number): Promise<HttpResponse<ExclusionBreakdown>> {
-    return this.http.get(StatsApi.of(siteId, 'breakdown'), { params: { period_days: days }, schema: ExclusionBreakdownSchema });
   }
 }

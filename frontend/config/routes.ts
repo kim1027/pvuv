@@ -15,6 +15,11 @@ const routes: readonly string[] = [
   '/oauth/callback',
   '/sites',
   '/sites/:siteId',
+  // 站点报表 11–14（2026-12-04 第 2 期）
+  '/sites/:siteId/pages',
+  '/sites/:siteId/sources',
+  '/sites/:siteId/audience',
+  '/sites/:siteId/quality',
   '/sites/:siteId/settings',
   '/billing',
 ];

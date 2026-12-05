@@ -1,6 +1,76 @@
-use chrono::NaiveDate;
+use chrono::{DateTime, Duration, NaiveDate, Utc};
 use sea_orm::FromQueryResult;
+use sea_orm::sea_query::{Condition, Expr, ExprTrait, SelectStatement};
 use serde::{Deserialize, Serialize};
+
+use crate::entity::audit::AuditedEntity;
+use crate::entity::t_events::{Column as Ev, Entity as Events};
+
+/// 事件查询的范围：一个站点、`[from 零点, to 次日零点)`（UTC 日期，含两端的日子），可选只算某些会话。
+///
+/// `sessions` 是跨报表筛选（W3）落到事件上的样子：一个只选 `session_id` 的子查询（`report` 模块的 `ReportScope` 给）。
+/// 看板 04 不带筛选，为 `None`。放在这里而不是 `report` 模块：`StatsRepository` 的各查询都认它，04 与 14 共用。
+#[derive(Debug, Clone)]
+pub struct EventWindow {
+    pub site_id: String,
+    pub from: NaiveDate,
+    /// 含这一天。
+    pub to: NaiveDate,
+    pub sessions: Option<SelectStatement>,
+}
+
+impl EventWindow {
+    /// 含今天在内往回 `days` 天，不带筛选（04 看板）。
+    pub fn last_days(site_id: &str, days: u32) -> Self {
+        let to = Utc::now().date_naive();
+        Self {
+            site_id: site_id.to_owned(),
+            from: to - Duration::days(i64::from(days) - 1),
+            to,
+            sessions: None,
+        }
+    }
+
+    /// 紧挨在前面、同样天数的窗口（04「the period before」）。
+    ///
+    /// 只用于不带筛选的窗口：筛选的会话子查询是按本窗口的日子取的，挪到上一周期就对不上了，所以结果一律不带 `sessions`；
+    /// 带筛选的上一周期走 `ReportScope::previous()`（重新按上一周期的日子筛会话）。名字里写明，免得被拿去套在筛选窗口上。
+    pub fn previous_unfiltered(&self) -> Self {
+        let days = (self.to - self.from).num_days() + 1;
+        Self {
+            site_id: self.site_id.clone(),
+            from: self.from - Duration::days(days),
+            to: self.from - Duration::days(1),
+            sessions: None,
+        }
+    }
+
+    pub fn start(&self) -> DateTime<Utc> {
+        self.from.and_hms_opt(0, 0, 0).unwrap_or_default().and_utc()
+    }
+
+    /// 不含：`to` 的次日零点。
+    pub fn end(&self) -> DateTime<Utc> {
+        (self.to + Duration::days(1)).and_hms_opt(0, 0, 0).unwrap_or_default().and_utc()
+    }
+
+    /// `t_events` 上的范围：本站点、`[start, end)`、未软删除；带了筛选（W3）时只算筛出来的会话。
+    /// 列名不带表名，在只 FROM `t_events` 的查询里用。
+    ///
+    /// 会话是在 `t_visits` 里筛的（筛选维度都是访问级），这里用 `session_id IN (子查询)` 落到事件上：
+    /// 访问不跨天（SDK 跨 UTC 日切会话），同一时间窗里 `session_id` 就足以对上。
+    pub fn events(&self) -> Condition {
+        let condition = Condition::all()
+            .add(Expr::col(Ev::SiteId).eq(self.site_id.as_str()))
+            .add(Expr::col(Ev::Ts).gte(self.start()))
+            .add(Expr::col(Ev::Ts).lt(self.end()))
+            .add(Events::alive());
+        let Some(sessions) = &self.sessions else {
+            return condition;
+        };
+        condition.add(Expr::col(Ev::SessionId).in_subquery(sessions.clone()))
+    }
+}
 
 /// 看板查询参数（各统计接口共用）。
 #[derive(Debug, Clone, Deserialize)]
@@ -21,6 +91,19 @@ pub struct Overview {
     pub excluded_pageviews: i64,
 }
 
+/// 04 的概览接口：本周期的数，外加上一周期（同样天数、紧挨在前）的浏览量，给流量质量那句
+/// 「x% of pageviews were not human (y% the period before)」（设计稿 04 / 04f，2026-12-04 用户「2 可以」）。
+/// 上一周期一条浏览都没有（新站点）时两项都是 0，前端不写括号（04f）。
+#[derive(Debug, Clone, Serialize)]
+pub struct OverviewReport {
+    #[serde(flatten)]
+    pub current: Overview,
+    /// 上一周期 clean 浏览量。
+    pub previous_pageviews: i64,
+    /// 上一周期 suspect / bot / crawler 浏览量。
+    pub previous_excluded_pageviews: i64,
+}
+
 /// 按天的趋势点（UTC 日期）。
 #[derive(Debug, Clone, Serialize, FromQueryResult)]
 pub struct DailyPoint {
@@ -28,6 +111,15 @@ pub struct DailyPoint {
     pub pageviews: i64,
     pub visitors: i64,
     pub excluded_pageviews: i64,
+}
+
+/// 趋势点 + 这一天是不是「异常日」（[`UnusualDayRule`](crate::modules::stats::unusual::UnusualDayRule)）：
+/// 04 趋势图上的琥珀点与 14.1 的按天柱用同一份（同一条规则、同一口径，只是 14 带筛选）。
+#[derive(Debug, Clone, Serialize)]
+pub struct TrendDay {
+    #[serde(flatten)]
+    pub point: DailyPoint,
+    pub unusual: bool,
 }
 
 /// Top 页面。

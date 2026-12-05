@@ -343,8 +343,13 @@ export class HttpClient {
       return url;
     }
     const query = Object.keys(params)
-      .filter((key) => params[key] !== undefined)
-      .map((key) => `${encodeURIComponent(key)}=${encodeURIComponent(String(params[key]))}`)
+      .flatMap((key) => {
+        const value = params[key];
+        if (value === undefined) return [];
+        // 数组 = 同名键重复(见 `RequestOptions.params`)
+        const values = typeof value === 'object' ? value : [value];
+        return values.map((item) => `${encodeURIComponent(key)}=${encodeURIComponent(String(item))}`);
+      })
       .join('&');
     if (!query) {
       return url;

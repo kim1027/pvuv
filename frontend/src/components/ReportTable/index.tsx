@@ -1,0 +1,252 @@
+import type React from 'react';
+import { useState } from 'react';
+import { NumberFormat } from '@/core/format/number-format';
+import { Cx } from '@/core/ui/cx';
+
+/**
+ * 列的种类（设计稿 AnalyticsReport 的 column kinds）：
+ * `label` 第一列 · `n` 计数 · `p` 0–1 → % · `dur` 毫秒 · `delta` 与上一周期比 · `share` 占总数的比例（画条，条按本列最大值归一）·
+ * `human` 真人占比（< 50% 琥珀色 + MOSTLY NOT HUMAN）· `txt` 文字。
+ */
+export type ColumnKind = 'label' | 'n' | 'p' | 'dur' | 'delta' | 'share' | 'human' | 'txt';
+
+export interface ReportColumn {
+  head: string;
+  kind: ColumnKind;
+  /** CSS grid 列宽，如 `minmax(0,1.6fr)`、`90px`。 */
+  width: string;
+  /** 这一列是真人访客数：小于 30 的行标 FEW VISITS（设计稿：样本太小，比例别当真）。 */
+  fewVisits?: boolean;
+}
+
+/** `delta` 列的值：本周期与上一周期。 */
+export interface DeltaValue {
+  cur: number;
+  prev: number;
+}
+
+export type CellValue = string | number | null | DeltaValue;
+
+export interface ReportTableRow {
+  key: string;
+  cells: CellValue[];
+  /** 点这一行加的筛选（`维度:值`）；没有 = 这一行不能点（Unknown、Direct、外链等）。 */
+  filter?: string;
+  /** Unknown / Other：灰色、永远排最后。 */
+  muted?: boolean;
+  /** 悬停提示（长路径看全）。 */
+  title?: string;
+}
+
+/**
+ * 报表表格（设计稿 11–14 的每一张表）：表头可点排序（数值列）、行点一下加筛选（W3）、Unknown 行灰色排最后、
+ * 真人访客 < 30 → FEW VISITS、真人占比 < 50% → 琥珀色 MOSTLY NOT HUMAN（与 04 同一规则）。
+ *
+ * 只管画与排序，不认识任何报表：列与行由页面的区块定义（`pages/SiteReport/report-sections`）给，
+ * 所以 11–14 的十几张表是同一个组件（设计稿刻意的：它们因同一个原因变化）。
+ */
+export const ReportTable: React.FC<{
+  label: string;
+  columns: ReportColumn[];
+  rows: ReportTableRow[];
+  onFilter: (term: string) => void;
+}> = ({ label, columns, rows, onFilter }) => {
+  const [sort, setSort] = useState<{ index: number; desc: boolean } | null>(null);
+  const grid = columns.map((column) => column.width).join(' ');
+  const sorted = ReportTableSort.apply(rows, sort);
+  const maxShare = columns.map((column, i) =>
+    column.kind === 'share' ? Math.max(0, ...rows.map((row) => ReportTableSort.number(row.cells[i]))) : 0,
+  );
+
+  // 真 <table>（读屏能按行列读）；每个 <tr> 自己是 CSS grid，列宽来自 `columns[].width`，表头与各行对齐
+  return (
+    <table aria-label={label} className="flex min-w-0 flex-col border-collapse">
+      <thead className="block">
+        <tr className="grid gap-3 border-b border-line2 px-2 pb-2" style={{ gridTemplateColumns: grid }}>
+          {columns.map((column, i) => {
+            const sortable = column.kind !== 'label' && column.kind !== 'txt';
+            const active = sort?.index === i;
+            const align = column.kind === 'label' || column.kind === 'txt' ? 'text-left' : 'text-right';
+            const head = 'font-mono text-[10px] font-normal tracking-[0.08em] text-muted';
+            if (!sortable) {
+              return (
+                <th key={column.head} scope="col" className={Cx.join(head, align)}>
+                  {column.head}
+                </th>
+              );
+            }
+            return (
+              // th 也带同一套字号：否则 th 的行盒按默认字号算，可排序列的表头比不可排序的低一截
+              <th
+                key={column.head}
+                scope="col"
+                aria-sort={active ? (sort.desc ? 'descending' : 'ascending') : 'none'}
+                className={Cx.join(head, align)}
+              >
+                <button
+                  type="button"
+                  onClick={() => setSort(active ? { index: i, desc: !sort.desc } : { index: i, desc: true })}
+                  className={Cx.join(head, 'cursor-pointer appearance-none border-0 bg-transparent p-0 hover:text-ink', active && 'text-ink')}
+                >
+                  {column.head}
+                  {active ? (sort.desc ? ' ↓' : ' ↑') : ''}
+                </button>
+              </th>
+            );
+          })}
+        </tr>
+      </thead>
+      <tbody className="block">
+        {sorted.map((row) => (
+          <tr
+            key={row.key}
+            title={row.title}
+            className={Cx.join(
+              'relative grid min-h-11 items-center gap-3 border-b border-line2 px-2 text-left text-[13px] last:border-b-0',
+              row.muted ? 'text-muted' : 'text-body',
+              row.filter && 'hover:bg-raised',
+            )}
+            style={{ gridTemplateColumns: grid }}
+          >
+            {columns.map((column, i) => (
+              <ReportCell
+                key={column.head}
+                column={column}
+                value={row.cells[i]}
+                row={row}
+                columns={columns}
+                maxShare={maxShare[i]}
+                onFilter={i === 0 ? onFilter : undefined}
+              />
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+};
+
+/**
+ * 一格。标签格后面挂 FEW VISITS / MOSTLY NOT HUMAN（看同一行的其他列）。
+ * 能筛选的行：标签做成按钮，用 `after:inset-0` 盖满整行（`<tr>` 是 relative）—— 整行可点、键盘可达，
+ * 而不是把 `<tr>` 本身做成按钮（那样表格语义就没了，读屏也不认）。
+ */
+const ReportCell: React.FC<{
+  column: ReportColumn;
+  value: CellValue;
+  row: ReportTableRow;
+  columns: ReportColumn[];
+  maxShare: number;
+  /** 只给第一列：这一行能筛选时，标签变成按钮。 */
+  onFilter?: (term: string) => void;
+}> = ({ column, value, row, columns, maxShare, onFilter }) => {
+  const right = 'flex min-w-0 items-center justify-end gap-2 font-mono';
+  switch (column.kind) {
+    case 'label': {
+      const tag = row.muted ? null : ReportTableSort.tag(row, columns);
+      const text = String(value ?? '');
+      const term = row.filter;
+      return (
+        <td className="flex min-w-0 items-center gap-2">
+          {term && onFilter ? (
+            <button
+              type="button"
+              title={row.title ? `${row.title} · click to filter` : 'Click to filter by this'}
+              onClick={() => onFilter(term)}
+              className="min-w-0 cursor-pointer truncate appearance-none border-0 bg-transparent p-0 text-left font-[inherit] text-[13px] text-ink after:absolute after:inset-0 after:content-['']"
+            >
+              {text}
+            </button>
+          ) : (
+            <span className={Cx.join('truncate', !row.muted && 'text-ink')}>{text}</span>
+          )}
+          {tag ? (
+            <span
+              className={Cx.join(
+                'whitespace-nowrap rounded-full border px-1.5 py-px font-mono text-[9.5px] tracking-[0.08em]',
+                tag === 'MOSTLY NOT HUMAN' ? 'border-amber/40 bg-amber-bg text-amber' : 'border-line bg-ground text-muted',
+              )}
+            >
+              {tag}
+            </span>
+          ) : null}
+        </td>
+      );
+    }
+    case 'txt':
+      return (
+        <td className="truncate" title={typeof value === 'string' ? value : undefined}>
+          {value === null ? '—' : String(value)}
+        </td>
+      );
+    case 'n':
+      return <td className={right}>{typeof value === 'number' ? NumberFormat.int(value) : '—'}</td>;
+    case 'p':
+      return <td className={right}>{typeof value === 'number' ? `${Math.round(value * 100)}%` : '—'}</td>;
+    case 'dur':
+      return <td className={right}>{NumberFormat.duration(typeof value === 'number' ? value : null)}</td>;
+    case 'delta':
+      return <td className={right}>{ReportTableSort.delta(value)}</td>;
+    case 'share':
+    case 'human': {
+      const share = typeof value === 'number' ? value : 0;
+      const low = column.kind === 'human' && share < 0.5;
+      const width = column.kind === 'share' ? (maxShare > 0 ? Math.max(2, (share / maxShare) * 100) : 0) : share * 100;
+      return (
+        <td className={Cx.join(right, low && 'text-amber')}>
+          <span className="h-1.5 min-w-[30px] flex-auto rounded-full bg-line2">
+            <span
+              className={Cx.join('block h-1.5 rounded-full', low ? 'bg-amber' : 'bg-verdict-clean')}
+              style={{ width: `${Math.round(width)}%` }}
+            />
+          </span>
+          <span className="min-w-10 text-right">
+            {typeof value === 'number' ? `${(share * 100).toFixed(share > 0 && share < 0.01 ? 1 : 0)}%` : '—'}
+          </span>
+        </td>
+      );
+    }
+  }
+};
+
+/** 表格的排序与行标记规则（纯计算，与画法分开）。 */
+class ReportTableSort {
+  /** FEW VISITS 的门槛（设计稿：少于 30 个真人访客）。 */
+  private static readonly FEW = 30;
+
+  /** 按列排序；Unknown 行（muted）不管怎么排都在最后。不排时保持服务端的顺序。 */
+  static apply(rows: ReportTableRow[], sort: { index: number; desc: boolean } | null): ReportTableRow[] {
+    const known = rows.filter((row) => !row.muted);
+    const unknown = rows.filter((row) => row.muted);
+    if (!sort) return [...known, ...unknown];
+    const sign = sort.desc ? -1 : 1;
+    const ordered = [...known].sort(
+      (a, b) => sign * (ReportTableSort.number(a.cells[sort.index]) - ReportTableSort.number(b.cells[sort.index])),
+    );
+    return [...ordered, ...unknown];
+  }
+
+  static number(value: CellValue): number {
+    if (typeof value === 'number') return value;
+    if (value && typeof value === 'object') return value.cur;
+    return -1;
+  }
+
+  /** 真人占比 < 50% 优先于样本太小（前者是这一行有问题，后者只是数太少）。 */
+  static tag(row: ReportTableRow, columns: ReportColumn[]): 'MOSTLY NOT HUMAN' | 'FEW VISITS' | null {
+    const human = columns.findIndex((column) => column.kind === 'human');
+    if (human >= 0 && typeof row.cells[human] === 'number' && (row.cells[human] as number) < 0.5) return 'MOSTLY NOT HUMAN';
+    const few = columns.findIndex((column) => column.fewVisits);
+    if (few >= 0 && typeof row.cells[few] === 'number' && (row.cells[few] as number) < ReportTableSort.FEW) return 'FEW VISITS';
+    return null;
+  }
+
+  /** `▲ 12%` / `▼ 8%`，不上色（设计稿 04 / 12.1：涨跌本身不是好坏）；上一周期为 0 → `new`。 */
+  static delta(value: CellValue): string {
+    if (!value || typeof value !== 'object') return '—';
+    if (value.prev === 0) return value.cur > 0 ? 'new' : '—';
+    const change = (value.cur - value.prev) / value.prev;
+    if (Math.abs(change) < 0.005) return '0%';
+    return `${change > 0 ? '▲' : '▼'} ${Math.round(Math.abs(change) * 100)}%`;
+  }
+}

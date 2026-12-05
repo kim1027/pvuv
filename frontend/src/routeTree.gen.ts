@@ -21,7 +21,11 @@ import { Route as DocsInstallAnalyticsScriptRouteImport } from './routes/docs.in
 import { Route as OauthCallbackRouteImport } from './routes/oauth.callback'
 import { Route as ConsoleSitesIndexRouteImport } from './routes/_console/sites.index'
 import { Route as ConsoleSitesSiteIdIndexRouteImport } from './routes/_console/sites.$siteId.index'
+import { Route as ConsoleSitesSiteIdAudienceRouteImport } from './routes/_console/sites.$siteId.audience'
+import { Route as ConsoleSitesSiteIdPagesRouteImport } from './routes/_console/sites.$siteId.pages'
+import { Route as ConsoleSitesSiteIdQualityRouteImport } from './routes/_console/sites.$siteId.quality'
 import { Route as ConsoleSitesSiteIdSettingsRouteImport } from './routes/_console/sites.$siteId.settings'
+import { Route as ConsoleSitesSiteIdSourcesRouteImport } from './routes/_console/sites.$siteId.sources'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -83,10 +87,33 @@ const ConsoleSitesSiteIdIndexRoute = ConsoleSitesSiteIdIndexRouteImport.update({
   path: '/sites/$siteId/',
   getParentRoute: () => ConsoleRoute,
 } as any)
+const ConsoleSitesSiteIdAudienceRoute =
+  ConsoleSitesSiteIdAudienceRouteImport.update({
+    id: '/sites/$siteId/audience',
+    path: '/sites/$siteId/audience',
+    getParentRoute: () => ConsoleRoute,
+  } as any)
+const ConsoleSitesSiteIdPagesRoute = ConsoleSitesSiteIdPagesRouteImport.update({
+  id: '/sites/$siteId/pages',
+  path: '/sites/$siteId/pages',
+  getParentRoute: () => ConsoleRoute,
+} as any)
+const ConsoleSitesSiteIdQualityRoute =
+  ConsoleSitesSiteIdQualityRouteImport.update({
+    id: '/sites/$siteId/quality',
+    path: '/sites/$siteId/quality',
+    getParentRoute: () => ConsoleRoute,
+  } as any)
 const ConsoleSitesSiteIdSettingsRoute =
   ConsoleSitesSiteIdSettingsRouteImport.update({
     id: '/sites/$siteId/settings',
     path: '/sites/$siteId/settings',
+    getParentRoute: () => ConsoleRoute,
+  } as any)
+const ConsoleSitesSiteIdSourcesRoute =
+  ConsoleSitesSiteIdSourcesRouteImport.update({
+    id: '/sites/$siteId/sources',
+    path: '/sites/$siteId/sources',
     getParentRoute: () => ConsoleRoute,
   } as any)
 
@@ -101,7 +128,11 @@ export interface FileRoutesByFullPath {
   '/docs/install-analytics-script': typeof DocsInstallAnalyticsScriptRoute
   '/oauth/callback': typeof OauthCallbackRoute
   '/sites/': typeof ConsoleSitesIndexRoute
+  '/sites/$siteId/audience': typeof ConsoleSitesSiteIdAudienceRoute
+  '/sites/$siteId/pages': typeof ConsoleSitesSiteIdPagesRoute
+  '/sites/$siteId/quality': typeof ConsoleSitesSiteIdQualityRoute
   '/sites/$siteId/settings': typeof ConsoleSitesSiteIdSettingsRoute
+  '/sites/$siteId/sources': typeof ConsoleSitesSiteIdSourcesRoute
   '/sites/$siteId/': typeof ConsoleSitesSiteIdIndexRoute
 }
 export interface FileRoutesByTo {
@@ -115,7 +146,11 @@ export interface FileRoutesByTo {
   '/docs/install-analytics-script': typeof DocsInstallAnalyticsScriptRoute
   '/oauth/callback': typeof OauthCallbackRoute
   '/sites': typeof ConsoleSitesIndexRoute
+  '/sites/$siteId/audience': typeof ConsoleSitesSiteIdAudienceRoute
+  '/sites/$siteId/pages': typeof ConsoleSitesSiteIdPagesRoute
+  '/sites/$siteId/quality': typeof ConsoleSitesSiteIdQualityRoute
   '/sites/$siteId/settings': typeof ConsoleSitesSiteIdSettingsRoute
+  '/sites/$siteId/sources': typeof ConsoleSitesSiteIdSourcesRoute
   '/sites/$siteId': typeof ConsoleSitesSiteIdIndexRoute
 }
 export interface FileRoutesById {
@@ -131,7 +166,11 @@ export interface FileRoutesById {
   '/docs/install-analytics-script': typeof DocsInstallAnalyticsScriptRoute
   '/oauth/callback': typeof OauthCallbackRoute
   '/_console/sites/': typeof ConsoleSitesIndexRoute
+  '/_console/sites/$siteId/audience': typeof ConsoleSitesSiteIdAudienceRoute
+  '/_console/sites/$siteId/pages': typeof ConsoleSitesSiteIdPagesRoute
+  '/_console/sites/$siteId/quality': typeof ConsoleSitesSiteIdQualityRoute
   '/_console/sites/$siteId/settings': typeof ConsoleSitesSiteIdSettingsRoute
+  '/_console/sites/$siteId/sources': typeof ConsoleSitesSiteIdSourcesRoute
   '/_console/sites/$siteId/': typeof ConsoleSitesSiteIdIndexRoute
 }
 export interface FileRouteTypes {
@@ -147,7 +186,11 @@ export interface FileRouteTypes {
     | '/docs/install-analytics-script'
     | '/oauth/callback'
     | '/sites/'
+    | '/sites/$siteId/audience'
+    | '/sites/$siteId/pages'
+    | '/sites/$siteId/quality'
     | '/sites/$siteId/settings'
+    | '/sites/$siteId/sources'
     | '/sites/$siteId/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -161,7 +204,11 @@ export interface FileRouteTypes {
     | '/docs/install-analytics-script'
     | '/oauth/callback'
     | '/sites'
+    | '/sites/$siteId/audience'
+    | '/sites/$siteId/pages'
+    | '/sites/$siteId/quality'
     | '/sites/$siteId/settings'
+    | '/sites/$siteId/sources'
     | '/sites/$siteId'
   id:
     | '__root__'
@@ -176,7 +223,11 @@ export interface FileRouteTypes {
     | '/docs/install-analytics-script'
     | '/oauth/callback'
     | '/_console/sites/'
+    | '/_console/sites/$siteId/audience'
+    | '/_console/sites/$siteId/pages'
+    | '/_console/sites/$siteId/quality'
     | '/_console/sites/$siteId/settings'
+    | '/_console/sites/$siteId/sources'
     | '/_console/sites/$siteId/'
   fileRoutesById: FileRoutesById
 }
@@ -278,11 +329,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ConsoleSitesSiteIdIndexRouteImport
       parentRoute: typeof ConsoleRoute
     }
+    '/_console/sites/$siteId/audience': {
+      id: '/_console/sites/$siteId/audience'
+      path: '/sites/$siteId/audience'
+      fullPath: '/sites/$siteId/audience'
+      preLoaderRoute: typeof ConsoleSitesSiteIdAudienceRouteImport
+      parentRoute: typeof ConsoleRoute
+    }
+    '/_console/sites/$siteId/pages': {
+      id: '/_console/sites/$siteId/pages'
+      path: '/sites/$siteId/pages'
+      fullPath: '/sites/$siteId/pages'
+      preLoaderRoute: typeof ConsoleSitesSiteIdPagesRouteImport
+      parentRoute: typeof ConsoleRoute
+    }
+    '/_console/sites/$siteId/quality': {
+      id: '/_console/sites/$siteId/quality'
+      path: '/sites/$siteId/quality'
+      fullPath: '/sites/$siteId/quality'
+      preLoaderRoute: typeof ConsoleSitesSiteIdQualityRouteImport
+      parentRoute: typeof ConsoleRoute
+    }
     '/_console/sites/$siteId/settings': {
       id: '/_console/sites/$siteId/settings'
       path: '/sites/$siteId/settings'
       fullPath: '/sites/$siteId/settings'
       preLoaderRoute: typeof ConsoleSitesSiteIdSettingsRouteImport
+      parentRoute: typeof ConsoleRoute
+    }
+    '/_console/sites/$siteId/sources': {
+      id: '/_console/sites/$siteId/sources'
+      path: '/sites/$siteId/sources'
+      fullPath: '/sites/$siteId/sources'
+      preLoaderRoute: typeof ConsoleSitesSiteIdSourcesRouteImport
       parentRoute: typeof ConsoleRoute
     }
   }
@@ -291,14 +370,22 @@ declare module '@tanstack/react-router' {
 interface ConsoleRouteChildren {
   ConsoleBillingRoute: typeof ConsoleBillingRoute
   ConsoleSitesIndexRoute: typeof ConsoleSitesIndexRoute
+  ConsoleSitesSiteIdAudienceRoute: typeof ConsoleSitesSiteIdAudienceRoute
+  ConsoleSitesSiteIdPagesRoute: typeof ConsoleSitesSiteIdPagesRoute
+  ConsoleSitesSiteIdQualityRoute: typeof ConsoleSitesSiteIdQualityRoute
   ConsoleSitesSiteIdSettingsRoute: typeof ConsoleSitesSiteIdSettingsRoute
+  ConsoleSitesSiteIdSourcesRoute: typeof ConsoleSitesSiteIdSourcesRoute
   ConsoleSitesSiteIdIndexRoute: typeof ConsoleSitesSiteIdIndexRoute
 }
 
 const ConsoleRouteChildren: ConsoleRouteChildren = {
   ConsoleBillingRoute: ConsoleBillingRoute,
   ConsoleSitesIndexRoute: ConsoleSitesIndexRoute,
+  ConsoleSitesSiteIdAudienceRoute: ConsoleSitesSiteIdAudienceRoute,
+  ConsoleSitesSiteIdPagesRoute: ConsoleSitesSiteIdPagesRoute,
+  ConsoleSitesSiteIdQualityRoute: ConsoleSitesSiteIdQualityRoute,
   ConsoleSitesSiteIdSettingsRoute: ConsoleSitesSiteIdSettingsRoute,
+  ConsoleSitesSiteIdSourcesRoute: ConsoleSitesSiteIdSourcesRoute,
   ConsoleSitesSiteIdIndexRoute: ConsoleSitesSiteIdIndexRoute,
 }
 

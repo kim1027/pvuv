@@ -45,6 +45,8 @@ use crate::modules::event::source::{CfQueueSource, FileSource};
 use crate::modules::site::edge_publisher::SiteEdgePublisher;
 use crate::modules::site::service::SiteService;
 use crate::modules::site::site_repository::SiteRepository;
+use crate::modules::report::report_repository::ReportRepository;
+use crate::modules::report::service::ReportService;
 use crate::modules::stats::service::StatsService;
 use crate::modules::stats::stats_repository::StatsRepository;
 
@@ -132,6 +134,12 @@ impl App {
         );
         let stats_repository = StatsRepository::new(self.db.clone());
         let stats = StatsService::new(sites.clone(), stats_repository.clone());
+        let reports = ReportService::new(
+            sites.clone(),
+            ReportRepository::new(self.db.clone()),
+            stats_repository.clone(),
+            stats.clone(),
+        );
         let free_beta = FreeBeta::new(&self.config.billing);
         let waffo = self.waffo_gateway()?;
         let subscriptions = SubscriptionRepository::new(self.db.clone(), self.ids.clone());
@@ -144,6 +152,7 @@ impl App {
             session_cookie: SessionCookie::new(auth_config.cookie_secure, auth_config.session_days),
             sites: sites.clone(),
             stats,
+            reports,
             checkout: CheckoutService::new(
                 waffo.clone(),
                 prices.clone(),

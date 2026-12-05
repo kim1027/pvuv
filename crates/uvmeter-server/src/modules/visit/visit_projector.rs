@@ -5,6 +5,8 @@ use chrono::{Duration, NaiveDate};
 use sea_orm::sea_query::{CaseStatement, Expr, ExprTrait, Func, OnConflict, Order, OverStatement, Query, WindowStatement};
 use sea_orm::{ActiveValue, ConnectionTrait, DatabaseConnection, DatabaseTransaction, EntityTrait, QueryFilter, TransactionTrait};
 use uvmeter_core::classify::channel::{ChannelClassifier, ChannelInput};
+use uvmeter_core::score::outcome::Verdict;
+use uvmeter_core::wire::ingest_event::IngestEvent;
 use uvmeter_infra::snowflake::SnowflakeGenerator;
 
 use crate::entity::audit::{AuditedEntity, DbClock};
@@ -36,10 +38,15 @@ impl VisitProjector {
     /// `pg_advisory_xact_lock` 的键：任意固定值，只要别的地方不用（ASCII "uvvisits"）。
     const LOCK_KEY: i64 = 0x7576_7669_7369_7473;
     /// 判定的「差」的程度，访问取最差的（14 Traffic quality）。SQL 里的 CASE 与读回来的映射都从这一张表来。
-    const VERDICT_RANKS: &'static [(&'static str, i32)] = &[("clean", 0), ("crawler", 1), ("suspect", 2), ("bot", 3)];
-    const PAGEVIEW: &'static str = "pageview";
-    const PAGE_LEAVE: &'static str = "page_leave";
-    const CLEAN: &'static str = "clean";
+    const VERDICT_RANKS: &'static [(&'static str, i32)] = &[
+        (Verdict::Clean.as_str(), 0),
+        (Verdict::Crawler.as_str(), 1),
+        (Verdict::Suspect.as_str(), 2),
+        (Verdict::Bot.as_str(), 3),
+    ];
+    const PAGEVIEW: &'static str = IngestEvent::PAGEVIEW;
+    const PAGE_LEAVE: &'static str = IngestEvent::PAGE_LEAVE;
+    const CLEAN: &'static str = Verdict::Clean.as_str();
     /// 访问取**第一条事件**上的这些列（入口决定来源）；名字与 `t_events`、`t_visits`、`VisitFacts` 的字段同名。
     const FIRST_EVENT_COLUMNS: &'static [&'static str] = &[
         "referrer_host",

@@ -1,0 +1,120 @@
+import { z } from 'zod';
+import { DailyPointSchema, ExclusionBreakdownSchema, QualityRowSchema } from '@/repositories/stats/schema';
+
+/** 报表接口的响应形状（snake_case，与 `crates/uvmeter-server/src/modules/report/domain.rs` 一一对应）。 */
+
+export const ReportTotalsSchema = z.object({
+  visitors: z.number(),
+  all_visitors: z.number(),
+});
+export type ReportTotals = z.infer<typeof ReportTotalsSchema>;
+
+/** 按一个维度分组的一行；`value` 为 null = 不知道（Unknown，灰色、最后、不能点）。 */
+export const DimensionRowSchema = z.object({
+  value: z.string().nullable(),
+  visitors: z.number(),
+  all_visitors: z.number(),
+});
+export type DimensionRow = z.infer<typeof DimensionRowSchema>;
+
+export const ChannelRowSchema = z.object({
+  value: z.string(),
+  visitors: z.number(),
+  all_visitors: z.number(),
+  previous_visitors: z.number(),
+});
+export type ChannelRow = z.infer<typeof ChannelRowSchema>;
+
+export const PageStatRowSchema = z.object({
+  path: z.string(),
+  visitors: z.number(),
+  pageviews: z.number(),
+  avg_visible_ms: z.number().nullable(),
+  entries: z.number(),
+  bounces: z.number(),
+  exits: z.number(),
+});
+export type PageStatRow = z.infer<typeof PageStatRowSchema>;
+
+export const EntryPageRowSchema = z.object({ path: z.string(), entries: z.number(), bounces: z.number() });
+export const ExitPageRowSchema = z.object({ path: z.string(), exits: z.number(), pageviews: z.number() });
+export const OutboundRowSchema = z.object({
+  url: z.string(),
+  clicks: z.number(),
+  visitors: z.number(),
+  top_path: z.string().nullable(),
+});
+
+export const PagesReportSchema = z.object({
+  totals: ReportTotalsSchema,
+  pages_total: z.number(),
+  all_pages: z.array(PageStatRowSchema),
+  entry_pages: z.array(EntryPageRowSchema),
+  exit_pages: z.array(ExitPageRowSchema),
+  outbound_links: z.array(OutboundRowSchema),
+});
+export type PagesReport = z.infer<typeof PagesReportSchema>;
+
+export const PaidClickRowSchema = z.object({ value: z.string(), clicks: z.number(), human: z.number() });
+
+export const SourcesReportSchema = z.object({
+  totals: ReportTotalsSchema,
+  channels: z.array(ChannelRowSchema),
+  referrers: z.array(DimensionRowSchema),
+  utm_campaigns: z.array(DimensionRowSchema),
+  utm_sources: z.array(DimensionRowSchema),
+  utm_mediums: z.array(DimensionRowSchema),
+  paid_clicks: z.array(PaidClickRowSchema),
+});
+export type SourcesReport = z.infer<typeof SourcesReportSchema>;
+
+export const AudienceReportSchema = z.object({
+  totals: ReportTotalsSchema,
+  countries: z.array(DimensionRowSchema),
+  regions: z.array(DimensionRowSchema),
+  cities: z.array(DimensionRowSchema),
+  devices: z.array(DimensionRowSchema),
+  browsers: z.array(DimensionRowSchema),
+  systems: z.array(DimensionRowSchema),
+  languages: z.array(DimensionRowSchema),
+  screens: z.array(DimensionRowSchema),
+});
+export type AudienceReport = z.infer<typeof AudienceReportSchema>;
+
+export const UnusualDayRowSchema = z.object({
+  date: z.string(),
+  not_human_share: z.number(),
+  usual_share: z.number(),
+  top_signal: z.string().nullable(),
+  top_asn: z.number().nullable(),
+  top_as_organization: z.string().nullable(),
+});
+
+export const HumanShareRowSchema = z.object({ value: z.string().nullable(), human: z.number(), not_human: z.number() });
+export type HumanShareRow = z.infer<typeof HumanShareRowSchema>;
+
+export const QualityReportSchema = z.object({
+  verdicts: z.array(QualityRowSchema),
+  /** 14.1 按天：与 04 的趋势同一形状（`DailyPointSchema`，含 `unusual`），只是带筛选。 */
+  daily: z.array(DailyPointSchema),
+  unusual_days: z.array(UnusualDayRowSchema),
+  by_source: z.array(HumanShareRowSchema),
+  by_page: z.array(HumanShareRowSchema),
+  by_country: z.array(HumanShareRowSchema),
+  breakdown: ExclusionBreakdownSchema,
+});
+export type QualityReport = z.infer<typeof QualityReportSchema>;
+
+export const LiveRowSchema = z.object({ value: z.string(), visitors: z.number() });
+export type LiveRow = z.infer<typeof LiveRowSchema>;
+
+/** W4 最近 30 分钟。`per_minute` 30 个数，最后一个是还没走完的这一分钟。 */
+export const LiveReportSchema = z.object({
+  human_visitors: z.number(),
+  excluded_visitors: z.number(),
+  per_minute: z.array(z.number()),
+  pages: z.array(LiveRowSchema),
+  channels: z.array(LiveRowSchema),
+  last_seen_at: z.string().nullable(),
+});
+export type LiveReport = z.infer<typeof LiveReportSchema>;

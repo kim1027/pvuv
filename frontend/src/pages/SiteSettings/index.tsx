@@ -1,4 +1,4 @@
-import { Link, useNavigate, useParams } from '@tanstack/react-router';
+import { useNavigate, useParams } from '@tanstack/react-router';
 import { observer } from 'mobx-react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/Button';
@@ -6,6 +6,7 @@ import { Card, CardTitle } from '@/components/Card';
 import { CodeSnippet } from '@/components/CodeSnippet';
 import { TextAreaField, TextField } from '@/components/Field';
 import { Notice } from '@/components/Notice';
+import { SiteNotFound } from '@/components/SiteNotFound';
 import { Tag } from '@/components/Tag';
 import { EmbedSnippet } from '@/core/site/config';
 import DeleteSiteDialog from '@/pages/SiteSettings/DeleteSiteDialog';
@@ -35,17 +36,7 @@ const SiteSettings = observer(() => {
 
   useEffect(() => () => siteSettings.dispose(), [siteId]);
 
-  if (sites.loaded && !site) {
-    return (
-      <main className="px-8 py-7">
-        <Card className="flex max-w-[480px] flex-col gap-3 p-7">
-          <h1 className="m-0 font-display text-xl font-bold text-ink">Site not found</h1>
-          <p className="m-0 text-sm text-muted">It may have been deleted, or it belongs to another account.</p>
-          <Link to="/sites">← All sites</Link>
-        </Card>
-      </main>
-    );
-  }
+  if (sites.loaded && !site) return <SiteNotFound />;
   if (!site) return <main className="px-8 py-7" aria-busy="true" />;
 
   const remove = async () => {

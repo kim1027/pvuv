@@ -2,6 +2,7 @@ import { Link, useLocation, useNavigate, useParams } from '@tanstack/react-route
 import { observer } from 'mobx-react';
 import { Fragment } from 'react';
 import { ThemeToggle } from '@/components/ThemeToggle';
+import { SitePages } from '@/core/site/site-pages';
 import { useStores } from '@/stores';
 
 /**
@@ -20,7 +21,7 @@ const TopStrip = observer(() => {
     pathname === '/billing' ? [{ label: 'Account' }, { label: 'Plan & usage' }] : [{ label: 'All sites', to: '/sites' }];
   if (params.siteId) {
     crumbs.push({ label: site?.name ?? params.siteId, to: `/sites/${params.siteId}` });
-    crumbs.push({ label: pathname.endsWith('/settings') ? 'Settings & code' : 'Dashboard' });
+    crumbs.push({ label: SitePages.current(pathname).label });
   }
 
   const signOut = async () => {

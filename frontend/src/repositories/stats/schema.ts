@@ -7,14 +7,19 @@ export const OverviewSchema = z.object({
   sessions: z.number(),
   avg_duration_ms: z.number().nullable(),
   excluded_pageviews: z.number(),
+  /** 上一周期（同样天数、紧挨在前）的 clean 与非 clean 浏览量；04 那句「(y% the period before)」，都是 0 就不写（04f）。 */
+  previous_pageviews: z.number(),
+  previous_excluded_pageviews: z.number(),
 });
 export type Overview = z.infer<typeof OverviewSchema>;
 
+/** 按天的趋势（04 的图与 14.1 共用，后端 `TrendDay`）：`unusual` = 这天是异常日（后端 `UnusualDayRule` 判好）。 */
 export const DailyPointSchema = z.object({
   date: z.string(),
   pageviews: z.number(),
   visitors: z.number(),
   excluded_pageviews: z.number(),
+  unusual: z.boolean(),
 });
 export type DailyPoint = z.infer<typeof DailyPointSchema>;
 
@@ -71,7 +76,7 @@ export const NetworkRowSchema = z.object({
 });
 export type NetworkRow = z.infer<typeof NetworkRowSchema>;
 
-/** 被排除流量的明细（`GET /sites/{site_id}/stats/breakdown`）。 */
+/** 被排除流量的明细（14 Traffic quality 的 `breakdown`，见 `repositories/reports/schema`）。 */
 export const ExclusionBreakdownSchema = z.object({
   crawlers: z.array(CrawlerRowSchema),
   signals: z.array(SignalRowSchema),

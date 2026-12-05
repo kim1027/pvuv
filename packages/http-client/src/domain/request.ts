@@ -37,8 +37,12 @@ export interface ResultSchema<T> {
 export interface RequestOptions<T = unknown> {
   /** 默认 `'parallel'`。 */
   mode?: RequestMode;
-  /** 编码进 query string,对所有方法生效;值为 `undefined` 的键跳过。 */
-  params?: Record<string, string | number | boolean | undefined>;
+  /**
+   * 编码进 query string,对所有方法生效;值为 `undefined` 的键跳过。
+   * 数组值按同名键重复编码(`{ filter: ['a', 'b'] }` → `filter=a&filter=b`,空数组不出现),
+   * 与服务端 serde_html_form 收 `Vec` 的约定一致。
+   */
+  params?: Record<string, string | number | boolean | readonly string[] | undefined>;
   /** 与 `HttpClientConfig.buildHeaders()` 合并,同名以此处为准。 */
   headers?: Record<string, string>;
   /**

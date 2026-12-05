@@ -182,6 +182,12 @@ SDK 的会话在 30 分钟无操作、跨 UTC 自然日、或带新 UTM 时结�
 服务端一个 `ReportFilter`（解析 + 白名单校验，不认识的维度返回 400）→ 产出作用于 `t_visits` 的 sea-query `Condition`。所有报表都先把「在区间内、
 满足筛选、算真人的访问」做成一层 CTE `scoped_visits`，再按需要 join 事件。这是筛选只实现一次的落点：目标、漏斗、留存都复用它。
 
+**第 2 期实现**（2026-12-05）：`modules/report/filter.rs` 的 `ReportFilter`（最多 10 个条件、值 ≤ 2048 字符）+ `ReportScope`
+（站点 · 日子 · 筛选；`visits()` 给 `t_visits` 的条件，`event_window()` 把筛选落成事件上的 `session_id IN (子查询)`，`previous()` 是上一周期）。
+`lang` 取主语言子标签小写、`screen` 是屏宽档（`ScreenBucket`）的 CASE 表达式；`page` 是关联到 `t_visits` 的 `EXISTS`。
+`first_channel`（第 5 期）、`flag` / `network`（事件级）第 2 期不收，传了返回 400；所以 14.4 的行不能点出筛选（见 §13）。
+线上 `filter` 是重复的查询键（axum-extra `Query`，`ApiQuery` 已换成它）；前端地址栏里 `filter` 是 TanStack 的 JSON 数组。
+
 ### 6.2 各报表读什么
 
 | 报表 | 主要读 | 说明 |
@@ -192,7 +198,7 @@ SDK 的会话在 30 分钟无操作、跨 UTC 自然日、或带新 UTM 时结�
 | 12.1 / 12.2 / 12.3 | `scoped_visits` 按 channel / referrer_host / utm_* | 「Human share」= 真人访问 ÷ 全部访问（这里用不加真人条件的那层） |
 | 12.4 Paid clicks | `t_visits` 按 `click_id_type` × `worst_verdict` | |
 | 13.x | `scoped_visits` 按 country/region/city、device、browser/os、lang、screen 桶 | |
-| 14 | `t_events` 按 verdict / 天 / bot_flags / asn；`t_visits` 给 human share by | 与现有 `stats/quality`、`breakdown` 合并，04 继续用原接口 |
+| 14 | `t_events` 按 verdict / 天 / bot_flags / asn；`t_visits` 给 human share by | 与 04 同一套查询（`StatsRepository`、`StatsService::exclusion_breakdown`），带筛选；`stats/breakdown` 接口已删（只剩 14 用） |
 | 15 Goals | 见 6.3 | |
 | 16 Funnels | 见 6.4 | |
 | 17 Retention | 见 6.5 | |
@@ -259,7 +265,9 @@ SDK 的会话在 30 分钟无操作、跨 UTC 自然日、或带新 UTM 时结�
 | GET | `reports/retention` | `who`(visitors\|users)、`period_days`、`filter` |
 | GET | `reports/live` | 无参数；返回 `human_visitors`、`excluded_visitors`、`per_minute[30]`、`pages`、`channels`、`last_seen_at` |
 
-现有 `stats/*` 五个接口给 04 用，保持不变。
+`stats/*` 给 04 用（第 2 期改动）：`stats/breakdown` 删除（三栏明细只在 14）；`stats/overview` 多回 `previous_pageviews` /
+`previous_excluded_pageviews`（上一周期，04 那句「the period before」）；`stats/daily` 每天多一个 `unusual`（`UnusualDayRule`，04 图上的琥珀点；
+14.1 的 `daily` 是同一形状 `TrendDay`）。
 
 **套餐**：内测期间目标 / 漏斗数量不限（用户「3 内测期间不限」）；内测后限不限，内测结束再定（用户 2026-12-04「1 内测后再定」）。CRUD 里预留一个「数量上限」检查点，它先看免费内测开关
 （`modules/billing/free_beta.rs` 的 `FreeBeta::is_on()`；约定：新的付费 / 限额校验都先看它），现在恒放行。
@@ -287,9 +295,12 @@ SDK 的会话在 30 分钟无操作、跨 UTC 自然日、或带新 UTM 时结�
   - `modules/visit`（第 1 期新增）：`VisitProjector`（整行重算派生表，唯一写入方）、`DerivedRebuilder`（回填命令）。
   - `infra/partition.rs`：`MonthlyPartitionMaintainer`（原 `EventPartitionMaintainer`，现在管 `t_events` 与 `t_visits`）；
     `infra/sql.rs`：`SqlQuery`（WITH 子句与按行取回，原在 `StatsRepository` 私有，现共用）。
-  - `modules/stats`：新增 `filter.rs`（`ReportFilter`、`scoped_visits`）、各报表的 repository 方法与 `ReportController`。
-  - 新模块 `modules/goal`、`modules/funnel`（各自 domain / repository / service / controller / `router()`），都从 `stats::filter` 取筛选。
-  - 留存放 `modules/stats`（只读，无定义）。
+  - `modules/report`（第 2 期新增，原计划放 `modules/stats`；报表与 04 看板因不同原因变化，所以分开）：`filter.rs`（`ReportFilter`、
+    `FilterDimension`、`ReportScope`）、`report_repository.rs`、`service.rs`、`controller.rs`、`live_cache.rs`（W4 的 10 秒进程内缓存）。
+  - `modules/stats`：`EventWindow`（事件查询的范围，可带筛选的会话子查询；04 与 14 共用）、`unusual.rs`（`UnusualDayRule`，04 与 14 共用）、
+    `StatsService::exclusion_breakdown`（14 的三栏明细）。
+  - 新模块 `modules/goal`、`modules/funnel`（各自 domain / repository / service / controller / `router()`），都从 `report::filter` 取筛选。
+  - 留存放 `modules/report`（只读，无定义）。
   - `cli.rs`：`rebuild-derived`。
 - 依赖：新增 `uaparser`（ADR 0001 已列为「后续再接」）；`params_hash` 用 workspace 已有的 `sha2`。
 
@@ -297,8 +308,10 @@ SDK 的会话在 30 分钟无操作、跨 UTC 自然日、或带新 UTM 时结�
 
 - 路由：`_console/sites/$siteId/{pages,sources,audience,quality,goals,funnels,retention}`，search 用 zod 校验 `period_days` 与 `filter[]`。
 - `src/pages/SiteReport/`（11–14 一个页面、数据驱动，和设计稿同构）、`SiteGoals/`、`SiteFunnels/`、`SiteRetention/`。
-- 04 顶部加 `LiveCard`（W4，`stores/dashboard` 里一个 15 秒轮询、页面不可见时停）。
-- 共享组件：`ReportHeader`（W3）、`ReportTable`（可排序、行 → 筛选、FEW VISITS / MOSTLY NOT HUMAN）、`FilterChips`。
+- 04 顶部加 `LiveCard`（W4，`stores/live` 的 `LiveStore`：15 秒轮询、页面不可见时停）。
+- 共享组件：`ReportHeader`（W3，含筛选胶囊）、`ReportTable`（真 `<table>`、可排序、行 → 筛选、FEW VISITS / MOSTLY NOT HUMAN）、
+  `VerdictSummary`（判定条 + 四格，04 与 14.1 共用）、`LoadFailedNotice`、`SiteNotFound`（04 / 05 / 11–14 共用，原先各写一份）。
+  地址里的周期与筛选：`core/report/report-search.ts`；值的显示名：`core/report/report-labels.ts`。
 - `repositories/reports`、`repositories/goals`、`repositories/funnels`（zod schema 与接口同为 snake_case）；
   `stores/report`、`stores/goals`、`stores/funnels`，在 `RootStore` 装配。
 - 侧栏：`SITE_PAGES` 等价物放 `src/core/site/site-pages.ts`，侧栏、面包屑、路由共用一份（设计稿 MainV2 的同一决定）。
@@ -323,7 +336,8 @@ SEO 再改，并且与 Goals 同版上线；其它公开页零差异。
 
 1. **底座**（2026-12-04 完成，本地验证见 §4）：`t_events` 加列、`t_visits`、`t_visitor_firsts`、渠道规则、UA 解析、消费端投影、回填命令。
    （没有界面变化。`ReportFilter` 挪到第 2 期，跟第一个用它的报表接口一起写，免得先写出没人用的代码。）
-2. **11–14 + W4**：四个报表接口 + `SiteReport` 页 + W3；04 顶部的最近 30 分钟（`reports/live` + `LiveCard`）。
+2. **11–14 + W4**（2026-12-05 完成，本地 compose 用 7 天假数据逐个接口与页面验证过）：四个报表接口 + `SiteReport` 页 + W3；
+   04 顶部的最近 30 分钟（`reports/live` + `LiveCard`）；04 收短（§12.2）。与设计稿的出入见 §13。
 3. **15 Goals**：表、CRUD、报表、候选事件；06 新增一节（SEO 先行）。
 4. **16 Funnels**：表、CRUD、预览、报表、缓存与「计算中」。
 5. **17 Retention**：`t_user_firsts`、报表、缓存；06 的 identify 一节。
@@ -333,6 +347,18 @@ SEO 再改，并且与 Goals 同版上线；其它公开页零差异。
 1. **内测后**目标 / 漏斗是否按套餐限量：内测结束后再定；CRUD 里的检查点照 §7 先留着、恒放行。
 2. **04 收短**：04 的 Traffic quality 只留判定条、四张判定卡、一行「非真人占比（含上期）」和去 14 的链接；按来源 / 页面 / 国家的
    真人占比、异常日列表、爬虫名、被判原因、来源网络都只在 14（设计稿 `1796375923-24ff`）。按天曲线上的异常日琥珀点保留。
-   实现时 04 的前端相应删掉这些区块；`stats/quality`、`stats/breakdown` 两个接口归 14 用（§6.2）。
+   实现时 04 的前端相应删掉这些区块（第 2 期已做：`QualityBreakdown`、`BreakdownList` 删除，`stats/breakdown` 接口删除，§7）。
 3. **Safari 回访**：不做服务端写 cookie 的接入方式；17 继续如实说明第 2 周起偏低。
 4. **分期**：照 §11，底座 → 11–14 + W4 → 15 → 16 → 17。
+
+## 13. 第 2 期与设计稿的出入（2026-12-05，回写设计稿 Design notes）
+
+1. **11.4 外链、14.2 异常日、14.4 三栏的行不能点成筛选**：外链 / 天 / 信号 / 网络 / 爬虫不是访问级的维度，放进跨报表筛选里
+   11–13 会全空（§6.1 只给 14 的 `flag` / `network` 先不做）。
+2. **14.4 Networks 没有 HUMAN SHARE 列**，换成 TYPE（是不是数据中心）：明细只统计 bot / suspect，拿不到「这个网络的真人浏览」。
+3. **13.3 不展开浏览器 / 系统版本**：`t_visits` 没有版本列。
+4. **13.2–13.5 只列有真人访客的行**（这几张表没有 HUMAN SHARE 列，0 个真人的行只是噪音）。
+5. **W3 没有「+ Filter」按钮**：筛选只从表格的行点出来（每个可筛的值都在某张表里有一行），胶囊上 ✕ 去掉。
+6. **W4「updated …」写绝对时刻**（`updated 3:12 am UTC`），不是「4 seconds ago」：后者要每秒重绘，15 秒一刷的卡片写时刻同样说清新不新。
+7. **14.2 最多给 7 个异常日查原因**（每天 3 条小查询）；更多的异常日仍在 14.1 图上标出。
+8. **12.4 没有 Meta · fbclid 一行**：Facebook 给自然分享的链接也加 fbclid，单看它会把自然流量记成广告（§5 已定）。

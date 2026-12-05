@@ -28,7 +28,8 @@ worker = { version = "0.9", features = ["queue"] }
 
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "fs", "io-util"] }
 axum = "0.8"
-axum-extra = { version = "0.12", features = ["cookie"] }
+# query：它的 Query 用 serde_html_form，同名参数可以收成 Vec（报表筛选 `?filter=a:1&filter=b:2`，见 `http::extract::ApiQuery`）。
+axum-extra = { version = "0.12", features = ["cookie", "query"] }
 # 与 axum-extra 0.12 内部用的同一大版本：要用它的 CookieBuilder 和重导出的 time::Duration。
 cookie = "0.18"
 rand = "0.10"

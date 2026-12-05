@@ -1,7 +1,8 @@
 use axum::Json;
-use axum::extract::rejection::{JsonRejection, QueryRejection};
-use axum::extract::{FromRequest, FromRequestParts, Query, Request};
+use axum::extract::rejection::JsonRejection;
+use axum::extract::{FromRequest, FromRequestParts, Request};
 use axum::http::request::Parts;
+use axum_extra::extract::{Query, QueryRejection};
 use serde::de::DeserializeOwned;
 
 use crate::http::error::ApiError;
@@ -11,6 +12,9 @@ use crate::http::error::ApiError;
 pub struct ApiJson<T>(pub T);
 
 /// 查询串提取器，理由同 [`ApiJson`]。
+///
+/// 底下用 axum-extra 的 `Query`（serde_html_form）而不是 axum 自带的（serde_urlencoded）：同名参数能收成 `Vec`，
+/// 报表筛选是 `?filter=channel:Email&filter=country:IE`。单值字段两者行为一样。
 pub struct ApiQuery<T>(pub T);
 
 impl<T, S> FromRequest<S> for ApiJson<T>

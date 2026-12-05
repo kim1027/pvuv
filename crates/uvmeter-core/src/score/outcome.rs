@@ -36,8 +36,8 @@ pub struct Score {
 }
 
 impl Verdict {
-    /// 落库用的字符串，与 serde 输出保持一致。
-    pub fn as_str(self) -> &'static str {
+    /// 落库用的字符串，与 serde 输出保持一致。`const`：源站查询里拿它定义常量（`StatsRepository::CLEAN` 等）。
+    pub const fn as_str(self) -> &'static str {
         match self {
             Self::Clean => "clean",
             Self::Suspect => "suspect",

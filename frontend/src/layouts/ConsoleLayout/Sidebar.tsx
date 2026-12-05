@@ -1,15 +1,20 @@
-import { Link, useLocation, useNavigate, useParams } from '@tanstack/react-router';
+import { Link, useLocation, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { observer } from 'mobx-react';
+import type React from 'react';
 import { useEffect } from 'react';
 import { Logo } from '@/components/Logo';
+import { ReportSearch, type ReportSearchState } from '@/core/report/report-search';
 import { SiteConfig } from '@/core/site/config';
+import { type SitePage, SitePages } from '@/core/site/site-pages';
 import { Cx } from '@/core/ui/cx';
 import PlanBlock from '@/layouts/ConsoleLayout/PlanBlock';
 import { useStores } from '@/stores';
 
 /**
  * 侧栏（设计稿 W0 Sidebar，2026-12-02 产品负责人「侧边栏宽度放大」→ 280px）：
- * Logo · 「+ New site」· All sites · 你的站点（当前站点展开 Dashboard / Settings & code）· 底部套餐块（`PlanBlock`）· Install guide / Contact support。
+ * Logo · 「+ New site」· All sites · 你的站点 · 底部套餐块（`PlanBlock`）· Install guide / Contact support。
+ * 当前站点展开 ANALYTICS（Overview · Pages · Sources · Audience · Traffic quality）· 分隔线 · Settings & code
+ * （设计稿 SidebarV2，2026-12-04 站点报表结构；页面清单在 `SitePages`，CONVERSIONS 一组随第 3 期加）。
  *
  * 侧栏常驻，所以套餐与用量由这里第一次加载（`BillingStore.ensureLoaded`），Plan & usage 页进来时再刷新。
  */
@@ -18,7 +23,9 @@ const Sidebar = observer(() => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const params = useParams({ strict: false }) as { siteId?: string };
-  const onSettings = pathname.endsWith('/settings');
+  const currentPage = SitePages.current(pathname);
+  // 在报表之间切换时带上周期与筛选（W3：筛选属于站点、跨报表保留）；04 与设置页不吃这些参数
+  const reportSearch = ReportSearch.parse(useSearch({ strict: false }) as Record<string, unknown>);
   const onList = pathname === '/sites' || pathname === '/sites/';
 
   useEffect(() => {
@@ -86,23 +93,13 @@ const Sidebar = observer(() => {
               <span className="max-w-full truncate text-xs text-muted">{domain}</span>
             </Link>
             {current ? (
-              <div className="flex flex-col gap-0.5 pb-1.5 pl-3">
-                <Link
-                  to="/sites/$siteId"
-                  params={{ siteId: site.site_id }}
-                  aria-current={!onSettings ? 'page' : undefined}
-                  className={Cx.join('rounded-lg px-3 py-[7px] text-[13px] no-underline', !onSettings ? 'text-brand-text' : 'text-muted')}
-                >
-                  Dashboard
-                </Link>
-                <Link
-                  to="/sites/$siteId/settings"
-                  params={{ siteId: site.site_id }}
-                  aria-current={onSettings ? 'page' : undefined}
-                  className={Cx.join('rounded-lg px-3 py-[7px] text-[13px] no-underline', onSettings ? 'text-brand-text' : 'text-muted')}
-                >
-                  Settings &amp; code
-                </Link>
+              <div className="flex flex-col gap-px pb-1.5 pl-3">
+                <span className="px-3 pt-1.5 pb-1 font-mono text-[9.5px] tracking-[0.12em] text-muted">ANALYTICS</span>
+                {SitePages.group('ANALYTICS').map((item) => (
+                  <SitePageLink key={item.key} page={item} siteId={site.site_id} active={item.key === currentPage.key} search={reportSearch} />
+                ))}
+                <div className="mx-3 my-1.5 h-px bg-line2" />
+                <SitePageLink page={SitePages.of('settings')} siteId={site.site_id} active={currentPage.key === 'settings'} />
               </div>
             ) : null}
           </div>
@@ -124,5 +121,28 @@ const Sidebar = observer(() => {
     </aside>
   );
 });
+
+/**
+ * 当前站点下的一页。报表页（11–14）带上周期与筛选；04 与设置页不带（它们不认这些参数，带了地址也是噪音）。
+ */
+const SitePageLink: React.FC<{ page: SitePage; siteId: string; active: boolean; search?: ReportSearchState }> = ({
+  page,
+  siteId,
+  active,
+  search,
+}) => (
+  <Link
+    to={page.to}
+    params={{ siteId }}
+    search={page.report && search ? (search as never) : undefined}
+    aria-current={active ? 'page' : undefined}
+    className={Cx.join(
+      'rounded-lg px-3 py-[6px] text-[13px] no-underline hover:text-ink',
+      active ? 'font-semibold text-brand-text' : 'text-muted',
+    )}
+  >
+    {page.label}
+  </Link>
+);
 
 export default Sidebar;

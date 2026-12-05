@@ -5,6 +5,7 @@ use crate::modules::billing::checkout_service::CheckoutService;
 use crate::modules::billing::payment_event_service::PaymentEventService;
 use crate::modules::billing::subscription_service::SubscriptionService;
 use crate::modules::billing::usage_service::UsageService;
+use crate::modules::report::service::ReportService;
 use crate::modules::site::service::SiteService;
 use crate::modules::stats::service::StatsService;
 
@@ -16,6 +17,8 @@ pub struct AppState {
     pub session_cookie: SessionCookie,
     pub sites: SiteService,
     pub stats: StatsService,
+    /// 站点报表 11–14 与 W4。
+    pub reports: ReportService,
     /// 计费：结账、我的订阅、Waffo 回调。
     pub checkout: CheckoutService,
     pub subscription: SubscriptionService,

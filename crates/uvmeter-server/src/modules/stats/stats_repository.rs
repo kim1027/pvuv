@@ -1,15 +1,17 @@
 use anyhow::Context;
-use chrono::{DateTime, Duration, NaiveDate, Utc};
+use chrono::{DateTime, Utc};
 use sea_orm::sea_query::{
-    Asterisk, Condition, Expr, ExprTrait, Func, FunctionCall, IntoIden, Order, Query, TableRef, WindowStatement,
+    Condition, Expr, ExprTrait, Func, IntoIden, Order, Query, TableRef, WindowStatement,
 };
 use sea_orm::{DatabaseConnection, DbErr, FromQueryResult, StatementBuilder};
+use uvmeter_core::score::outcome::Verdict;
+use uvmeter_core::wire::ingest_event::IngestEvent;
 
 use crate::entity::audit::AuditedEntity;
 use crate::infra::sql::SqlQuery;
 use crate::entity::t_events::{Column as Ev, Entity as Events};
 use crate::modules::stats::domain::{
-    CrawlerUaRow, DailyPoint, MonthlySitePageviews, NetworkCountRow, Overview, PageRow, QualityRow, SignalCountRow,
+    CrawlerUaRow, DailyPoint, EventWindow, MonthlySitePageviews, NetworkCountRow, Overview, PageRow, QualityRow, SignalCountRow,
     SourceRow,
 };
 
@@ -37,21 +39,21 @@ impl StatsRepository {
     /// 从来源 URL 里取主机名（第 1 个捕获组）。PG 的 `substring(text, pattern)` 是正则版。
     const REFERRER_HOST_PATTERN: &'static str = "^[a-zA-Z][a-zA-Z0-9+.-]*://([^/:?#]+)";
 
-    const PAGEVIEW: &'static str = "pageview";
-    const PAGE_LEAVE: &'static str = "page_leave";
-    const CLEAN: &'static str = "clean";
-    const BOT: &'static str = "bot";
-    const SUSPECT: &'static str = "suspect";
-    const CRAWLER: &'static str = "crawler";
+    const PAGEVIEW: &'static str = IngestEvent::PAGEVIEW;
+    const PAGE_LEAVE: &'static str = IngestEvent::PAGE_LEAVE;
+    const CLEAN: &'static str = Verdict::Clean.as_str();
+    const BOT: &'static str = Verdict::Bot.as_str();
+    const SUSPECT: &'static str = Verdict::Suspect.as_str();
+    const CRAWLER: &'static str = Verdict::Crawler.as_str();
 
     pub fn new(db: DatabaseConnection) -> Self {
         Self { db }
     }
 
-    pub async fn overview(&self, site_id: &str, since: DateTime<Utc>) -> anyhow::Result<Overview> {
+    pub async fn overview(&self, window: &EventWindow) -> anyhow::Result<Overview> {
         let clean_pageview = || Condition::all().add(Self::is_pageview()).add(Self::is_clean());
         let query = Query::select()
-            .expr_as(Self::count_all().filter(clean_pageview()), "pageviews")
+            .expr_as(SqlQuery::count_all().filter(clean_pageview()), "pageviews")
             .expr_as(Func::count_distinct(Expr::col(Ev::VisitorId)).filter(clean_pageview()), "visitors")
             .expr_as(Func::count_distinct(Expr::col(Ev::SessionId)).filter(clean_pageview()), "sessions")
             .expr_as(
@@ -65,31 +67,27 @@ impl StatsRepository {
                 .cast_as("bigint"),
                 "avg_duration_ms",
             )
-            .expr_as(Self::count_all().filter(Self::excluded_pageview()), "excluded_pageviews")
+            .expr_as(SqlQuery::count_all().filter(Self::excluded_pageview()), "excluded_pageviews")
             .from(Events)
-            .cond_where(Self::in_window(site_id, since))
+            .cond_where(window.events())
             .and_where(Expr::col(Ev::Event).is_in([Self::PAGEVIEW, Self::PAGE_LEAVE]))
             .to_owned();
         // 不带 GROUP BY 的聚合恒有一行
         self.fetch_all::<Overview, _>(&query)
             .await
-            .with_context(|| format!("overview for {site_id}"))?
+            .with_context(|| format!("overview for {}", window.site_id))?
             .into_iter()
             .next()
             .context("overview returned no row")
     }
 
     /// 按 UTC 天聚合，没有数据的天补 0（前端画折线不用自己补洞）。
-    pub async fn daily(&self, site_id: &str, from: NaiveDate, to: NaiveDate) -> anyhow::Result<Vec<DailyPoint>> {
-        // [from 零点, to 次日零点)
-        let start = from.and_hms_opt(0, 0, 0).unwrap_or_default().and_utc();
-        let end = (to + Duration::days(1)).and_hms_opt(0, 0, 0).unwrap_or_default().and_utc();
-
+    pub async fn daily(&self, window: &EventWindow) -> anyhow::Result<Vec<DailyPoint>> {
         let days = Query::select()
             .expr_as(
                 Expr::from(Func::cust("generate_series").args([
-                    Expr::val(from).cast_as("date"),
-                    Expr::val(to).cast_as("date"),
+                    Expr::val(window.from).cast_as("date"),
+                    Expr::val(window.to).cast_as("date"),
                     Expr::val("1 day").cast_as("interval"),
                 ]))
                 .cast_as("date"),
@@ -100,12 +98,11 @@ impl StatsRepository {
         let utc_date = Expr::from(Func::cust("timezone").args([Expr::val("UTC"), Expr::col(Ev::Ts)])).cast_as("date");
         let agg = Query::select()
             .expr_as(utc_date, "date")
-            .expr_as(Self::count_all().filter(Self::is_clean()), "pageviews")
+            .expr_as(SqlQuery::count_all().filter(Self::is_clean()), "pageviews")
             .expr_as(Func::count_distinct(Expr::col(Ev::VisitorId)).filter(Self::is_clean()), "visitors")
-            .expr_as(Self::count_all().filter(Expr::col(Ev::Verdict).ne(Self::CLEAN)), "excluded_pageviews")
+            .expr_as(SqlQuery::count_all().filter(Expr::col(Ev::Verdict).ne(Self::CLEAN)), "excluded_pageviews")
             .from(Events)
-            .cond_where(Self::in_window(site_id, start))
-            .and_where(Expr::col(Ev::Ts).lt(end))
+            .cond_where(window.events())
             .and_where(Self::is_pageview())
             // 按输出别名分组（`t_events` 没有叫 date 的列，PG 才会认成别名），见类型注释
             .add_group_by([Expr::col("date")])
@@ -113,9 +110,9 @@ impl StatsRepository {
 
         let query = Query::select()
             .expr_as(Expr::col(("days", "date")), "date")
-            .expr_as(Self::zero_if_null(("agg", "pageviews")), "pageviews")
-            .expr_as(Self::zero_if_null(("agg", "visitors")), "visitors")
-            .expr_as(Self::zero_if_null(("agg", "excluded_pageviews")), "excluded_pageviews")
+            .expr_as(SqlQuery::zero_if_null(("agg", "pageviews")), "pageviews")
+            .expr_as(SqlQuery::zero_if_null(("agg", "visitors")), "visitors")
+            .expr_as(SqlQuery::zero_if_null(("agg", "excluded_pageviews")), "excluded_pageviews")
             .from("days")
             .left_join("agg", Expr::col(("days", "date")).equals(("agg", "date")))
             .order_by(("days", "date"), Order::Asc)
@@ -123,16 +120,16 @@ impl StatsRepository {
             .with(SqlQuery::ctes([("days", days), ("agg", agg)]));
         self.fetch_all(&query)
             .await
-            .with_context(|| format!("daily series for {site_id}"))
+            .with_context(|| format!("daily series for {}", window.site_id))
     }
 
-    pub async fn top_pages(&self, site_id: &str, since: DateTime<Utc>) -> anyhow::Result<Vec<PageRow>> {
+    pub async fn top_pages(&self, window: &EventWindow) -> anyhow::Result<Vec<PageRow>> {
         let query = Query::select()
             .columns([Ev::Hostname, Ev::Path])
-            .expr_as(Self::count_all(), "pageviews")
+            .expr_as(SqlQuery::count_all(), "pageviews")
             .expr_as(Func::count_distinct(Expr::col(Ev::VisitorId)), "visitors")
             .from(Events)
-            .cond_where(Self::in_window(site_id, since))
+            .cond_where(window.events())
             .and_where(Self::is_pageview())
             .and_where(Self::is_clean())
             .group_by_columns([Ev::Hostname, Ev::Path])
@@ -142,11 +139,11 @@ impl StatsRepository {
             .to_owned();
         self.fetch_all(&query)
             .await
-            .with_context(|| format!("top pages for {site_id}"))
+            .with_context(|| format!("top pages for {}", window.site_id))
     }
 
     /// 来源归类：utm_source 优先；否则取来源 URL 的主机（去掉 www.）；来源是本页主机（站内跳转）或缺失记为 `(direct)`。
-    pub async fn top_sources(&self, site_id: &str, since: DateTime<Utc>) -> anyhow::Result<Vec<SourceRow>> {
+    pub async fn top_sources(&self, window: &EventWindow) -> anyhow::Result<Vec<SourceRow>> {
         let ref_host = Func::lower(
             Func::cust("substring").args([Expr::col(Ev::Referrer), Expr::val(Self::REFERRER_HOST_PATTERN)]),
         );
@@ -154,7 +151,7 @@ impl StatsRepository {
             .columns([Ev::VisitorId, Ev::Hostname, Ev::UtmSource])
             .expr_as(ref_host, "ref_host")
             .from(Events)
-            .cond_where(Self::in_window(site_id, since))
+            .cond_where(window.events())
             .and_where(Self::is_pageview())
             .and_where(Self::is_clean())
             .to_owned();
@@ -167,7 +164,7 @@ impl StatsRepository {
             .finally(Func::cust("regexp_replace").args([Expr::col("ref_host"), Expr::val("^www\\."), Expr::val("")]));
         let query = Query::select()
             .expr_as(source, "source")
-            .expr_as(Self::count_all(), "pageviews")
+            .expr_as(SqlQuery::count_all(), "pageviews")
             .expr_as(Func::count_distinct(Expr::col("visitor_id")), "visitors")
             .from("src")
             // `src` 里没有叫 source 的列，按输出别名分组
@@ -179,19 +176,19 @@ impl StatsRepository {
             .with(SqlQuery::ctes([("src", src)]));
         self.fetch_all(&query)
             .await
-            .with_context(|| format!("top sources for {site_id}"))
+            .with_context(|| format!("top sources for {}", window.site_id))
     }
 
     /// 爬虫浏览量按 User-Agent 归并。名字在服务层用 `CrawlerCatalog` 认（名录是 Rust 代码，SQL 里没法复用）。
     ///
     /// 同一个爬虫会有很多 UA 变体（版本号、移动版），所以按 UA 分组的行数可能不少：只取前
     /// [`Self::CRAWLER_UA_LIMIT`] 个 UA，其余并成 `user_agent = NULL` 的一行，总数不丢。
-    pub async fn crawler_user_agents(&self, site_id: &str, since: DateTime<Utc>) -> anyhow::Result<Vec<CrawlerUaRow>> {
+    pub async fn crawler_user_agents(&self, window: &EventWindow) -> anyhow::Result<Vec<CrawlerUaRow>> {
         let ua = Query::select()
             .column(Ev::UserAgent)
-            .expr_as(Self::count_all(), "pageviews")
+            .expr_as(SqlQuery::count_all(), "pageviews")
             .from(Events)
-            .cond_where(Self::in_window(site_id, since))
+            .cond_where(window.events())
             .and_where(Self::is_pageview())
             .and_where(Expr::col(Ev::Verdict).eq(Self::CRAWLER))
             .group_by_col(Ev::UserAgent)
@@ -219,22 +216,21 @@ impl StatsRepository {
             .to_owned();
         let query = Query::select()
             .expr_as(Expr::col("bucket"), "user_agent")
-            .expr_as(Self::sum_bigint("pageviews"), "pageviews")
+            .expr_as(SqlQuery::sum_bigint("pageviews"), "pageviews")
             .from("bucketed")
             .group_by_col("bucket")
             .to_owned()
             .with(SqlQuery::ctes([("ua", ua), ("ranked", ranked), ("bucketed", bucketed)]));
         self.fetch_all(&query)
             .await
-            .with_context(|| format!("crawler user agents for {site_id}"))
+            .with_context(|| format!("crawler user agents for {}", window.site_id))
     }
 
     /// 每个信号位在 bot / suspect 浏览量里的命中次数。`bits` 由服务层从 `BotFlags` 取，查询里不写死位值。
     /// 只返回至少命中一次的位。
     pub async fn signal_counts(
         &self,
-        site_id: &str,
-        since: DateTime<Utc>,
+        window: &EventWindow,
         bits: &[i64],
     ) -> anyhow::Result<Vec<SignalCountRow>> {
         // CROSS JOIN unnest(bits) AS "bit"：返回标量的表函数，唯一的列与表别名同名，即 "bit"."bit"
@@ -242,14 +238,14 @@ impl StatsRepository {
         let unnest = Func::cust("unnest").arg(Expr::val(bits.to_vec()).cast_as("int8[]"));
         let query = Query::select()
             .expr_as(bit(), "bit")
-            .expr_as(Self::count_all().filter(Expr::col(Ev::Verdict).eq(Self::BOT)), "bot_pageviews")
+            .expr_as(SqlQuery::count_all().filter(Expr::col(Ev::Verdict).eq(Self::BOT)), "bot_pageviews")
             .expr_as(
-                Self::count_all().filter(Expr::col(Ev::Verdict).eq(Self::SUSPECT)),
+                SqlQuery::count_all().filter(Expr::col(Ev::Verdict).eq(Self::SUSPECT)),
                 "suspect_pageviews",
             )
             .from(Events)
             .cross_join(TableRef::FunctionCall(unnest, "bit".into_iden()))
-            .cond_where(Self::in_window(site_id, since))
+            .cond_where(window.events())
             .and_where(Self::is_pageview())
             .and_where(Self::is_bot_or_suspect())
             .and_where(Expr::col(Ev::BotFlags).bit_and(bit()).ne(0i64))
@@ -257,22 +253,22 @@ impl StatsRepository {
             .to_owned();
         self.fetch_all(&query)
             .await
-            .with_context(|| format!("signal counts for {site_id}"))
+            .with_context(|| format!("signal counts for {}", window.site_id))
     }
 
     /// bot / suspect 浏览量按 ASN 归并，前 [`Self::NETWORK_TOP`] 个单列，其余并成 `is_other` 的一行。
     /// 爬虫不算在内：Googlebot 从 Google 的网络来是正常的，算进来只会把真正的 bot 挤下去。
-    pub async fn network_counts(&self, site_id: &str, since: DateTime<Utc>) -> anyhow::Result<Vec<NetworkCountRow>> {
+    pub async fn network_counts(&self, window: &EventWindow) -> anyhow::Result<Vec<NetworkCountRow>> {
         let agg = Query::select()
             .column(Ev::Asn)
             .expr_as(Func::max(Expr::col(Ev::AsOrganization)), "as_organization")
-            .expr_as(Self::count_all().filter(Expr::col(Ev::Verdict).eq(Self::BOT)), "bot_pageviews")
+            .expr_as(SqlQuery::count_all().filter(Expr::col(Ev::Verdict).eq(Self::BOT)), "bot_pageviews")
             .expr_as(
-                Self::count_all().filter(Expr::col(Ev::Verdict).eq(Self::SUSPECT)),
+                SqlQuery::count_all().filter(Expr::col(Ev::Verdict).eq(Self::SUSPECT)),
                 "suspect_pageviews",
             )
             .from(Events)
-            .cond_where(Self::in_window(site_id, since))
+            .cond_where(window.events())
             .and_where(Self::is_pageview())
             .and_where(Self::is_bot_or_suspect())
             .group_by_col(Ev::Asn)
@@ -301,8 +297,8 @@ impl StatsRepository {
             .column("is_other")
             .expr_as(Expr::col("asn_top"), "asn")
             .expr_as(Expr::col("org_top"), "as_organization")
-            .expr_as(Self::sum_bigint("bot_pageviews"), "bot_pageviews")
-            .expr_as(Self::sum_bigint("suspect_pageviews"), "suspect_pageviews")
+            .expr_as(SqlQuery::sum_bigint("bot_pageviews"), "bot_pageviews")
+            .expr_as(SqlQuery::sum_bigint("suspect_pageviews"), "suspect_pageviews")
             .from("bucketed")
             .group_by_columns(["is_other", "asn_top", "org_top"])
             .order_by("is_other", Order::Asc)
@@ -314,22 +310,22 @@ impl StatsRepository {
             .with(SqlQuery::ctes([("agg", agg), ("ranked", ranked), ("bucketed", bucketed)]));
         self.fetch_all(&query)
             .await
-            .with_context(|| format!("network counts for {site_id}"))
+            .with_context(|| format!("network counts for {}", window.site_id))
     }
 
-    pub async fn quality(&self, site_id: &str, since: DateTime<Utc>) -> anyhow::Result<Vec<QualityRow>> {
+    pub async fn quality(&self, window: &EventWindow) -> anyhow::Result<Vec<QualityRow>> {
         let query = Query::select()
             .column(Ev::Verdict)
-            .expr_as(Self::count_all(), "pageviews")
+            .expr_as(SqlQuery::count_all(), "pageviews")
             .from(Events)
-            .cond_where(Self::in_window(site_id, since))
+            .cond_where(window.events())
             .and_where(Self::is_pageview())
             .group_by_col(Ev::Verdict)
             .order_by("pageviews", Order::Desc)
             .to_owned();
         self.fetch_all(&query)
             .await
-            .with_context(|| format!("quality for {site_id}"))
+            .with_context(|| format!("quality for {}", window.site_id))
     }
 
     /// 计费用量：多个站点按 UTC 自然月分组的 pageview（clean 与被排除的分开）。`since` 应是某月 1 日零点（UTC）。
@@ -362,8 +358,8 @@ impl StatsRepository {
         // 月份先在 CTE 里算成普通列，外层按列名分组（见类型注释里 GROUP BY 的坑）
         let query = Query::select()
             .columns(["site_id", "month"])
-            .expr_as(Self::count_all().filter(Expr::col("verdict").eq(Self::CLEAN)), "pageviews")
-            .expr_as(Self::count_all().filter(Expr::col("verdict").ne(Self::CLEAN)), "excluded_pageviews")
+            .expr_as(SqlQuery::count_all().filter(Expr::col("verdict").eq(Self::CLEAN)), "pageviews")
+            .expr_as(SqlQuery::count_all().filter(Expr::col("verdict").ne(Self::CLEAN)), "excluded_pageviews")
             .from("rows")
             .group_by_columns(["site_id", "month"])
             .to_owned()
@@ -376,14 +372,6 @@ impl StatsRepository {
     /// 执行构造好的查询，按列名映射成结果行。
     async fn fetch_all<T: FromQueryResult, S: StatementBuilder>(&self, query: &S) -> Result<Vec<T>, DbErr> {
         SqlQuery::fetch_all(&self.db, query).await
-    }
-
-    /// 所有统计共用的范围：本站点、`ts >= since`、未软删除。
-    fn in_window(site_id: &str, since: DateTime<Utc>) -> Condition {
-        Condition::all()
-            .add(Expr::col(Ev::SiteId).eq(site_id))
-            .add(Expr::col(Ev::Ts).gte(since))
-            .add(Events::alive())
     }
 
     fn is_pageview() -> Expr {
@@ -403,20 +391,5 @@ impl StatsRepository {
         Condition::all()
             .add(Self::is_pageview())
             .add(Expr::col(Ev::Verdict).ne(Self::CLEAN))
-    }
-
-    /// `COUNT(*)`。
-    fn count_all() -> FunctionCall {
-        Func::count(Expr::col(Asterisk))
-    }
-
-    /// `COALESCE(col, 0)`：LEFT JOIN 补出来的空天记 0。
-    fn zero_if_null(column: (&'static str, &'static str)) -> Expr {
-        Func::coalesce([Expr::col(column), Expr::val(0i64)]).into()
-    }
-
-    /// `CAST(SUM(col) AS bigint)`：PG 的 sum(bigint) 返回 numeric，转回 i64 才能映射。
-    fn sum_bigint(column: &'static str) -> Expr {
-        Expr::from(Func::sum(Expr::col(column))).cast_as("bigint")
     }
 }

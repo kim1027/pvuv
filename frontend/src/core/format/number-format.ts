@@ -35,6 +35,7 @@ export class DateFormat {
   private static readonly CALENDAR = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
   private static readonly CALENDAR_LONG = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
   private static readonly MONTH = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' });
+  private static readonly CLOCK = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' });
 
   /** `2026-12-02` → `Dec 2`。 */
   static shortDay(isoDate: string): string {
@@ -44,6 +45,25 @@ export class DateFormat {
   /** `2026-12-02` → `Wed, Dec 2`。 */
   static longDay(isoDate: string): string {
     return DateFormat.LONG.format(new Date(`${isoDate}T00:00:00Z`));
+  }
+
+  /**
+   * 多久以前（W4a「The last human visit was 2 hours ago (7:41 pm UTC)」）：分钟 / 小时 / 天，取整。
+   * @param timestamp ISO 时刻
+   * @param now 现在（传进来，便于和同一次渲染的其他时间对齐）
+   */
+  static ago(timestamp: string, now: Date): string {
+    const minutes = Math.max(0, Math.round((now.getTime() - new Date(timestamp).getTime()) / 60_000));
+    if (minutes < 1) return 'just now';
+    if (minutes < 60) return `${minutes} minute${minutes === 1 ? '' : 's'} ago`;
+    const hours = Math.round(minutes / 60);
+    if (hours < 48) return `${hours} hour${hours === 1 ? '' : 's'} ago`;
+    return `${Math.round(hours / 24)} days ago`;
+  }
+
+  /** 时刻 → `7:41 pm UTC`（控制台统计一律按 UTC 说时间）。 */
+  static clockUtc(timestamp: string | Date): string {
+    return `${DateFormat.CLOCK.format(new Date(timestamp)).toLowerCase()} UTC`;
   }
 
   /** 时间戳 → `Nov 18, 2026`。 */
