@@ -42,7 +42,8 @@ pub struct Logging;
 
 impl Logging {
     pub fn init(default_filter: &str) {
-        let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new(default_filter));
+        let filter =
+            EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new(default_filter));
         tracing_subscriber::fmt()
             .with_env_filter(filter)
             .event_format(LogLayout::new(LogFormat::from_env()))
@@ -64,19 +65,40 @@ impl LogLayout {
     /// meme 的开发格式，但**一条一行**：字段以紧凑 JSON 跟在正文后面。
     /// 原实现（meme 的 `devWrite`）把字段缩进成多行 JSON；本仓改成一行（2026-12-04 用户），翻 `docker logs`、grep 时一条就是一行。
     /// 时间用 UTC（库里、接口上的时刻都是 UTC，日志对得上；容器本来也是 UTC）。
-    fn write_pretty(writer: &mut Writer<'_>, level: Level, context: &str, record: &LogRecord) -> fmt::Result {
+    fn write_pretty(
+        writer: &mut Writer<'_>,
+        level: Level,
+        context: &str,
+        record: &LogRecord,
+    ) -> fmt::Result {
         let ansi = writer.has_ansi_escapes();
         let color = LogColor::of(level);
-        let paint = |text: &str| if ansi { format!("{color}{text}{}", LogColor::RESET) } else { text.to_owned() };
+        let paint = |text: &str| {
+            if ansi {
+                format!("{color}{text}{}", LogColor::RESET)
+            } else {
+                text.to_owned()
+            }
+        };
         let time = Utc::now().format("%Y-%m-%d %H:%M:%S");
-        write!(writer, "{time} [{}] [{context}] {}", paint(level.as_str()), paint(&record.message))?;
+        write!(
+            writer,
+            "{time} [{}] [{context}] {}",
+            paint(level.as_str()),
+            paint(&record.message)
+        )?;
         if !record.data.is_empty() {
             write!(writer, " {}", Value::Object(record.data.clone()))?;
         }
         writeln!(writer)
     }
 
-    fn write_json(writer: &mut Writer<'_>, level: Level, context: &str, record: LogRecord) -> fmt::Result {
+    fn write_json(
+        writer: &mut Writer<'_>,
+        level: Level,
+        context: &str,
+        record: LogRecord,
+    ) -> fmt::Result {
         let mut line = json!({
             "time": Utc::now().format("%Y-%m-%dT%H:%M:%S%.3fZ").to_string(),
             "level": level.as_str().to_ascii_lowercase(),
@@ -95,7 +117,12 @@ where
     S: Subscriber + for<'a> LookupSpan<'a>,
     N: for<'a> FormatFields<'a> + 'static,
 {
-    fn format_event(&self, ctx: &FmtContext<'_, S, N>, mut writer: Writer<'_>, event: &Event<'_>) -> fmt::Result {
+    fn format_event(
+        &self,
+        ctx: &FmtContext<'_, S, N>,
+        mut writer: Writer<'_>,
+        event: &Event<'_>,
+    ) -> fmt::Result {
         let metadata = event.metadata();
         let mut record = LogRecord::default();
         event.record(&mut record);
@@ -105,17 +132,24 @@ where
                 .from_root()
                 .map(|span| {
                     let extensions = span.extensions();
-                    match extensions.get::<FormattedFields<N>>().filter(|fields| !fields.is_empty()) {
+                    match extensions
+                        .get::<FormattedFields<N>>()
+                        .filter(|fields| !fields.is_empty())
+                    {
                         Some(fields) => format!("{}{{{fields}}}", span.name()),
                         None => span.name().to_owned(),
                     }
                 })
                 .collect();
-            record.data.insert("span".to_owned(), Value::String(spans.join(":")));
+            record
+                .data
+                .insert("span".to_owned(), Value::String(spans.join(":")));
         }
         let context = LogContext::of(metadata.target());
         match self.format {
-            LogFormat::Pretty => Self::write_pretty(&mut writer, *metadata.level(), &context, &record),
+            LogFormat::Pretty => {
+                Self::write_pretty(&mut writer, *metadata.level(), &context, &record)
+            }
             LogFormat::Json => Self::write_json(&mut writer, *metadata.level(), &context, record),
         }
     }
@@ -197,7 +231,9 @@ impl LogContext {
             return Self::pascal(krate);
         };
         match parents.last() {
-            Some(parent) if !last.contains('_') => format!("{}{}", Self::pascal(parent), Self::pascal(last)),
+            Some(parent) if !last.contains('_') => {
+                format!("{}{}", Self::pascal(parent), Self::pascal(last))
+            }
             _ => Self::pascal(last),
         }
     }
