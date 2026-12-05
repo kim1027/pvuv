@@ -42,6 +42,7 @@ use crate::modules::event::user_agent::UserAgentReader;
 use crate::modules::visit::rebuilder::DerivedRebuilder;
 use crate::modules::visit::visit_projector::VisitProjector;
 use crate::modules::event::source::{CfQueueSource, FileSource};
+use crate::modules::expiry::data_expiry::DataExpiry;
 use crate::modules::site::edge_publisher::SiteEdgePublisher;
 use crate::modules::site::service::SiteService;
 use crate::modules::site::site_repository::SiteRepository;
@@ -85,6 +86,7 @@ impl App {
             Command::Serve => app.serve().await,
             Command::Consume { from_file } => app.consume(from_file.as_deref()).await,
             Command::RebuildDerived { from, to, site } => app.rebuild_derived(site.as_deref(), from, to).await,
+            Command::ExpireData => app.data_expiry().run().await,
             Command::All => {
                 app.migrate().await?;
                 tokio::try_join!(app.serve(), app.consume(None))?;
@@ -123,6 +125,18 @@ impl App {
         VisitProjector::new(self.db.clone(), self.ids.clone())
     }
 
+    fn report_cache(&self) -> ReportCache {
+        ReportCache::new(self.db.clone(), self.ids.clone())
+    }
+
+    fn data_expiry(&self) -> DataExpiry {
+        DataExpiry::new(
+            MonthlyPartitionMaintainer::new(self.db.clone()),
+            self.visit_projector(),
+            self.report_cache(),
+        )
+    }
+
     async fn serve(&self) -> anyhow::Result<()> {
         let state = self.app_state()?;
         HttpServer::serve(state, &self.config.server.listen).await
@@ -157,7 +171,7 @@ impl App {
             report_repository.clone(),
             rule_limit,
         );
-        let report_cache = ReportCache::new(self.db.clone(), self.ids.clone());
+        let report_cache = self.report_cache();
         let retention = RetentionService::new(sites.clone(), RetentionRepository::new(self.db.clone()), report_cache.clone());
         let funnels = FunnelService::new(
             sites.clone(),
@@ -251,6 +265,9 @@ impl App {
             let source = FileSource::open(path, consume.batch_size).await?;
             return EventConsumer::new(source, store, visits, user_agents, backoff).run().await;
         }
+
+        // 常驻的消费进程顺带每天删一遍过期数据（文件源读完就退出，不挂）
+        self.data_expiry().spawn_daily();
 
         let cloudflare = self
             .config

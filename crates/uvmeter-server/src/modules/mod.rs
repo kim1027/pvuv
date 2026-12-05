@@ -5,6 +5,7 @@
 pub mod auth;
 pub mod billing;
 pub mod event;
+pub mod expiry;
 pub mod funnel;
 pub mod goal;
 pub mod report;

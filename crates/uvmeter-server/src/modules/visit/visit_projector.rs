@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 
 use anyhow::Context;
-use chrono::{Duration, NaiveDate};
+use chrono::{DateTime, Duration, NaiveDate, Utc};
 use sea_orm::sea_query::{CaseStatement, Expr, ExprTrait, Func, OnConflict, Order, OverStatement, Query, WindowStatement};
 use sea_orm::{ActiveValue, ConnectionTrait, DatabaseConnection, DatabaseTransaction, EntityTrait, TransactionTrait};
 use uvmeter_core::classify::channel::{ChannelClassifier, ChannelInput};
@@ -15,7 +15,7 @@ use crate::entity::t_visitor_firsts::Entity as VisitorFirsts;
 use crate::entity::t_visits;
 use crate::entity::t_visits::{Column as Vi, Entity as Visits};
 use crate::infra::sql::SqlQuery;
-use crate::modules::visit::domain::{FirstFacts, FirstKey, VisitFacts, VisitKey, Who};
+use crate::modules::visit::domain::{ExpiredFirsts, FirstFacts, FirstKey, StaleFirst, VisitFacts, VisitKey, Who};
 
 /// 派生表的唯一写入方：按受影响的访问，从 `t_events` **整行重算** `t_visits`，再按受影响的访客 / 登录用户从 `t_visits`
 /// 整行重算 `t_visitor_firsts` / `t_user_firsts`（系统设计 §4、§3.3）。
@@ -76,6 +76,10 @@ impl VisitProjector {
     const FIRST_STAMP_COLUMNS: &'static [&'static str] = &["first_day", "first_seen_at", "last_seen_at"];
     /// 两张首访表都是标准字段，「未删除」同一个值。
     const ALIVE: i64 = <VisitorFirsts as AuditedEntity>::ALIVE;
+    /// 保留期清理：一条 DELETE 删多少行首访。
+    const EXPIRY_DELETE_BATCH: u64 = 5_000;
+    /// 保留期清理：一个事务重算多少人的首访（与消费一批涉及的人数同一量级，锁住投影的时间不长）。
+    const EXPIRY_RECOMPUTE_BATCH: u64 = 1_000;
 
     pub fn new(db: DatabaseConnection, ids: SnowflakeGenerator) -> Self {
         Self {
@@ -96,6 +100,97 @@ impl VisitProjector {
         self.upsert_visits(&tx, &facts).await?;
         self.refresh_firsts(&tx, &Self::first_keys(&facts)).await?;
         tx.commit().await.context("commit visit projection")
+    }
+
+    /// 保留期到了（`expiry::DataExpiry`）：首访表里早于 `cutoff` 的事实跟着访问分区一起去掉。**必须在访问分区删完之后调**。
+    ///
+    /// - 最后一次访问也早于它的人：已经没有留下的访问，整行硬删；
+    /// - 首访早于它、之后还来过的：首访那次已经不在了，按留下的访问重算（首访变成留下的最早一次），走消费时同一段 `refresh_firsts`；
+    /// - 重算时发现没有真人访问而被软删的、以及早就软删的旧行：硬删（软删的行还带着旧的来源与入口页）。
+    ///
+    /// 硬删是库表规则「只软删」的例外，理由同 `MonthlyPartitionMaintainer::prune`：保留期到了的数据要真的删掉。
+    pub async fn expire_firsts(&self, cutoff: NaiveDate) -> anyhow::Result<ExpiredFirsts> {
+        let cutoff = cutoff.and_hms_opt(0, 0, 0).unwrap_or_default().and_utc();
+        let mut expired = ExpiredFirsts::default();
+        for who in Who::ALL {
+            let gone = Expr::col("last_seen_at").lt(cutoff);
+            expired.deleted += self.delete_firsts(who, gone.or(Self::dead_before(cutoff))).await?;
+            expired.recomputed += self.recompute_stale_firsts(who, cutoff).await?;
+            expired.deleted += self.delete_firsts(who, Self::dead_before(cutoff)).await?;
+        }
+        Ok(expired)
+    }
+
+    /// 软删了、且首访早于 `cutoff` 的行。
+    fn dead_before(cutoff: DateTime<Utc>) -> Expr {
+        Expr::col("deleted_at").ne(Self::ALIVE).and(Expr::col("first_seen_at").lt(cutoff))
+    }
+
+    /// 分批硬删满足 `condition` 的首访行（一批 [`Self::EXPIRY_DELETE_BATCH`]，免得一条 DELETE 锁住几百万行、拖长消费的事务等待）。
+    async fn delete_firsts(&self, who: Who, condition: Expr) -> anyhow::Result<u64> {
+        let table = who.firsts_table();
+        let mut deleted = 0;
+        loop {
+            let batch = Query::select()
+                .column("id")
+                .from(table)
+                .and_where(condition.clone())
+                .limit(Self::EXPIRY_DELETE_BATCH)
+                .to_owned();
+            let delete = Query::delete()
+                .from_table(table)
+                .and_where(Expr::col("id").in_subquery(batch))
+                .to_owned();
+            let result = self
+                .db
+                .execute(&delete)
+                .await
+                .with_context(|| format!("delete expired first visits of {}", who.key()))?;
+            deleted += result.rows_affected();
+            if result.rows_affected() < Self::EXPIRY_DELETE_BATCH {
+                return Ok(deleted);
+            }
+        }
+    }
+
+    /// 首访早于 `cutoff` 的活行，按主键分批重算。重算不改主键（upsert 冲突时只更新列），所以按主键往后翻不会重复也不会漏。
+    async fn recompute_stale_firsts(&self, who: Who, cutoff: DateTime<Utc>) -> anyhow::Result<u64> {
+        let mut after = i64::MIN;
+        let mut recomputed = 0;
+        loop {
+            let query = Query::select()
+                .expr_as(Expr::col("id"), "row_id")
+                .column("site_id")
+                .expr_as(Expr::col(who.id_column()), "id")
+                .from(who.firsts_table())
+                .and_where(Expr::col("first_seen_at").lt(cutoff))
+                .and_where(who.firsts_alive())
+                .and_where(Expr::col("id").gt(after))
+                .order_by("id", Order::Asc)
+                .limit(Self::EXPIRY_RECOMPUTE_BATCH)
+                .to_owned();
+            let stale: Vec<StaleFirst> = SqlQuery::fetch_all(&self.db, &query)
+                .await
+                .with_context(|| format!("find stale first visits of {}", who.key()))?;
+            let Some(last) = stale.last() else {
+                return Ok(recomputed);
+            };
+            after = last.row_id;
+            let keys: BTreeSet<FirstKey> = stale
+                .iter()
+                .map(|s| FirstKey {
+                    site_id: s.site_id.clone(),
+                    who,
+                    id: s.id.clone(),
+                })
+                .collect();
+            // 与消费端同一把锁：重算期间同一个人的新访问不会被旧快照覆盖
+            let tx = self.db.begin().await.context("begin first visit expiry")?;
+            self.lock(&tx).await?;
+            self.refresh_firsts(&tx, &keys).await?;
+            tx.commit().await.context("commit first visit expiry")?;
+            recomputed += keys.len() as u64;
+        }
     }
 
     async fn lock(&self, tx: &DatabaseTransaction) -> anyhow::Result<()> {

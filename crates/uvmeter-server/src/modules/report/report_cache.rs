@@ -180,6 +180,18 @@ impl ReportCache {
         Ok(())
     }
 
+    /// 保留期到了（`expiry::DataExpiry`）：区间整个在 `cutoff` 之前的结果硬删（底下的访问已经删了，汇总的数也不再留）。
+    /// 硬删是「只软删」的例外，理由同 `MonthlyPartitionMaintainer::prune`。还没算出过结果的行（`data_through` 为空）不动。
+    /// @returns 删掉的行数
+    pub async fn expire(&self, cutoff: NaiveDate) -> anyhow::Result<u64> {
+        let result = Cache::delete_many()
+            .filter(Rc::DataThrough.lt(cutoff))
+            .exec(&self.db)
+            .await
+            .context("delete expired cached reports")?;
+        Ok(result.rows_affected)
+    }
+
     /// 后台任务：算、写回、把结果交给还在等的请求。写回只按主键更新活着的行：算到一半定义被删了，就什么也不写。
     async fn run<T, F>(self, id: i64, data_through: NaiveDate, compute: F) -> anyhow::Result<T>
     where

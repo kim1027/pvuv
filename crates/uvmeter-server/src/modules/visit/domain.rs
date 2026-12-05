@@ -117,3 +117,22 @@ pub struct FirstFacts {
     pub first_utm_campaign: Option<String>,
     pub first_entry_path: String,
 }
+
+/// 首访早于保留期起点、之后还来过的一行（`VisitProjector::expire_firsts` 要重算的）。
+#[derive(Debug, Clone, FromQueryResult)]
+pub struct StaleFirst {
+    /// 首访表的主键，分批时按它往后翻。
+    pub row_id: i64,
+    pub site_id: String,
+    /// 访客 id 或登录用户 id（按 [`Who`]）。
+    pub id: String,
+}
+
+/// 保留期清理对首访表做了什么（两张表合计）。
+#[derive(Debug, Clone, Copy, Default)]
+pub struct ExpiredFirsts {
+    /// 硬删的行：已经没有留下的访问，或早就软删了。
+    pub deleted: u64,
+    /// 按留下的访问重算了首访的行。
+    pub recomputed: u64,
+}

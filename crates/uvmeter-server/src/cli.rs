@@ -44,6 +44,9 @@ pub enum Command {
         #[arg(long)]
         site: Option<String>,
     },
+    /// 按 24 个月保留期删一遍过期数据（见 `DataExpiry`；`consume` / `all` 每天自动跑，这里是手动跑一次）。
+    /// **硬删，写线上库时由用户执行。**
+    ExpireData,
     /// 把套餐目录同步成 Waffo 订阅商品并写入 `t_prices`（默认只读，列出要做的事）。**写 Waffo，由用户执行。**
     WaffoCatalog {
         /// 真的建 / 改商品、分组、回调，并写 `t_prices`。

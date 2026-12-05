@@ -63,7 +63,8 @@
 - **订阅**（2026-12-03 用户定）：只按真人（clean）pageview 计月用量；Free 1 万 · Starter $9 10 万 · Growth $19 50 万 · Business $49 200 万，站点 2 / 10 / 30 / 100，年付 = 10 个月；
   80% / 100% 发邮件，到 200% 暂停该账号全部站点采集到下月 1 日（UTC），升级后 1 分钟内恢复；连续两个月超额请用户升级；
   Waffo Pancake 收款（升级立即生效并抵扣、降级与取消在当期结束生效，照 meme）；扣款失败发邮件、Waffo 重试结束仍失败回免费档；降级后站点数超限时已有站点照常采集、只禁新建；
-  所有套餐数据保留 24 个月；邮件走 Resend；**不提供自托管**，公开页不写自托管。条款 / 隐私里写到的能力必须与公开页同版上线（清单见 `LegalScreen` 文件头的 ⚠）。
+  所有套餐数据保留 24 个月（`modules/expiry` 的 `DataExpiry` 在消费进程里每天删一遍：本月 1 日往前 24 个月之前的整月分区 DROP、首访表按留下的访问重算、报表缓存一起删；
+  这是「只软删」的例外，保留期到了必须硬删；手动跑 `uvmeter expire-data`）；邮件走 Cloudflare Email Service 的 Worker 发信能力（`send_email` 绑定；2026-12-05 用户「不再使用 resend 发邮件，改用 cloudflare worker 的发邮件能力」，取代原定的 Resend）；**不提供自托管**，公开页不写自托管。条款 / 隐私里写到的能力必须与公开页同版上线（清单见 `LegalScreen` 文件头的 ⚠）。
 - 尚未实现的能力（广告防护、每日群体分析）在界面上标 SOON，不承诺版本。
 - 看板「Traffic quality」下方三栏（2026-12-03）：爬虫按名字（`uvmeter-core` 的 `CrawlerCatalog`）· 被判原因（`BotFlags` 各位）· 来源网络（ASN）；bot 不给名字。
 
