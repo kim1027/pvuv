@@ -300,7 +300,7 @@ SDK 的会话在 30 分钟无操作、跨 UTC 自然日、或带新 UTM 时结�
   - `modules/stats`：`EventWindow`（事件查询的范围，可带筛选的会话子查询；04 与 14 共用）、`unusual.rs`（`UnusualDayRule`，04 与 14 共用）、
     `StatsService::exclusion_breakdown`（14 的三栏明细）。
   - 新模块 `modules/goal`、`modules/funnel`（各自 domain / repository / service / controller / `router()`），都从 `report::filter` 取筛选。
-  - 留存放 `modules/report`（只读，无定义）。
+  - 留存放 `modules/report`（只读，无定义）：`retention_repository.rs`、`retention_service.rs`（第 5 期）。
   - `cli.rs`：`rebuild-derived`。
 - 依赖：新增 `uaparser`（ADR 0001 已列为「后续再接」）；`params_hash` 用 workspace 已有的 `sha2`。
 
@@ -344,7 +344,9 @@ SEO 再改，并且与 Goals 同版上线；其它公开页零差异。
 4. **16 Funnels**（2026-12-05 后端与控制台完成，本地 compose 逐个接口与 16 / M5 各状态验证过，计数与手写 SQL 逐数对上）：`t_funnels`、
    `t_report_cache`（`report::report_cache::ReportCache`，第 5 期留存复用）、CRUD、`funnels/preview`、`reports/funnels`；16 页与 M5–M5c。
    没有公开页改动（公开产物零差异）。与设计稿 / 本文的出入见 §15。
-5. **17 Retention**：`t_user_firsts`、报表、缓存；06 的 identify 一节。
+5. **17 Retention**（2026-12-05 后端与控制台完成，本地 compose 用 10 周假数据逐个接口与 17 / 17a / 17b / 在算 / 筛选验证过，同期群的格子与手写 SQL 对上）：
+   `t_user_firsts`（`VisitProjector` 写、`rebuild-derived` 回填）、`reports/retention`（两块缓存）；17 页。06 的 identify 一节本来就有，没有公开页改动
+   （公开产物零差异）。与设计稿 / 本文的出入见 §16。
 
 ## 12. 用户的决定（2026-12-04「1 内测后再定 2 可以 3 不做 4 按你的顺序」）
 
@@ -408,3 +410,30 @@ SEO 再改，并且与 Goals 同版上线；其它公开页零差异。
 11. **16e 的文案**用 11–15 共用的 `LoadFailedNotice`（「…Your data is safe — collection keeps running.」），不另写「Your funnels and events are safe.」。
 12. **磁贴还在算时**数字写「…」、那一行写「Working it out…」（设计稿没画单格计算中）；涨跌比的是完成率（设计稿 `renderVals` 同此）。
 13. **16b 只说后续步骤**：第 1 步就没人时不出 16b（磁贴已是「0 of 0」）；相近页面取近 30 天、路径开头一样的（与 15b 同一条 `GoalRule::similar_prefix`）。
+
+## 16. 第 5 期与设计稿 / 本文的出入（2026-12-05，回写设计稿 Design notes）
+
+1. **`t_user_firsts` 与 `t_visitor_firsts` 共用一条写入路径**：`visit::domain::Who`（Visitors / Users）给出首访表名与身份列，`VisitProjector`
+   对两者跑同一段「取真人访问 → 窗口取首访来源 → upsert / 软删」，不按表各写一份。`t_visits` 加部分索引 `t_visits_site_user_day_idx`
+   （`user_id IS NOT NULL`）：重算某个用户要找他跨所有月分区的访问，绝大多数访问没有 `user_id`，索引几乎不占地方。存量照旧用 `rebuild-derived` 回填。
+2. **缓存分两块、各是整块结果**（§6.5 原写「按周，已结束的周不变」）：同 §15.6，去重的人数不能按周相加。同期群（17.1 + 17.3）一块、
+   按天（17.2）一块：同期群不受周期影响，切 7 / 30 / 90 天只重算按天那块。两块各自可能「计算中」（`cohorts_computing` / `daily_computing`），
+   前端与 16 共用 `ComputingPoller` 每 3 秒静默再问；同期群在算时画「Working out who came back…」（设计稿 17–17d 没画这一态）。
+3. **残缺的首周不当同期群**：同期群从站点第一个**完整**周（周一）起算；首周之前就来了的人有真实的首访日、不会被当成新人。
+   `ready_on` = 第一个完整周的周一 + 14 天（首周 + 它的第 1 周，§6.5「不足两个完整周 → 17b」），17b 的「on Dec 14」就是它。
+4. **每行最后一格是本周（还在进行）**：设计稿同样画了、没区分；照画，但悬停写「so far … (still running)」，图例下面加一句
+   「The last cell in each row is this week, still filling in」，免得把还在长的数读成下滑。
+5. **All cohorts 行只平均已过完那一周的同期群**（设计稿「Average of the cohorts that reached week k」）：把还在进行的周算进去会把平均拉低，
+   所以最右一两列常是空的。加权平均（回来的人合计 ÷ 同期群人数合计），不是各行百分比的平均。色阶的顶取平均行最高值 × 1.1（设计稿同此），不拿单格。
+6. **17.3 只取第 4 周已过完的同期群**（图注写「the newest cohorts with a finished week 4」）；还没有时整块换成一句「Shows once a cohort has finished
+   its fourth week back」。表格用 11–15 共用的 `ReportTable`（真 `<table>`、可排序、点行加 `channel:` 筛选、人数 < 30 标 FEW VISITS），不另画一份。
+7. **筛选怎么落**：同期群套在**首次访问那一行**（首访表的 `first_seen_at` 对上 `t_visits.started_at`，再套 `ReportScope::visits`），所以全部维度
+   都能筛（含 Page 的 EXISTS），不只首访表里存的四列；「之后回没回来」不套筛选。17.2 设计稿没说，按 11–14 的口径套在当天的访问上。
+8. **Safari 的比例**＝同期群里首访用 Safari 或 iOS 浏览器的人（uap-core 的 `Safari*` 或系统 `iOS`）；不到 1% 时不出琥珀条。
+   Signed-in users 页签不出这条（设计稿同此）。
+9. **17a 时不算同期群**（站点还没有任何 `t_user_firsts` 行），17.2 照常画（全是 0 时就是空图）；17a 里的写法直接用安装指南的同一份
+   `DocsContent.IDENTIFY_CODE`（设计稿样例 id `u_8421`，指南里是 `user_8213`，以指南为准，两处不各写一份）。
+10. **06 没有改**：§9 写的「安装指南新增 Signed-in users 一节」在第 3 期之前就已经有了（`#users`：identify / reset 的写法与「别传邮箱」），
+    17a 直接链到 `/docs/install-analytics-script#users`；锚点挪成 `DocsContent.USERS_ID` 常量与 15a 的同一个做法。公开产物零差异（14 个文件逐个比对）。
+11. **接口** `GET reports/retention?who=&period_days=&filter=` 一次回齐（§7 同）：`has_identify`、`history_from`、`ready_on`、`enough_history`、
+    `this_week`、同期群（每行 `week` / `size` / `returned[]`，`returned` 只到已开始的周）、`safari_share`、17.3、按天。`who` 不认识回 400。

@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 use anyhow::Context;
 use chrono::{Duration, NaiveDate};
 use sea_orm::sea_query::{CaseStatement, Expr, ExprTrait, Func, OnConflict, Order, OverStatement, Query, WindowStatement};
-use sea_orm::{ActiveValue, ConnectionTrait, DatabaseConnection, DatabaseTransaction, EntityTrait, QueryFilter, TransactionTrait};
+use sea_orm::{ActiveValue, ConnectionTrait, DatabaseConnection, DatabaseTransaction, EntityTrait, TransactionTrait};
 use uvmeter_core::classify::channel::{ChannelClassifier, ChannelInput};
 use uvmeter_core::score::outcome::Verdict;
 use uvmeter_core::wire::ingest_event::IngestEvent;
@@ -11,14 +11,14 @@ use uvmeter_infra::snowflake::SnowflakeGenerator;
 
 use crate::entity::audit::{AuditedEntity, DbClock};
 use crate::entity::t_events::{Column as Ev, Entity as Events};
-use crate::entity::t_visitor_firsts::{Column as Vf, Entity as VisitorFirsts};
+use crate::entity::t_visitor_firsts::Entity as VisitorFirsts;
+use crate::entity::t_visits;
 use crate::entity::t_visits::{Column as Vi, Entity as Visits};
-use crate::entity::{t_visitor_firsts, t_visits};
 use crate::infra::sql::SqlQuery;
-use crate::modules::visit::domain::{VisitFacts, VisitKey, VisitorFacts, VisitorKey};
+use crate::modules::visit::domain::{FirstFacts, FirstKey, VisitFacts, VisitKey, Who};
 
-/// 派生表的唯一写入方：按受影响的访问，从 `t_events` **整行重算** `t_visits`，再按受影响的访客从 `t_visits` 整行重算
-/// `t_visitor_firsts`（系统设计 §4）。
+/// 派生表的唯一写入方：按受影响的访问，从 `t_events` **整行重算** `t_visits`，再按受影响的访客 / 登录用户从 `t_visits`
+/// 整行重算 `t_visitor_firsts` / `t_user_firsts`（系统设计 §4、§3.3）。
 ///
 /// 为什么整行重算而不是按新事件增量累加（与系统设计初稿的差异）：消费是「至少一次」、事件会乱序、批量改判会改旧事件的判定，
 /// 增量累加要为每种情况各写一套补偿（只认新增行、LEAST / GREATEST、按时间比较才覆盖…），回填与改判还得另写一份聚合；
@@ -72,6 +72,10 @@ impl VisitProjector {
         ("utm_campaign", "first_utm_campaign"),
         ("entry_path", "first_entry_path"),
     ];
+    /// 首访表里由首末时间定的列（`upsert_firsts` 的取值顺序与它一致）。
+    const FIRST_STAMP_COLUMNS: &'static [&'static str] = &["first_day", "first_seen_at", "last_seen_at"];
+    /// 两张首访表都是标准字段，「未删除」同一个值。
+    const ALIVE: i64 = <VisitorFirsts as AuditedEntity>::ALIVE;
 
     pub fn new(db: DatabaseConnection, ids: SnowflakeGenerator) -> Self {
         Self {
@@ -90,14 +94,7 @@ impl VisitProjector {
         self.lock(&tx).await?;
         let facts = self.visit_facts(&tx, keys, first, last).await?;
         self.upsert_visits(&tx, &facts).await?;
-        let visitors: BTreeSet<VisitorKey> = facts
-            .iter()
-            .map(|f| VisitorKey {
-                site_id: f.site_id.clone(),
-                visitor_id: f.visitor_id.clone(),
-            })
-            .collect();
-        self.refresh_visitors(&tx, &visitors).await?;
+        self.refresh_firsts(&tx, &Self::first_keys(&facts)).await?;
         tx.commit().await.context("commit visit projection")
     }
 
@@ -290,50 +287,81 @@ impl VisitProjector {
         }
     }
 
-    /// 从这些访客的全部真人访问（`pageviews_clean > 0`）重算首访。已经没有真人访问的访客（被批量改判成了 bot）软删其首访行。
-    async fn refresh_visitors(&self, tx: &DatabaseTransaction, visitors: &BTreeSet<VisitorKey>) -> anyhow::Result<()> {
-        if visitors.is_empty() {
-            return Ok(());
+    /// 这批访问涉及的人：每个访问的访客，以及带了 `user_id` 的访问的登录用户。
+    ///
+    /// 只看本批访问现在的 `user_id`：事件不会改 `user_id`（只有判定会被批量改），重算同一访问拿到的 `user_id` 不变，
+    /// 不会有「访问原来属于某用户、重算后不属于了」而漏掉旧用户的情况。
+    fn first_keys(facts: &[VisitFacts]) -> BTreeSet<FirstKey> {
+        let mut keys = BTreeSet::new();
+        for f in facts {
+            keys.insert(FirstKey {
+                site_id: f.site_id.clone(),
+                who: Who::Visitors,
+                id: f.visitor_id.clone(),
+            });
+            let Some(user_id) = &f.user_id else {
+                continue;
+            };
+            keys.insert(FirstKey {
+                site_id: f.site_id.clone(),
+                who: Who::Users,
+                id: user_id.clone(),
+            });
         }
-        let facts = self.visitor_facts(tx, visitors).await?;
-        let found: BTreeSet<(&str, &str)> = facts.iter().map(|f| (f.site_id.as_str(), f.visitor_id.as_str())).collect();
-        let gone: Vec<&VisitorKey> = visitors
-            .iter()
-            .filter(|k| !found.contains(&(k.site_id.as_str(), k.visitor_id.as_str())))
-            .collect();
-        self.upsert_visitors(tx, &facts).await?;
-        if gone.is_empty() {
-            return Ok(());
+        keys
+    }
+
+    /// 从这些人的全部真人访问（`pageviews_clean > 0`）重算首访。已经没有真人访问的（被批量改判成了 bot）软删其首访行。
+    /// 访客与登录用户各走一遍同一段代码（[`Who`] 给表名与身份列）。
+    async fn refresh_firsts(&self, tx: &DatabaseTransaction, keys: &BTreeSet<FirstKey>) -> anyhow::Result<()> {
+        for who in Who::ALL {
+            let ids: BTreeSet<(&str, &str)> = keys
+                .iter()
+                .filter(|k| k.who == who)
+                .map(|k| (k.site_id.as_str(), k.id.as_str()))
+                .collect();
+            if ids.is_empty() {
+                continue;
+            }
+            let facts = self.first_facts(tx, who, &ids).await?;
+            let found: BTreeSet<(&str, &str)> = facts.iter().map(|f| (f.site_id.as_str(), f.id.as_str())).collect();
+            let gone: Vec<&(&str, &str)> = ids.iter().filter(|k| !found.contains(*k)).collect();
+            self.upsert_firsts(tx, who, &facts).await?;
+            if gone.is_empty() {
+                continue;
+            }
+            let delete = Query::update()
+                .table(who.firsts_table())
+                .value("deleted_at", DbClock::now_ms())
+                .value("updated_at", DbClock::now_ms())
+                .and_where(Self::of_people(who, gone.into_iter()))
+                .and_where(who.firsts_alive())
+                .to_owned();
+            tx.execute(&delete)
+                .await
+                .with_context(|| format!("soft-delete {} without human visits", who.key()))?;
         }
-        VisitorFirsts::soft_delete()
-            .filter(
-                Expr::tuple([Expr::col(Vf::SiteId), Expr::col(Vf::VisitorId)])
-                    .is_in(gone.iter().map(|k| Expr::tuple([Expr::val(k.site_id.as_str()), Expr::val(k.visitor_id.as_str())]))),
-            )
-            .exec(tx)
-            .await
-            .context("soft-delete visitors without human visits")?;
         Ok(())
     }
 
-    /// 两层：`v` 取这些访客的真人访问并用窗口取第一次访问的来源 → 外层按访客分组取首末时间。
-    async fn visitor_facts(&self, tx: &DatabaseTransaction, visitors: &BTreeSet<VisitorKey>) -> anyhow::Result<Vec<VisitorFacts>> {
+    /// 两层：`v` 取这些人的真人访问并用窗口取第一次访问的来源 → 外层按人分组取首末时间。身份列统一叫 `id`。
+    async fn first_facts(&self, tx: &DatabaseTransaction, who: Who, ids: &BTreeSet<(&str, &str)>) -> anyhow::Result<Vec<FirstFacts>> {
+        let id_column = who.id_column();
         let mut v = Query::select();
-        v.columns([Vi::SiteId, Vi::VisitorId, Vi::StartedAt, Vi::EndedAt])
+        v.column(Vi::SiteId)
+            .expr_as(Expr::col(id_column), "id")
+            .columns([Vi::StartedAt, Vi::EndedAt])
             .from(Visits)
-            .and_where(
-                Expr::tuple([Expr::col(Vi::SiteId), Expr::col(Vi::VisitorId)])
-                    .is_in(visitors.iter().map(|k| Expr::tuple([Expr::val(k.site_id.as_str()), Expr::val(k.visitor_id.as_str())]))),
-            )
+            .and_where(Self::of_people(who, ids.iter()))
             .and_where(Expr::col(Vi::PageviewsClean).gt(0))
             .and_where(Visits::alive());
         for (from, to) in Self::FIRST_VISIT_COLUMNS {
-            v.expr_window_as(Self::first_value(from), Self::window(["site_id", "visitor_id"], [("started_at", Order::Asc)]), *to);
+            v.expr_window_as(Self::first_value(from), Self::window(["site_id", id_column], [("started_at", Order::Asc)]), *to);
         }
 
         let mut query = Query::select();
         query
-            .columns(["site_id", "visitor_id"])
+            .columns(["site_id", "id"])
             .expr_as(Func::min(Expr::col("started_at")), "first_seen_at")
             .expr_as(Func::max(Expr::col("ended_at")), "last_seen_at");
         for (_, to) in Self::FIRST_VISIT_COLUMNS {
@@ -341,49 +369,64 @@ impl VisitProjector {
         }
         let query = query
             .from("v")
-            .group_by_columns(["site_id", "visitor_id"])
+            .group_by_columns(["site_id", "id"])
             .to_owned()
             .with(SqlQuery::ctes([("v", v.to_owned())]));
-        SqlQuery::fetch_all(tx, &query).await.context("aggregate first visits")
+        SqlQuery::fetch_all(tx, &query)
+            .await
+            .with_context(|| format!("aggregate first visits of {}", who.key()))
     }
 
-    async fn upsert_visitors(&self, tx: &DatabaseTransaction, facts: &[VisitorFacts]) -> anyhow::Result<()> {
+    /// 整行写回首访表。两张表同构，按表名与列名写（不经各自的 `ActiveModel`），访客与登录用户共用这一份。
+    async fn upsert_firsts(&self, tx: &DatabaseTransaction, who: Who, facts: &[FirstFacts]) -> anyhow::Result<()> {
         if facts.is_empty() {
             return Ok(());
         }
-        let rows = facts.iter().map(|f| t_visitor_firsts::ActiveModel {
-            id: ActiveValue::Set(self.ids.next_id()),
-            site_id: ActiveValue::Set(f.site_id.clone()),
-            visitor_id: ActiveValue::Set(f.visitor_id.clone()),
-            first_day: ActiveValue::Set(f.first_seen_at.date_naive()),
-            first_seen_at: ActiveValue::Set(f.first_seen_at),
-            last_seen_at: ActiveValue::Set(f.last_seen_at),
-            first_channel: ActiveValue::Set(f.first_channel.clone()),
-            first_referrer_host: ActiveValue::Set(f.first_referrer_host.clone()),
-            first_utm_campaign: ActiveValue::Set(f.first_utm_campaign.clone()),
-            first_entry_path: ActiveValue::Set(f.first_entry_path.clone()),
-            ..Default::default()
-        });
-        let on_conflict = OnConflict::columns([Vf::SiteId, Vf::VisitorId])
-            .update_columns([
-                Vf::FirstDay,
-                Vf::FirstSeenAt,
-                Vf::LastSeenAt,
-                Vf::FirstChannel,
-                Vf::FirstReferrerHost,
-                Vf::FirstUtmCampaign,
-                Vf::FirstEntryPath,
-            ])
-            .value(Vf::UpdatedAt, DbClock::now_ms())
-            // 之前软删过的（访客曾被改判为 bot、又改回来）复活
-            .value(Vf::DeletedAt, Expr::val(VisitorFirsts::ALIVE))
+        let mut insert = Query::insert();
+        insert.into_table(who.firsts_table()).columns(
+            ["id", "site_id", who.id_column()]
+                .into_iter()
+                .chain(Self::FIRST_STAMP_COLUMNS.iter().copied())
+                .chain(Self::FIRST_VISIT_COLUMNS.iter().map(|(_, to)| *to)),
+        );
+        for f in facts {
+            insert
+                .values([
+                    Expr::val(self.ids.next_id()),
+                    Expr::val(f.site_id.as_str()),
+                    Expr::val(f.id.as_str()),
+                    Expr::val(f.first_seen_at.date_naive()),
+                    Expr::val(f.first_seen_at),
+                    Expr::val(f.last_seen_at),
+                    Expr::val(f.first_channel.as_str()),
+                    Expr::val(f.first_referrer_host.clone()),
+                    Expr::val(f.first_utm_campaign.clone()),
+                    Expr::val(f.first_entry_path.as_str()),
+                ])
+                .context("first visit row")?;
+        }
+        let on_conflict = OnConflict::columns(["site_id", who.id_column()])
+            .update_columns(
+                Self::FIRST_STAMP_COLUMNS
+                    .iter()
+                    .copied()
+                    .chain(Self::FIRST_VISIT_COLUMNS.iter().map(|(_, to)| *to)),
+            )
+            .value("updated_at", DbClock::now_ms())
+            // 之前软删过的（曾被改判为 bot、又改回来）复活
+            .value("deleted_at", Expr::val(Self::ALIVE))
             .to_owned();
-        VisitorFirsts::insert_many(rows)
-            .on_conflict(on_conflict)
-            .exec_without_returning(tx)
+        insert.on_conflict(on_conflict);
+        tx.execute(&insert)
             .await
-            .with_context(|| format!("upsert {} first visits", facts.len()))?;
+            .with_context(|| format!("upsert {} first visits of {}", facts.len(), who.key()))?;
         Ok(())
+    }
+
+    /// `(site_id, visitor_id | user_id) IN ((…), …)`：列名不带表名，`t_visits` 与首访表上都能用。
+    fn of_people<'a>(who: Who, ids: impl Iterator<Item = &'a (&'a str, &'a str)>) -> Expr {
+        Expr::tuple([Expr::col("site_id"), Expr::col(who.id_column())])
+            .is_in(ids.map(|(site, id)| Expr::tuple([Expr::val(*site), Expr::val(*id)])))
     }
 
     /// `CASE WHEN verdict = 'bot' THEN 3 … ELSE 0 END`。

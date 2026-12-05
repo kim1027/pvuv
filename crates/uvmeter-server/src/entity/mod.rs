@@ -16,6 +16,7 @@ pub mod t_report_cache;
 pub mod t_sessions;
 pub mod t_sites;
 pub mod t_subscriptions;
+pub mod t_user_firsts;
 pub mod t_users;
 pub mod t_visitor_firsts;
 pub mod t_visits;

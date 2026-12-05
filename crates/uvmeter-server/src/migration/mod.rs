@@ -9,6 +9,7 @@ mod m20261204_000001_billing;
 mod m20261204_000002_visits;
 mod m20261205_000001_goals;
 mod m20261205_000002_funnels;
+mod m20261205_000003_user_firsts;
 
 use sea_orm_migration::prelude::*;
 
@@ -24,6 +25,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20261204_000002_visits::Migration),
             Box::new(m20261205_000001_goals::Migration),
             Box::new(m20261205_000002_funnels::Migration),
+            Box::new(m20261205_000003_user_firsts::Migration),
         ]
     }
 

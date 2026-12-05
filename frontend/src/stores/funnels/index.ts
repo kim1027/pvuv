@@ -1,6 +1,7 @@
 import { HttpClient } from '@uvmeter/http-client';
 import { inject, injectable } from '@uvmeter/ioc';
 import { makeAutoObservable, runInAction } from 'mobx';
+import { ComputingPoller } from '@/core/report/computing-poller';
 import { type FunnelsReportParams, FunnelsRepository } from '@/repositories/funnels/funnels.repository';
 import type { Funnel, FunnelInput, FunnelsReport } from '@/repositories/funnels/schema';
 import type { DashboardFailure } from '@/stores/dashboard';
@@ -15,14 +16,11 @@ export type FunnelsLoadParams = Omit<FunnelsReportParams, 'funnelId'>;
  * 16 Funnels 的整页数据（页面级，有 `dispose`）。一个接口回齐磁贴、选中漏斗的步骤与分组、起步漏斗。
  *
  * 选中、静默重拉、失败分类与 `GoalsStore` 同一套（选中不放地址的理由见 `GoalsSearch`）。多出来的是「计算中」（16c）：
- * 后端每块结果最多等 3 秒，算不完就回 `computing`，后台接着算、算完写进缓存。这里只要还有一块在算，就每 3 秒静默重拉一次，
- * 直到都有数；离开页面（`dispose`）就停。用户也可以走开，回来时缓存里已经有了（设计稿 16c 的说法）。
+ * 后端每块结果最多等 3 秒，算不完就回 `computing`，后台接着算、算完写进缓存。这里只要还有一块在算，就每 3 秒静默重拉一次
+ * （`ComputingPoller`，与 17 留存共用），直到都有数；离开页面（`dispose`）就停。用户也可以走开，回来时缓存里已经有了（设计稿 16c 的说法）。
  */
 @injectable()
 export class FunnelsStore {
-  /** 计算中时多久再问一次：后端单次最多等 3 秒，再密只是多压一份数据库。 */
-  private static readonly POLL_MS = 3000;
-
   status: FunnelsStatus = 'loading';
   failure: DashboardFailure | null = null;
   data: FunnelsReport | null = null;
@@ -35,16 +33,16 @@ export class FunnelsStore {
   private last: { siteId: string; params: FunnelsLoadParams } | null = null;
   /** 防止旧请求晚到覆盖新结果。 */
   private ticket = 0;
-  private pollTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly poller = new ComputingPoller();
 
   constructor(
     @inject(FunnelsRepository) private readonly repo: FunnelsRepository,
     @inject(HttpClient) private readonly http: HttpClient,
     @inject(UIStore) private readonly ui: UIStore,
   ) {
-    makeAutoObservable<FunnelsStore, 'repo' | 'http' | 'ui' | 'ticket' | 'last' | 'pollTimer'>(
+    makeAutoObservable<FunnelsStore, 'repo' | 'http' | 'ui' | 'ticket' | 'last' | 'poller'>(
       this,
-      { repo: false, http: false, ui: false, ticket: false, last: false, pollTimer: false },
+      { repo: false, http: false, ui: false, ticket: false, last: false, poller: false },
       { autoBind: true },
     );
   }
@@ -68,7 +66,7 @@ export class FunnelsStore {
    */
   async load(siteId: string, params: FunnelsLoadParams, quiet = false): Promise<void> {
     const ticket = ++this.ticket;
-    this.stopPolling();
+    this.poller.stop();
     if (this.last?.siteId !== siteId) this.selectedFunnelId = null;
     this.last = { siteId, params };
     if (!quiet || !this.data) {
@@ -87,7 +85,7 @@ export class FunnelsStore {
       }
       this.data = res.data;
       this.status = 'ready';
-      if (this.computing) this.pollTimer = setTimeout(this.refresh, FunnelsStore.POLL_MS);
+      if (this.computing) this.poller.schedule(this.refresh);
     });
   }
 
@@ -141,7 +139,7 @@ export class FunnelsStore {
 
   dispose(): void {
     this.ticket++;
-    this.stopPolling();
+    this.poller.stop();
     this.last = null;
     this.status = 'loading';
     this.failure = null;
@@ -151,8 +149,4 @@ export class FunnelsStore {
     this.starterError = null;
   }
 
-  private stopPolling(): void {
-    if (this.pollTimer) clearTimeout(this.pollTimer);
-    this.pollTimer = null;
-  }
 }

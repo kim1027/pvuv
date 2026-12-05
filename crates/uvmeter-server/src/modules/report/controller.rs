@@ -5,7 +5,9 @@ use crate::http::error::ApiError;
 use crate::http::extract::ApiQuery;
 use crate::http::state::AppState;
 use crate::modules::auth::current_user::CurrentUser;
-use crate::modules::report::domain::{AudienceReport, LiveReport, PagesReport, QualityReport, ReportQuery, SourcesReport};
+use crate::modules::report::domain::{
+    AudienceReport, LiveReport, PagesReport, QualityReport, ReportQuery, RetentionQuery, RetentionReport, SourcesReport,
+};
 
 /// 站点报表接口（挂在 `/api` 下，需要登录且站点属于当前账号）。
 /// 查询参数：`?period_days=7&filter=channel:Email&filter=country:IE`（`ReportQuery`）；`live` 不收参数。
@@ -59,5 +61,15 @@ impl ReportController {
         Path(site_id): Path<String>,
     ) -> Result<ApiOk<LiveReport>, ApiError> {
         Ok(ApiOk(state.reports.live(&user, &site_id).await?))
+    }
+
+    /// `GET /api/sites/{site_id}/reports/retention`（17）：另收 `who=visitors|users`（`RetentionQuery`）。
+    pub async fn retention(
+        State(state): State<AppState>,
+        CurrentUser(user): CurrentUser,
+        Path(site_id): Path<String>,
+        ApiQuery(query): ApiQuery<RetentionQuery>,
+    ) -> Result<ApiOk<RetentionReport>, ApiError> {
+        Ok(ApiOk(state.retention.report(&user, &site_id, &query).await?))
     }
 }

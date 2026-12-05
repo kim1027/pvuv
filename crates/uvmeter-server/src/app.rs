@@ -53,6 +53,8 @@ use crate::modules::goal::goal_report_repository::GoalReportRepository;
 use crate::modules::goal::goal_repository::GoalRepository;
 use crate::modules::goal::service::GoalService;
 use crate::modules::report::report_cache::ReportCache;
+use crate::modules::report::retention_repository::RetentionRepository;
+use crate::modules::report::retention_service::RetentionService;
 use crate::modules::report::report_repository::ReportRepository;
 use crate::modules::report::service::ReportService;
 use crate::modules::stats::service::StatsService;
@@ -155,11 +157,13 @@ impl App {
             report_repository.clone(),
             rule_limit,
         );
+        let report_cache = ReportCache::new(self.db.clone(), self.ids.clone());
+        let retention = RetentionService::new(sites.clone(), RetentionRepository::new(self.db.clone()), report_cache.clone());
         let funnels = FunnelService::new(
             sites.clone(),
             FunnelRepository::new(self.db.clone(), self.ids.clone()),
             FunnelReportRepository::new(self.db.clone()),
-            ReportCache::new(self.db.clone(), self.ids.clone()),
+            report_cache,
             report_repository,
             goal_repository,
             goal_report_repository,
@@ -179,6 +183,7 @@ impl App {
             reports,
             goals,
             funnels,
+            retention,
             checkout:CheckoutService::new(
                 waffo.clone(),
                 prices.clone(),

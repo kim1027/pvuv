@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use crate::http::error::ApiError;
 use crate::modules::report::filter::{ReportFilter, ReportScope};
 use crate::modules::stats::domain::{ExclusionBreakdown, QualityRow, StatsQuery, TrendDay};
+use crate::modules::visit::domain::Who;
 
 /// 报表接口的查询参数（11–14 共用）：`?period_days=30&filter=channel:Email&filter=country:IE`。
 ///
@@ -250,4 +251,93 @@ impl ScreenBucket {
     pub fn by_key(key: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|bucket| bucket.key == key)
     }
+}
+
+/// `GET reports/retention` 的查询参数（系统设计 §7）。不用 `#[serde(flatten)]` 嵌 `ReportQuery`（同 `GoalsReportQuery`：flatten 收不成 `Vec`）。
+#[derive(Debug, Clone, Deserialize)]
+pub struct RetentionQuery {
+    pub period_days: Option<u32>,
+    #[serde(default)]
+    pub filter: Vec<String>,
+    /// 17 的「Who counts」切换，默认 Visitors。
+    #[serde(default)]
+    pub who: Who,
+}
+
+impl RetentionQuery {
+    pub fn report(&self) -> ReportQuery {
+        ReportQuery {
+            period_days: self.period_days,
+            filter: self.filter.clone(),
+        }
+    }
+}
+
+/// 17 整页（一次给齐）。同期群（17.1、17.3）固定最近 8 周、不受周期影响；按天（17.2）跟周期。两块各自缓存、各自可能「计算中」。
+#[derive(Debug, Clone, Serialize)]
+pub struct RetentionReport {
+    pub who: Who,
+    /// 这个站点有没有任何登录用户（调过 `identify()`）；`who = users` 且为 false 时前端画 17a。
+    pub has_identify: bool,
+    /// 站点第一个真人访客的首访日（UTC）；还没有任何真人访问时为空。17b 的「started collecting N days ago」。
+    pub history_from: Option<NaiveDate>,
+    /// 同期群表格从哪天起能填上第一行（第一个完整周 + 它之后完整的一周）；没有数据时为空。
+    pub ready_on: Option<NaiveDate>,
+    /// 已到 `ready_on`。为 false 时不算同期群（17b），按天照常。
+    pub enough_history: bool,
+    /// 本周的周一（UTC）：最后一行同期群，它的第 1 周还没开始。
+    pub this_week: NaiveDate,
+    pub cohorts_computing: bool,
+    /// 17.1 + 17.3；17a / 17b、还在算时为空。
+    pub cohorts: Option<RetentionCohorts>,
+    pub daily_computing: bool,
+    /// 17.2：周期里每天一格（没人的天为 0）；还在算时为空。
+    pub daily: Vec<RetentionDay>,
+}
+
+/// 同期群一块（缓存里也是这个形状）。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RetentionCohorts {
+    /// 从旧到新，最后一行是本周。
+    pub rows: Vec<RetentionCohort>,
+    /// 同期群里首访用 Safari / iOS 的人占多少（0–1），给 17 的琥珀条；没有人时为空。只对 Visitors 有意义，Users 也照算、前端不用。
+    pub safari_share: Option<f64>,
+    /// 17.3；还没有任何同期群过完第 4 周时为空。
+    pub sources: Option<RetentionSources>,
+}
+
+/// 17.1 一行：那周首次来的人，之后每周有多少回来。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RetentionCohort {
+    /// 周一（UTC）。
+    pub week: NaiveDate,
+    pub size: i64,
+    /// 第 1、2… 周回来的人；只到已经开始的那周（本周算在内、还没过完），所以越新的行越短。
+    pub returned: Vec<i64>,
+}
+
+/// 17.3：已过完第 4 周的同期群，按首访渠道。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RetentionSources {
+    /// 这些同期群首访的日期范围（含两端）。
+    pub from: NaiveDate,
+    pub to: NaiveDate,
+    /// 按人数降序。
+    pub rows: Vec<RetentionSourceRow>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RetentionSourceRow {
+    pub channel: String,
+    pub size: i64,
+    /// 第 4 周回来的。
+    pub back: i64,
+}
+
+/// 17.2 一天：当天的真人里，当天首次来的与之前来过的（缓存里也是这个形状）。
+#[derive(Debug, Clone, Serialize, Deserialize, FromQueryResult)]
+pub struct RetentionDay {
+    pub date: NaiveDate,
+    pub new: i64,
+    pub returning: i64,
 }

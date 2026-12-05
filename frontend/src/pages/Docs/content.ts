@@ -13,6 +13,8 @@ export class DocsContent {
 
   /** 「Goals & revenue」一节的锚点：15a 空状态链到这里，改名两边一起断，所以只在这里定义。 */
   static readonly GOALS_ID = 'goals-and-events';
+  /** 「Signed-in users」一节的锚点：17a（登录用户还没有 identify）链到这里，理由同上。 */
+  static readonly USERS_ID = 'users';
 
   /** 左侧「ON THIS PAGE」：与各节的 id 一一对应。 */
   static readonly TOC: ReadonlyArray<{ id: string; label: string }> = [
@@ -20,7 +22,7 @@ export class DocsContent {
     { id: 'check', label: 'Check it works' },
     { id: 'events', label: 'Track events' },
     { id: DocsContent.GOALS_ID, label: 'Goals & revenue' },
-    { id: 'users', label: 'Signed-in users' },
+    { id: DocsContent.USERS_ID, label: 'Signed-in users' },
     { id: 'spa', label: 'Single-page apps' },
     { id: 'exclude', label: 'Exclude pages' },
     { id: 'honeypot', label: 'Honeypot link' },

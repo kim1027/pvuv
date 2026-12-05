@@ -10,6 +10,9 @@ import {
   PagesReportSchema,
   type QualityReport,
   QualityReportSchema,
+  type RetentionReport,
+  RetentionReportSchema,
+  type RetentionWho,
   type SourcesReport,
   SourcesReportSchema,
 } from '@/repositories/reports/schema';
@@ -20,9 +23,14 @@ export interface ReportParams {
   filters: readonly string[];
 }
 
+/** 17 的请求条件：报表的周期与筛选 + 按访客还是按登录用户算。 */
+export interface RetentionParams extends ReportParams {
+  who: RetentionWho;
+}
+
 /** 报表接口的路径：`/sites/{site_id}/reports/{kind}`。 */
 class ReportsApi {
-  static of(siteId: string, kind: 'pages' | 'sources' | 'audience' | 'quality' | 'live'): string {
+  static of(siteId: string, kind: 'pages' | 'sources' | 'audience' | 'quality' | 'live' | 'retention'): string {
     return `/sites/${siteId}/reports/${kind}`;
   }
 
@@ -31,7 +39,7 @@ class ReportsApi {
   }
 }
 
-/** 站点报表接口调用层（11–14、W4）。 */
+/** 站点报表接口调用层（11–14、W4、17）。 */
 @injectable()
 export class ReportsRepository extends BaseRepository {
   constructor(@inject(HttpClient) http: HttpClient) {
@@ -57,5 +65,13 @@ export class ReportsRepository extends BaseRepository {
   /** W4：不受周期与筛选影响，不带参数。 */
   live(siteId: string): Promise<HttpResponse<LiveReport>> {
     return this.http.get(ReportsApi.of(siteId, 'live'), { schema: LiveReportSchema });
+  }
+
+  /** 17 Retention。 */
+  retention(siteId: string, params: RetentionParams): Promise<HttpResponse<RetentionReport>> {
+    return this.http.get(ReportsApi.of(siteId, 'retention'), {
+      params: { ...ReportsApi.params(params), who: params.who },
+      schema: RetentionReportSchema,
+    });
   }
 }

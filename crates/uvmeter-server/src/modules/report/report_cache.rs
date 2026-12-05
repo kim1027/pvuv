@@ -18,12 +18,14 @@ use crate::entity::t_report_cache::{self, Column as Rc, Entity as Cache};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CacheReport {
     Funnel,
+    Retention,
 }
 
 impl CacheReport {
     fn as_str(self) -> &'static str {
         match self {
             Self::Funnel => "funnel",
+            Self::Retention => "retention",
         }
     }
 }
@@ -94,7 +96,7 @@ impl CacheStatus {
     }
 }
 
-/// 慢报表的结果缓存（系统设计 §3.6、§6.4）：漏斗现在用，17 留存之后也用这一份。
+/// 慢报表的结果缓存（系统设计 §3.6、§6.4）：16 漏斗与 17 留存共用这一份。
 ///
 /// - 先看缓存：同一区间、够新（区间已经结束的永远够新；含今天的 5 分钟内）就直接给；
 /// - 不够新：认领这一行（`ON CONFLICT … DO UPDATE … WHERE` 一条语句，多副本也只有一个认领成功），在后台任务里算，

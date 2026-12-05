@@ -118,3 +118,42 @@ export const LiveReportSchema = z.object({
   last_seen_at: z.string().nullable(),
 });
 export type LiveReport = z.infer<typeof LiveReportSchema>;
+
+/** 17 的「Who counts」：一个浏览器（访客 cookie）· 一个登录用户（`identify()`）。 */
+export const RetentionWhoSchema = z.enum(['visitors', 'users']);
+export type RetentionWho = z.infer<typeof RetentionWhoSchema>;
+
+/** 17.1 一行：那周（周一，UTC）首次来的人，之后第 1、2… 周回来的人（只到已经开始的周，越新的行越短）。 */
+export const RetentionCohortSchema = z.object({ week: z.string(), size: z.number(), returned: z.array(z.number()) });
+export type RetentionCohort = z.infer<typeof RetentionCohortSchema>;
+
+export const RetentionSourceRowSchema = z.object({ channel: z.string(), size: z.number(), back: z.number() });
+export type RetentionSourceRow = z.infer<typeof RetentionSourceRowSchema>;
+
+export const RetentionCohortsSchema = z.object({
+  rows: z.array(RetentionCohortSchema),
+  /** 首访用 Safari / iOS 的人占多少（0–1）。 */
+  safari_share: z.number().nullable(),
+  /** 17.3：已过完第 4 周的同期群（`from`–`to` 是它们首访的日期）；还没有时为空。 */
+  sources: z.object({ from: z.string(), to: z.string(), rows: z.array(RetentionSourceRowSchema) }).nullable(),
+});
+export type RetentionCohorts = z.infer<typeof RetentionCohortsSchema>;
+
+export const RetentionDaySchema = z.object({ date: z.string(), new: z.number(), returning: z.number() });
+export type RetentionDay = z.infer<typeof RetentionDaySchema>;
+
+/** 17 整页。同期群固定最近 8 周、不受周期影响；按天跟周期。两块各自可能「计算中」。 */
+export const RetentionReportSchema = z.object({
+  who: RetentionWhoSchema,
+  has_identify: z.boolean(),
+  history_from: z.string().nullable(),
+  /** 表格能填上第一行的那天（17b）。 */
+  ready_on: z.string().nullable(),
+  enough_history: z.boolean(),
+  this_week: z.string(),
+  cohorts_computing: z.boolean(),
+  cohorts: RetentionCohortsSchema.nullable(),
+  daily_computing: z.boolean(),
+  daily: z.array(RetentionDaySchema),
+});
+export type RetentionReport = z.infer<typeof RetentionReportSchema>;

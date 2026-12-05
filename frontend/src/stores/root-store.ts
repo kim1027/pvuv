@@ -8,6 +8,7 @@ import { GoalEditorStore } from '@/stores/goal-editor';
 import { GoalsStore } from '@/stores/goals';
 import { LiveStore } from '@/stores/live';
 import { ReportStore } from '@/stores/report';
+import { RetentionStore } from '@/stores/retention';
 import { SiteSettingsStore } from '@/stores/site-settings';
 import { SitesStore } from '@/stores/sites';
 import { ThemeStore } from '@/stores/theme';
@@ -16,7 +17,7 @@ import { UIStore } from '@/stores/ui';
 /**
  * mobx 状态树的根，由 DI 容器装配（照 meme 的 `RootStore`：构造器注入，token 显式传类本身）。
  *
- * 会话级的 store（`auth`、`ui`、`theme`、`sites`、`billing`）刻意不实现 `dispose`；页面级的（`dashboard`、`siteSettings`、`report`、`goals`、`goalEditor`、`funnels`、`funnelEditor`；
+ * 会话级的 store（`auth`、`ui`、`theme`、`sites`、`billing`）刻意不实现 `dispose`；页面级的（`dashboard`、`siteSettings`、`report`、`goals`、`goalEditor`、`funnels`、`funnelEditor`、`retention`；
  * `live` 是 `start` / `stop`）实现，
  * 由页面在卸载时调用。加 store 就是在构造参数里追加一个 `@inject(XxxStore) readonly xxx: XxxStore`。
  */
@@ -49,5 +50,7 @@ export class RootStore {
     @inject(FunnelsStore) readonly funnels: FunnelsStore,
     /** 漏斗弹窗 M5（页面级）。 */
     @inject(FunnelEditorStore) readonly funnelEditor: FunnelEditorStore,
+    /** 17 Retention 整页（页面级，计算中时轮询）。 */
+    @inject(RetentionStore) readonly retention: RetentionStore,
   ) {}
 }

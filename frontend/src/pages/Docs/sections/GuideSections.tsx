@@ -103,7 +103,7 @@ export const GoalsSection = observer(() => {
 
 /** 「How do I connect visits to signed-in users?」（#users）：条款不允许传个人信息，在这里就提醒。 */
 export const UsersSection = () => (
-  <DocSection id="users" title="How do I connect visits to signed-in users?">
+  <DocSection id={DocsContent.USERS_ID} title="How do I connect visits to signed-in users?">
     <p>
       After a user signs in, call <code>uvmeter.identify</code> with your own ID for them. When they sign out, call{' '}
       <code>uvmeter.reset</code> so the next person on that device starts fresh.

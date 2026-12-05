@@ -26,6 +26,7 @@ import { Route as ConsoleSitesSiteIdFunnelsRouteImport } from './routes/_console
 import { Route as ConsoleSitesSiteIdGoalsRouteImport } from './routes/_console/sites.$siteId.goals'
 import { Route as ConsoleSitesSiteIdPagesRouteImport } from './routes/_console/sites.$siteId.pages'
 import { Route as ConsoleSitesSiteIdQualityRouteImport } from './routes/_console/sites.$siteId.quality'
+import { Route as ConsoleSitesSiteIdRetentionRouteImport } from './routes/_console/sites.$siteId.retention'
 import { Route as ConsoleSitesSiteIdSettingsRouteImport } from './routes/_console/sites.$siteId.settings'
 import { Route as ConsoleSitesSiteIdSourcesRouteImport } from './routes/_console/sites.$siteId.sources'
 
@@ -117,6 +118,12 @@ const ConsoleSitesSiteIdQualityRoute =
     path: '/sites/$siteId/quality',
     getParentRoute: () => ConsoleRoute,
   } as any)
+const ConsoleSitesSiteIdRetentionRoute =
+  ConsoleSitesSiteIdRetentionRouteImport.update({
+    id: '/sites/$siteId/retention',
+    path: '/sites/$siteId/retention',
+    getParentRoute: () => ConsoleRoute,
+  } as any)
 const ConsoleSitesSiteIdSettingsRoute =
   ConsoleSitesSiteIdSettingsRouteImport.update({
     id: '/sites/$siteId/settings',
@@ -146,6 +153,7 @@ export interface FileRoutesByFullPath {
   '/sites/$siteId/goals': typeof ConsoleSitesSiteIdGoalsRoute
   '/sites/$siteId/pages': typeof ConsoleSitesSiteIdPagesRoute
   '/sites/$siteId/quality': typeof ConsoleSitesSiteIdQualityRoute
+  '/sites/$siteId/retention': typeof ConsoleSitesSiteIdRetentionRoute
   '/sites/$siteId/settings': typeof ConsoleSitesSiteIdSettingsRoute
   '/sites/$siteId/sources': typeof ConsoleSitesSiteIdSourcesRoute
   '/sites/$siteId/': typeof ConsoleSitesSiteIdIndexRoute
@@ -166,6 +174,7 @@ export interface FileRoutesByTo {
   '/sites/$siteId/goals': typeof ConsoleSitesSiteIdGoalsRoute
   '/sites/$siteId/pages': typeof ConsoleSitesSiteIdPagesRoute
   '/sites/$siteId/quality': typeof ConsoleSitesSiteIdQualityRoute
+  '/sites/$siteId/retention': typeof ConsoleSitesSiteIdRetentionRoute
   '/sites/$siteId/settings': typeof ConsoleSitesSiteIdSettingsRoute
   '/sites/$siteId/sources': typeof ConsoleSitesSiteIdSourcesRoute
   '/sites/$siteId': typeof ConsoleSitesSiteIdIndexRoute
@@ -188,6 +197,7 @@ export interface FileRoutesById {
   '/_console/sites/$siteId/goals': typeof ConsoleSitesSiteIdGoalsRoute
   '/_console/sites/$siteId/pages': typeof ConsoleSitesSiteIdPagesRoute
   '/_console/sites/$siteId/quality': typeof ConsoleSitesSiteIdQualityRoute
+  '/_console/sites/$siteId/retention': typeof ConsoleSitesSiteIdRetentionRoute
   '/_console/sites/$siteId/settings': typeof ConsoleSitesSiteIdSettingsRoute
   '/_console/sites/$siteId/sources': typeof ConsoleSitesSiteIdSourcesRoute
   '/_console/sites/$siteId/': typeof ConsoleSitesSiteIdIndexRoute
@@ -210,6 +220,7 @@ export interface FileRouteTypes {
     | '/sites/$siteId/goals'
     | '/sites/$siteId/pages'
     | '/sites/$siteId/quality'
+    | '/sites/$siteId/retention'
     | '/sites/$siteId/settings'
     | '/sites/$siteId/sources'
     | '/sites/$siteId/'
@@ -230,6 +241,7 @@ export interface FileRouteTypes {
     | '/sites/$siteId/goals'
     | '/sites/$siteId/pages'
     | '/sites/$siteId/quality'
+    | '/sites/$siteId/retention'
     | '/sites/$siteId/settings'
     | '/sites/$siteId/sources'
     | '/sites/$siteId'
@@ -251,6 +263,7 @@ export interface FileRouteTypes {
     | '/_console/sites/$siteId/goals'
     | '/_console/sites/$siteId/pages'
     | '/_console/sites/$siteId/quality'
+    | '/_console/sites/$siteId/retention'
     | '/_console/sites/$siteId/settings'
     | '/_console/sites/$siteId/sources'
     | '/_console/sites/$siteId/'
@@ -389,6 +402,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ConsoleSitesSiteIdQualityRouteImport
       parentRoute: typeof ConsoleRoute
     }
+    '/_console/sites/$siteId/retention': {
+      id: '/_console/sites/$siteId/retention'
+      path: '/sites/$siteId/retention'
+      fullPath: '/sites/$siteId/retention'
+      preLoaderRoute: typeof ConsoleSitesSiteIdRetentionRouteImport
+      parentRoute: typeof ConsoleRoute
+    }
     '/_console/sites/$siteId/settings': {
       id: '/_console/sites/$siteId/settings'
       path: '/sites/$siteId/settings'
@@ -414,6 +434,7 @@ interface ConsoleRouteChildren {
   ConsoleSitesSiteIdGoalsRoute: typeof ConsoleSitesSiteIdGoalsRoute
   ConsoleSitesSiteIdPagesRoute: typeof ConsoleSitesSiteIdPagesRoute
   ConsoleSitesSiteIdQualityRoute: typeof ConsoleSitesSiteIdQualityRoute
+  ConsoleSitesSiteIdRetentionRoute: typeof ConsoleSitesSiteIdRetentionRoute
   ConsoleSitesSiteIdSettingsRoute: typeof ConsoleSitesSiteIdSettingsRoute
   ConsoleSitesSiteIdSourcesRoute: typeof ConsoleSitesSiteIdSourcesRoute
   ConsoleSitesSiteIdIndexRoute: typeof ConsoleSitesSiteIdIndexRoute
@@ -427,6 +448,7 @@ const ConsoleRouteChildren: ConsoleRouteChildren = {
   ConsoleSitesSiteIdGoalsRoute: ConsoleSitesSiteIdGoalsRoute,
   ConsoleSitesSiteIdPagesRoute: ConsoleSitesSiteIdPagesRoute,
   ConsoleSitesSiteIdQualityRoute: ConsoleSitesSiteIdQualityRoute,
+  ConsoleSitesSiteIdRetentionRoute: ConsoleSitesSiteIdRetentionRoute,
   ConsoleSitesSiteIdSettingsRoute: ConsoleSitesSiteIdSettingsRoute,
   ConsoleSitesSiteIdSourcesRoute: ConsoleSitesSiteIdSourcesRoute,
   ConsoleSitesSiteIdIndexRoute: ConsoleSitesSiteIdIndexRoute,

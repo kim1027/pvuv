@@ -15,7 +15,7 @@ export interface SitePage {
   action?: string;
 }
 
-export type SitePageKey = 'overview' | 'pages' | 'sources' | 'audience' | 'quality' | 'goals' | 'funnels' | 'settings';
+export type SitePageKey = 'overview' | 'pages' | 'sources' | 'audience' | 'quality' | 'goals' | 'funnels' | 'retention' | 'settings';
 
 /** 路由路径（TanStack 的类型化 `to`）。 */
 export type SitePagePath =
@@ -26,13 +26,14 @@ export type SitePagePath =
   | '/sites/$siteId/quality'
   | '/sites/$siteId/goals'
   | '/sites/$siteId/funnels'
+  | '/sites/$siteId/retention'
   | '/sites/$siteId/settings';
 
 /**
  * 站点下的页面清单（设计稿 MainV2 的 `SITE_PAGES`：侧栏、面包屑、报表页头读同一份）。
  *
- * 2026-12-04 第 2 期：ANALYTICS 五页（04 Overview + 11–14）与 Settings & code。2026-12-05 第 3 期：CONVERSIONS 加 15 Goals，第 4 期加 16 Funnels；
- * 17 Retention 在那一期上线时加进来 —— 没做的页面不进侧栏，不放点了是空页的入口。
+ * 2026-12-04 第 2 期：ANALYTICS 五页（04 Overview + 11–14）与 Settings & code。2026-12-05 第 3 期：CONVERSIONS 加 15 Goals，第 4 期加 16 Funnels，
+ * 第 5 期加 17 Retention —— 没做的页面不进侧栏，不放点了是空页的入口。
  * 设计稿里 04 叫「Overview」（原来侧栏写「Dashboard」，04 现在是几个报表之一）。
  */
 export class SitePages {
@@ -93,6 +94,15 @@ export class SitePages {
       to: '/sites/$siteId/funnels',
       report: true,
       action: '+ New funnel',
+    },
+    {
+      key: 'retention',
+      label: 'Retention',
+      num: '17',
+      group: 'CONVERSIONS',
+      purpose: 'whether people come back, and which sources bring the ones who do',
+      to: '/sites/$siteId/retention',
+      report: true,
     },
     { key: 'settings', label: 'Settings & code', num: '05', group: 'SITE', purpose: '', to: '/sites/$siteId/settings', report: false },
   ];

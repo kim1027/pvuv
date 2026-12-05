@@ -16,11 +16,11 @@
   发版清单、能不能发、发版完成后的收尾，一律按技能 `uvmeter-release`（`.agents/skills/uvmeter-release/SKILL.md`，`.claude/skills` 软链到 `.agents/skills`）做。
   只有用户明确说「发版完成」才合进 `main`、切下一版 `release/vX.Y.Z` 分支、第一个提交递增版本号（Cargo workspace + `frontend` + `packages/sdk`，连同两份锁文件）；合并或推送不算。
 - 站点报表（11–17：报表、目标、漏斗、留存）的系统设计：`docs/design/2026-12-04-site-reports.md`（已确认，按 §11 分期；第 1 期底座、第 2 期 11–14 + W4 已完成；第 3 期 15 Goals 已完成（`modules/goal`、`pages/SiteGoals`，连同 06 安装指南的「Goals & revenue」一节，同版上线）；
-  第 4 期 16 Funnels 已完成（`modules/funnel`、`pages/SiteFunnels`）；与设计稿的出入记在 §13 / §14 / §15）。
-  漏斗 / 留存这类重计算走 `modules/report/report_cache.rs` 的 `ReportCache`（整区间缓存、5 分钟算新、等 3 秒算不完回「计算中」，前端 3 秒轮询）；
+  第 4 期 16 Funnels 已完成（`modules/funnel`、`pages/SiteFunnels`）；第 5 期 17 Retention 已完成（`modules/report/retention_*`、`pages/SiteRetention`）；与设计稿的出入记在 §13 / §14 / §15 / §16）。
+  漏斗 / 留存这类重计算走 `modules/report/report_cache.rs` 的 `ReportCache`（整区间缓存、5 分钟算新、等 3 秒算不完回「计算中」，前端经 `core/report/computing-poller.ts` 3 秒轮询）；
   目标与漏斗的数量上限检查共用 `billing::rule_limit::RuleLimit`
   报表接口在 `modules/report`（筛选 `ReportFilter` / `ReportScope` 只在这里实现一次，目标 / 漏斗 / 留存复用）；异常日规则 `UnusualDayRule` 在 `modules/stats`，04 与 14 共用
-  派生表 `t_visits` / `t_visitor_firsts` 只由 `modules/visit` 的 `VisitProjector` 写（从事件整行重算，消费端每批调用）；存量用 `uvmeter rebuild-derived` 回填
+  派生表 `t_visits` / `t_visitor_firsts` / `t_user_firsts` 只由 `modules/visit` 的 `VisitProjector` 写（从事件整行重算，消费端每批调用；两张首访表同构，按 `visit::domain::Who` 走同一段代码）；存量用 `uvmeter rebuild-derived` 回填
 - 公开页（SEO / GEO）的前置标准、三处登记与验收：`docs/standards/seo-geo.md`。公开页 = 预渲染 + 正式主机名上由前端 Worker 实时 SSR（边缘缓存 5 分钟，
   失败退回预渲染；**要 Workers 付费版**），应用页（控制台、登录）= `ssr: false` 的 SPA 外壳，`noindex`
 - 前端（照 meme）：`src/routes/*` 只做路由并委托 `src/pages/<Page>/index.tsx`；数据走 `repositories/*`（拼 path + zod schema）→ `stores/*`（MobX，经 `@uvmeter/ioc` 构造注入，`RootStore` 装配）；
