@@ -6,6 +6,13 @@
  */
 export class LinkToken {
   /**
+   * 地址里会带令牌的页面（与后端 `AuthMailer` 拼的链接逐字一致）。本站统计脚本据此排除这两页（`EmbedSnippet.selfScripts`）：
+   * insight.js 上报整个 `location.href`、后端原样存 URL，而它可能先于 `take()` 抹掉片段就记下 pageview；
+   * 抹掉片段那一下 `replaceState` 还会被它当成换页，再补一条带令牌地址的 page_leave。
+   */
+  static readonly PATHS: readonly string[] = ['/verify-email', '/reset-password'];
+
+  /**
    * 上一次读到的（按路径记）：地址里的片段读一次就抹掉了，同一页再读（React 开发模式下 state 初始化、effect 都会跑两遍）
    * 要拿到同一个值，而不是空串。
    */

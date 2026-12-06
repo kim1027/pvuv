@@ -84,8 +84,9 @@ openssl rand -hex 32 | bunx wrangler@4 secret put IP_HASH_SECRET -c crates/uvmet
 账号邮件（注册确认、重设密码、「你已经有账号了」）由 backend 直接调 Cloudflare Email Service 的 REST 接口发；注册 / 登录 /
 忘记密码表单过 Cloudflare Turnstile。两样都要在 Cloudflare 上先开好：
 
-1. **Email Sending**：Email › Email Sending 里给 `uvmeter.ai` 开通（按提示加 SPF / DKIM / DMARC 记录，或
-   `bunx wrangler@4 email sending enable uvmeter.ai`）。发件地址 `no-reply@uvmeter.ai`。
+1. **Email Sending**：Email › Email Sending 里给子域 `mail.uvmeter.ai` 开通（按提示加 SPF / DKIM / DMARC 记录，或
+   `bunx wrangler@4 email sending enable mail.uvmeter.ai`）。发件地址 `no-reply@mail.uvmeter.ai`
+   （2026-12-06 本地实测发信通过的就是这个子域；发件地址必须落在已开通的域名下）。
    再建一个**单独的** API Token，只给 Account › **Email Sending** › Edit（不与上面队列 / KV 的令牌合用，泄露时只丢一种权限）。
 2. **Turnstile**：Turnstile › Add widget，主机名 `uvmeter.ai`，Widget mode 选 **Managed**（前端用 `interaction-only` 外观：
    绝大多数人看不见，Cloudflare 要人确认时才出现）。记下 **Site Key**（公开值，进 `docker/.env.deploy` 的 `UVMETER_APP_TURNSTILE_SITE_KEY`）
@@ -120,7 +121,7 @@ openssl rand -hex 32 | bunx wrangler@4 secret put IP_HASH_SECRET -c crates/uvmet
 | `UVMETER_WAFFO__ENVIRONMENT` | `prod`（试运行用 `test`） | 缺省 `test`；回调只认这个环境的签名 |
 | `UVMETER_EMAIL__ACCOUNT_ID` | Cloudflare Account ID | 账号邮件，见上「3a」；四个一起配 |
 | `UVMETER_EMAIL__API_TOKEN` | 只有 Email Sending › Edit 的 Token | 密钥 |
-| `UVMETER_EMAIL__FROM_ADDRESS` | `no-reply@uvmeter.ai` | 必须在已开通发信的域名下 |
+| `UVMETER_EMAIL__FROM_ADDRESS` | `no-reply@mail.uvmeter.ai` | 必须在已开通发信的域名下 |
 | `UVMETER_EMAIL__FROM_NAME` | `Uvmeter` | 发件人显示名 |
 | `UVMETER_TURNSTILE__SECRET_KEY` | Turnstile widget 的 Secret Key | 密钥；不配 = 邮箱登录不可用 |
 | `UVMETER_BILLING__FREE_BETA` | 内测期间不用配 | 缺省 `true` = 免费内测：不卖套餐、用量与站点数不拦。见下「免费内测开关」 |

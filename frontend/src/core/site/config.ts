@@ -1,3 +1,5 @@
+import { LinkToken } from '@/core/auth/link-token';
+
 /**
  * 站点级常量与构建期变量的唯一读取处。
  *
@@ -39,10 +41,20 @@ export class EmbedSnippet {
   /**
    * 本站自己的统计脚本（根路由 `head()` 的 `scripts`，每页的 `<head>` 里都有，含预渲染的首页与 SPA 外壳）。
    * 没配 `SELF_SITE_ID` 时返回空数组，不挂。控制台里切页由 insight.js 自己跟 history 变化记 pageview。
+   *
+   * `data-exclude` 排除带邮件链接令牌的页面（`LinkToken.PATHS`），令牌不能进统计数据。只在本站挂的这份上排除，
+   * 不改 insight.js 也不改后端入库：那两处动了会影响所有客户站点（2026-12-06 用户选「本站排除这两页」）。
    */
-  static selfScripts(): Array<{ src: string; defer: boolean; 'data-site': string }> {
+  static selfScripts(): Array<{ src: string; defer: boolean; 'data-site': string; 'data-exclude': string }> {
     if (!SiteConfig.SELF_SITE_ID) return [];
-    return [{ src: EmbedSnippet.SRC, defer: true, 'data-site': SiteConfig.SELF_SITE_ID }];
+    return [
+      {
+        src: EmbedSnippet.SRC,
+        defer: true,
+        'data-site': SiteConfig.SELF_SITE_ID,
+        'data-exclude': LinkToken.PATHS.join(','),
+      },
+    ];
   }
 }
 

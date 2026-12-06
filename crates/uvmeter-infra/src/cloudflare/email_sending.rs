@@ -11,7 +11,7 @@ use crate::cloudflare::api_client::CloudflareApiClient;
 pub struct EmailSendingConfig {
     pub account_id: String,
     pub api_token: String,
-    /// 发件地址，必须在已开通发信的域名下，如 `no-reply@uvmeter.ai`。
+    /// 发件地址，必须在已开通发信的域名下，如 `no-reply@mail.uvmeter.ai`。
     pub from_address: String,
     /// 发件人显示名，如 `Uvmeter`。
     pub from_name: String,
