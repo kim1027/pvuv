@@ -5,6 +5,8 @@
 //! 表结构的真实来源是 `crate::migration`：改表先加迁移，再同步改这里。
 
 pub mod audit;
+pub mod t_auth_throttle;
+pub mod t_auth_tokens;
 pub mod t_checkouts;
 pub mod t_events;
 pub mod t_funnels;

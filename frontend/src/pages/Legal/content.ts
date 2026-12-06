@@ -31,13 +31,15 @@ export interface LegalDocument {
  * 隐私政策分两类人（客户：我们决定；访客：我们代站长处理）。
  *
  * 事实取自 2026-12-03 的代码：t_users 存 Google sub、邮箱、名字、头像地址、最后登录；登录 cookie `uvmeter_session` 最长 30 天、
- * 令牌只存哈希；insight.js 存 `_hm_vid`（cookie + localStorage，13 个月）、`_hm_ses`、`_hm_uid`（localStorage）；边缘只留 IP 与
+ * 令牌只存哈希；2026-12-06 补邮箱 + 密码登录（2026-12-05 用户「添加邮箱注册和登录的能力」）：t_users 加密码的 Argon2id 哈希与
+ * 邮箱确认时刻，确认链接 24 小时、重设链接 1 小时（只存哈希），注册 / 登录 / 忘记密码表单过 Cloudflare Turnstile；insight.js 存 `_hm_vid`（cookie + localStorage，13 个月）、`_hm_ses`、`_hm_uid`（localStorage）；边缘只留 IP 与
  * /24（IPv4）或 /48（IPv6）段的 HMAC-SHA256，不存 IP；地理、ASN、机房、协议、TLS、UA 来自 Cloudflare；五个是 / 否浏览器信号。
  * 套餐数字取 `PlanCatalog`。
  *
  * ⚠ **这里写到、但截至 2026-12-03 还没做的**（这两页必须与它们同版上线，`uvmeter-release` 发版核对时逐条确认）：
  * 1. ~~按月删除超过 24 个月的事件分区~~ 已做（2026-12-05，后端 `modules/expiry` 的 `DataExpiry`：消费进程每天删一遍，事件与访问的整月分区 + 首访表 + 报表缓存）；
- * 2. 发账号邮件（2026-12-05 起经 Cloudflare Email Service 的 Worker 发信，不再用 Resend；下面正文里的 Resend 待改）：用量 80% / 100% / 200%、扣款失败、回到免费档；
+ * 2. 发账号邮件（2026-12-05 起经 Cloudflare Email Service 的 Worker 发信，不再用 Resend；同日用户「按你的建议改条款和隐私」，
+ *    两页的服务商列表已改成由 Cloudflare 发信）：用量 80% / 100% / 200%、扣款失败、回到免费档；
  * 3. 200% 上限：边缘停采该账号全部站点到下月 1 日，升级后 1 分钟内恢复；
  * 4. 扣款失败：Waffo 重试 / 过期的 webhook 把账号转回免费档；
  * 5. 注销：30 天内删除账号，以及按请求提前删除某个站点的访问数据；
@@ -45,7 +47,7 @@ export interface LegalDocument {
  */
 export class LegalContent {
   /** 两份文件的最后更新日期（页面上的「Last updated」与 sitemap 的 lastmod）。改正文时一起改。 */
-  static readonly UPDATED = '2026-12-03';
+  static readonly UPDATED = '2026-12-06';
 
   static readonly TERMS: LegalDocument = {
     path: '/terms',
@@ -64,7 +66,7 @@ export class LegalContent {
         id: 'eligibility',
         title: 'Eligibility',
         paragraphs: [
-          `You must be at least 18 and able to enter a binding contract. You sign in with a Google account; keep it secure, because anyone using it can use your ${SiteConfig.NAME} account.`,
+          `You must be at least 18 and able to enter a binding contract. You sign in with a Google account or with an email address and password; keep them secure, because anyone using them can use your ${SiteConfig.NAME} account.`,
         ],
       },
       {
@@ -131,7 +133,7 @@ export class LegalContent {
         id: 'third',
         title: 'Third-party services',
         paragraphs: [
-          `${SiteConfig.NAME} runs on Cloudflare, Railway and Supabase, uses Google for sign-in, Waffo Pancake for payments and Resend to send email. They receive the data needed to deliver the service, as described in the Privacy Policy.`,
+          `${SiteConfig.NAME} runs on Cloudflare, Railway and Supabase, uses Google for sign-in with Google and Waffo Pancake for payments; Cloudflare also sends our account emails and checks our sign-in forms for bots. They receive the data needed to deliver the service, as described in the Privacy Policy.`,
         ],
       },
       {
@@ -205,7 +207,7 @@ export class LegalContent {
         id: 'customers',
         title: 'What we collect from customers',
         paragraphs: [
-          'From Google sign-in: your Google account ID, email address, name and profile picture address. We also keep when you last signed in, the sites you add (their names and domains), your plan and payment status from Waffo Pancake (never your full card number), and the emails you send us.',
+          'From Google sign-in: your Google account ID, email address, name and profile picture address. If you sign up with an email address: that address and your password, which we store only as a one-way hash and can never read. We also keep when you confirmed your email, when you last signed in, the sites you add (their names and domains), your plan and payment status from Waffo Pancake (never your full card number), and the emails you send us.',
         ],
       },
       {
@@ -236,21 +238,21 @@ export class LegalContent {
         id: 'sharing',
         title: 'Who we share it with',
         paragraphs: [
-          `Service providers that run ${SiteConfig.NAME} for us: Cloudflare (collection at the edge, queueing and our website), Railway (servers), Supabase (database), Google (sign-in), Waffo Pancake (payments) and Resend (account emails: usage alerts and billing notices; it receives your email address and the message). Each receives only what it needs. We also share information if the law requires it.`,
+          `Service providers that run ${SiteConfig.NAME} for us: Cloudflare (collection at the edge, queueing, our website; account emails: sign-in links, usage alerts and billing notices, for which it receives your email address and the message; and Turnstile, the bot check on our sign-in forms, which sees your browser and IP address), Railway (servers), Supabase (database), Google (sign-in) and Waffo Pancake (payments). Each receives only what it needs. We also share information if the law requires it.`,
         ],
       },
       {
         id: 'retention',
         title: 'How long we keep it',
         paragraphs: [
-          'Visit data is kept for 24 months and then deleted, a month at a time. Account data is kept while your account is open and deleted within 30 days after you close it; payment records are kept as long as tax law requires. Sign-in sessions end after 30 days.',
+          'Visit data is kept for 24 months and then deleted, a month at a time. Account data is kept while your account is open and deleted within 30 days after you close it; payment records are kept as long as tax law requires. Sign-in sessions end after 30 days; email confirmation links stop working after 24 hours and password reset links after 1 hour.',
         ],
       },
       {
         id: 'security',
         title: 'Security',
         paragraphs: [
-          'Connections are encrypted. IP addresses are hashed with a secret key at the edge, and sign-in tokens are stored only as hashes. Access to production data is limited. No method of transmission or storage is completely secure.',
+          'Connections are encrypted. IP addresses are hashed with a secret key at the edge, and passwords and sign-in tokens are stored only as hashes. Access to production data is limited. No method of transmission or storage is completely secure.',
         ],
       },
       {

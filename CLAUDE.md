@@ -21,6 +21,11 @@
   目标与漏斗的数量上限检查共用 `billing::rule_limit::RuleLimit`
   报表接口在 `modules/report`（筛选 `ReportFilter` / `ReportScope` 只在这里实现一次，目标 / 漏斗 / 留存复用）；异常日规则 `UnusualDayRule` 在 `modules/stats`，04 与 14 共用
   派生表 `t_visits` / `t_visitor_firsts` / `t_user_firsts` 只由 `modules/visit` 的 `VisitProjector` 写（从事件整行重算，消费端每批调用；两张首访表同构，按 `visit::domain::Who` 走同一段代码）；存量用 `uvmeter rebuild-derived` 回填
+- 登录（2026-12-05 用户「添加邮箱注册和登录的能力」→「邮箱 + 密码」「算同一个账号」「注意接入 cloudflare 的防刷机制」，设计稿 02 / 02f–02s）：
+  Google 与邮箱 + 密码两条路，**一个邮箱一个账号**（`t_users_email_key` 按 `lower(email)` 唯一；Google 按 sub 认不出再按邮箱认，
+  认到还没确认邮箱的账号时作废其密码，防抢注劫持）；邮箱登录在 `modules/auth` 的 `EmailAuthService`（密码 Argon2id、邮件链接令牌 `t_auth_tokens`、
+  按邮箱限频 `t_auth_throttle`、Cloudflare Turnstile 服务端校验），不暴露谁有账号（注册 / 忘记密码一律回「收到了」）；
+  链接令牌放在 `#token=` 片段里（`frontend/src/core/auth/link-token.ts`）；本地用 Turnstile 公开测试密钥（`docker/.env.dev.example`）
 - 公开页（SEO / GEO）的前置标准、三处登记与验收：`docs/standards/seo-geo.md`。公开页 = 预渲染 + 正式主机名上由前端 Worker 实时 SSR（边缘缓存 5 分钟，
   失败退回预渲染；**要 Workers 付费版**），应用页（控制台、登录）= `ssr: false` 的 SPA 外壳，`noindex`
 - 前端（照 meme）：`src/routes/*` 只做路由并委托 `src/pages/<Page>/index.tsx`；数据走 `repositories/*`（拼 path + zod schema）→ `stores/*`（MobX，经 `@uvmeter/ioc` 构造注入，`RootStore` 装配）；
@@ -64,7 +69,8 @@
   80% / 100% 发邮件，到 200% 暂停该账号全部站点采集到下月 1 日（UTC），升级后 1 分钟内恢复；连续两个月超额请用户升级；
   Waffo Pancake 收款（升级立即生效并抵扣、降级与取消在当期结束生效，照 meme）；扣款失败发邮件、Waffo 重试结束仍失败回免费档；降级后站点数超限时已有站点照常采集、只禁新建；
   所有套餐数据保留 24 个月（`modules/expiry` 的 `DataExpiry` 在消费进程里每天删一遍：本月 1 日往前 24 个月之前的整月分区 DROP、首访表按留下的访问重算、报表缓存一起删；
-  这是「只软删」的例外，保留期到了必须硬删；手动跑 `uvmeter expire-data`）；邮件走 Cloudflare Email Service 的 Worker 发信能力（`send_email` 绑定；2026-12-05 用户「不再使用 resend 发邮件，改用 cloudflare worker 的发邮件能力」，取代原定的 Resend）；**不提供自托管**，公开页不写自托管。条款 / 隐私里写到的能力必须与公开页同版上线（清单见 `LegalScreen` 文件头的 ⚠）。
+  这是「只软删」的例外，保留期到了必须硬删；手动跑 `uvmeter expire-data`）；邮件走 Cloudflare Email Service（2026-12-05 用户「不再使用 resend 发邮件，改用 cloudflare worker 的发邮件能力」，取代原定的 Resend；同日定「后端直接调 Cloudflare 发信接口」：
+backend 调 REST 接口，`uvmeter-infra` 的 `cloudflare::email_sending` + 源站 `infra/mailer.rs` 的 `Mailer`，没配 `UVMETER_EMAIL__*` 时信写进日志）；**不提供自托管**，公开页不写自托管。条款 / 隐私里写到的能力必须与公开页同版上线（清单见 `LegalScreen` 文件头的 ⚠）。
 - 尚未实现的能力（广告防护、每日群体分析）在界面上标 SOON，不承诺版本。
 - 看板「Traffic quality」下方三栏（2026-12-03）：爬虫按名字（`uvmeter-core` 的 `CrawlerCatalog`）· 被判原因（`BotFlags` 各位）· 来源网络（ASN）；bot 不给名字。
 

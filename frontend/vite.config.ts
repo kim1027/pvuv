@@ -14,7 +14,7 @@ import { PrerenderRoutes } from './scripts/prerender/routes';
  *   外壳用一个不存在的地址生成：缺省的 `/` 与预渲染的首页同一个地址，外壳会被去重丢掉（meme 2026-10-27 实测）。
  * - 开发服务器不开 SPA 模式：dev 里公开页也走服务端渲染，接管（hydrate）不一致在 dev 里就报完整 diff。
  * - **构建期变量**（`define` 编进 JS，Cloudflare 的 vars 注入不进去，必须在跑构建的 shell 里就有值）：
- *   `UVMETER_APP_GOOGLE_CLIENT_ID`（Google OAuth 的 client_id，公开值）、`UVMETER_APP_INGEST_ORIGIN`（嵌入代码里 insight.js 的源）、`UVMETER_APP_SELF_SITE_ID`
+ *   `UVMETER_APP_GOOGLE_CLIENT_ID`（Google OAuth 的 client_id，公开值）、`UVMETER_APP_TURNSTILE_SITE_KEY`（Turnstile 站点密钥，公开值）、`UVMETER_APP_INGEST_ORIGIN`（嵌入代码里 insight.js 的源）、`UVMETER_APP_SELF_SITE_ID`
  *   （本站自己在 Uvmeter 里的站点 ID，给了才在每页挂统计脚本）。读法集中在 `src/core/site/config.ts`。
  */
 export default defineConfig(({ command }) => ({
@@ -22,6 +22,7 @@ export default defineConfig(({ command }) => ({
   server: { proxy: DevServer.PROXY, allowedHosts: DevServer.ALLOWED_HOSTS },
   define: {
     'process.env.UVMETER_APP_GOOGLE_CLIENT_ID': JSON.stringify(process.env.UVMETER_APP_GOOGLE_CLIENT_ID ?? ''),
+    'process.env.UVMETER_APP_TURNSTILE_SITE_KEY': JSON.stringify(process.env.UVMETER_APP_TURNSTILE_SITE_KEY ?? ''),
     'process.env.UVMETER_APP_INGEST_ORIGIN': JSON.stringify(process.env.UVMETER_APP_INGEST_ORIGIN ?? ''),
     'process.env.UVMETER_APP_SELF_SITE_ID': JSON.stringify(process.env.UVMETER_APP_SELF_SITE_ID ?? ''),
   },

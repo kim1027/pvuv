@@ -105,6 +105,8 @@ services:
       # 与 backend 共用 .env.dev 里的同一个值；client_id 本就出现在跳转 URL 里，不是秘密。
       # 变量名刻意与宿主侧不同名，不是同名转发。
       UVMETER_APP_GOOGLE_CLIENT_ID: ${UVMETER_GOOGLE__CLIENT_ID:-}
+      # Cloudflare Turnstile 的站点密钥（公开值），邮箱注册 / 登录表单用；本地是 Cloudflare 的测试密钥。理由同上。
+      UVMETER_APP_TURNSTILE_SITE_KEY: ${UVMETER_TURNSTILE__SITE_KEY:-}
     depends_on:
       - backend
     volumes:

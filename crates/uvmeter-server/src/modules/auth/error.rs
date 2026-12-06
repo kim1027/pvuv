@@ -16,6 +16,22 @@ pub enum AuthError {
     GoogleNotConfigured,
     /// 账号已被删除（软删除）：同一个 Google 账号再登录不复活、也不另建新号。
     AccountDeleted,
+    /// Cloudflare Turnstile 没通过（设计稿 02j）。
+    HumanCheckFailed,
+    /// 密码不够长或太长（设计稿 02k / 02q 的就地提示，前端先拦一道）。
+    PasswordLength,
+    /// 不像邮箱地址。
+    EmailInvalid,
+    /// 邮箱或密码不对（设计稿 02f）：不说是哪一个错，免得被用来试出谁有账号。
+    InvalidCredentials,
+    /// 密码对了，但邮箱还没确认（设计稿 02g）：已经顺手重发了确认信（受频率限制）。
+    EmailNotConfirmed,
+    /// 这个邮箱输错密码太多次（设计稿 02i）：15 分钟内 5 次。
+    TooManyAttempts,
+    /// 链接过期、用过或不存在（设计稿 02n / 02r）。
+    LinkExpired,
+    /// 服务端没配 Turnstile 密钥，或问不到 Cloudflare：不能在没有防刷的情况下放行（设计稿 02e 的说法）。
+    EmailAuthUnavailable,
 }
 
 impl From<AuthError> for ApiError {
@@ -41,6 +57,36 @@ impl From<AuthError> for ApiError {
                 50301,
                 "ERR_AUTH_GOOGLE_UNCONFIGURED",
                 "Google sign-in is not configured on this server.",
+            ),
+            AuthError::HumanCheckFailed => {
+                ApiError::business(40002, "ERR_AUTH_HUMAN_CHECK", "We couldn't check that you're a person.")
+            }
+            AuthError::PasswordLength => ApiError::business(
+                40003,
+                "ERR_AUTH_PASSWORD_LENGTH",
+                "Use a password of at least 8 characters.",
+            ),
+            AuthError::EmailInvalid => {
+                ApiError::business(40004, "ERR_AUTH_EMAIL_INVALID", "That doesn't look like an email address.")
+            }
+            AuthError::InvalidCredentials => ApiError::business(
+                40103,
+                "ERR_AUTH_CREDENTIALS",
+                "That email and password don't match.",
+            ),
+            AuthError::EmailNotConfirmed => {
+                ApiError::business(40303, "ERR_AUTH_EMAIL_NOT_CONFIRMED", "Confirm your email first.")
+            }
+            AuthError::LinkExpired => {
+                ApiError::business(41001, "ERR_AUTH_LINK_EXPIRED", "This link has expired or was already used.")
+            }
+            AuthError::TooManyAttempts => {
+                ApiError::business(42901, "ERR_AUTH_TOO_MANY", "Too many tries for this email.")
+            }
+            AuthError::EmailAuthUnavailable => ApiError::business(
+                50302,
+                "ERR_AUTH_EMAIL_UNAVAILABLE",
+                "Email sign-in isn't working right now.",
             ),
         }
     }

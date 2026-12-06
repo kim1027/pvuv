@@ -183,6 +183,7 @@ deploy-frontend: ## 构建前端并部署到 Cloudflare Workers（控制台 + �
 	@$(LOAD_DEPLOY_ENV); \
 	  : "$${UVMETER_APP_INGEST_ORIGIN:?未设置。在 $(DEPLOY_ENV_FILE) 里写 UVMETER_APP_INGEST_ORIGIN=https://in.uvmeter.ai}"; \
 	  : "$${UVMETER_APP_GOOGLE_CLIENT_ID:?未设置。在 $(DEPLOY_ENV_FILE) 里写 UVMETER_APP_GOOGLE_CLIENT_ID=<Google OAuth 客户端 ID>}"; \
+	  : "$${UVMETER_APP_TURNSTILE_SITE_KEY:?未设置。在 $(DEPLOY_ENV_FILE) 里写 UVMETER_APP_TURNSTILE_SITE_KEY=<Cloudflare Turnstile 站点密钥>}"; \
 	  : "$${UVMETER_APP_SELF_SITE_ID?未声明。在 $(DEPLOY_ENV_FILE) 里写 UVMETER_APP_SELF_SITE_ID=<本站在 Uvmeter 里的站点 ID>；确实不挂本站统计就写成空值}"
 	@$(LOAD_DEPLOY_ENV); bun run --filter @uvmeter/frontend deploy
 

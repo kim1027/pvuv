@@ -6,7 +6,10 @@ use chrono::NaiveDate;
 use anyhow::Context;
 use clap::Parser;
 use sea_orm::DatabaseConnection;
+use tracing::warn;
 use uvmeter_infra::cloudflare::api_client::CloudflareApiClient;
+use uvmeter_infra::cloudflare::email_sending::EmailSendingClient;
+use uvmeter_infra::cloudflare::turnstile::TurnstileVerifier;
 use uvmeter_infra::cloudflare::kv::KvNamespaceClient;
 use uvmeter_infra::cloudflare::queue_pull::QueuePullClient;
 use uvmeter_infra::google::GoogleOAuthClient;
@@ -20,6 +23,13 @@ use crate::http::health::HealthProbe;
 use crate::http::server::HttpServer;
 use crate::http::state::AppState;
 use crate::infra::postgres::PostgresDatabase;
+use crate::infra::mailer::Mailer;
+use crate::modules::auth::auth_housekeeping::AuthHousekeeping;
+use crate::modules::auth::auth_mailer::AuthMailer;
+use crate::modules::auth::auth_throttle::AuthThrottle;
+use crate::modules::auth::auth_token_repository::AuthTokenRepository;
+use crate::modules::auth::email_auth_service::EmailAuthService;
+use crate::modules::auth::password::PasswordHasher;
 use crate::modules::auth::service::AuthService;
 use crate::modules::auth::session_cookie::SessionCookie;
 use crate::modules::auth::session_repository::SessionRepository;
@@ -134,7 +144,34 @@ impl App {
             MonthlyPartitionMaintainer::new(self.db.clone()),
             self.visit_projector(),
             self.report_cache(),
+            AuthHousekeeping::new(self.auth_tokens(), self.auth_throttle()),
         )
+    }
+
+    fn auth_tokens(&self) -> AuthTokenRepository {
+        AuthTokenRepository::new(self.db.clone(), self.ids.clone())
+    }
+
+    fn auth_throttle(&self) -> AuthThrottle {
+        AuthThrottle::new(self.db.clone(), self.ids.clone())
+    }
+
+    /// 邮箱 + 密码登录。发信没配时信写进日志（本地开发）；Turnstile 没配时这几个接口回「暂不可用」（见 `AppConfig::turnstile`）。
+    fn email_auth(&self, auth: AuthService, users: UserRepository) -> anyhow::Result<EmailAuthService> {
+        let email_client = self.config.email.as_ref().map(EmailSendingClient::new).transpose()?;
+        let turnstile = self.config.turnstile.as_ref().map(TurnstileVerifier::new).transpose()?;
+        if turnstile.is_none() {
+            warn!("turnstile is not configured (UVMETER_TURNSTILE__SECRET_KEY): email sign-in / sign-up are unavailable");
+        }
+        Ok(EmailAuthService::new(
+            auth,
+            users,
+            self.auth_tokens(),
+            self.auth_throttle(),
+            PasswordHasher::new()?,
+            AuthMailer::new(Mailer::new(email_client), &self.config.auth.app_base_url),
+            turnstile,
+        ))
     }
 
     async fn serve(&self) -> anyhow::Result<()> {
@@ -146,12 +183,14 @@ impl App {
     fn app_state(&self) -> anyhow::Result<AppState> {
         let auth_config = &self.config.auth;
         let google = self.config.google.as_ref().map(GoogleOAuthClient::new).transpose()?;
+        let users = UserRepository::new(self.db.clone(), self.ids.clone());
         let auth = AuthService::new(
             google,
-            UserRepository::new(self.db.clone(), self.ids.clone()),
+            users.clone(),
             SessionRepository::new(self.db.clone(), self.ids.clone()),
             auth_config,
         );
+        let email_auth = self.email_auth(auth.clone(), users)?;
         let sites = SiteService::new(
             SiteRepository::new(self.db.clone(), self.ids.clone()),
             self.site_edge_publisher()?,
@@ -191,6 +230,7 @@ impl App {
         Ok(AppState {
             health: HealthProbe::new(self.db.clone()),
             auth,
+            email_auth,
             session_cookie: SessionCookie::new(auth_config.cookie_secure, auth_config.session_days),
             sites: sites.clone(),
             stats,

@@ -1,5 +1,5 @@
 import type React from 'react';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { Cx } from '@/core/ui/cx';
 
 interface FieldMeta {
@@ -36,12 +36,25 @@ export class FieldStyle {
   }
 }
 
-/** 标签 + 输入 + 错误 + 提示。标签用 `htmlFor` 指向输入框。 */
-const FieldShell: React.FC<FieldMeta & { id: string; children: React.ReactNode }> = ({ id, label, hint, error, children }) => (
+/**
+ * 标签 + 输入 + 错误 + 提示。标签用 `htmlFor` 指向输入框。
+ * `aside` 是标签行右侧的小链接（设计稿 02 密码框上的「Forgot password?」），不放进 `<label>` 里，点它不会聚焦输入框。
+ */
+const FieldShell: React.FC<FieldMeta & { id: string; aside?: React.ReactNode; children: React.ReactNode }> = ({
+  id,
+  label,
+  hint,
+  error,
+  aside,
+  children,
+}) => (
   <div className="flex flex-col gap-1.5">
-    <label htmlFor={id} className="text-[13px] font-semibold text-ink">
-      {label}
-    </label>
+    <div className="flex items-baseline justify-between gap-2">
+      <label htmlFor={id} className="text-[13px] font-semibold text-ink">
+        {label}
+      </label>
+      {aside}
+    </div>
     {children}
     {error ? (
       <span id={`${id}-error`} role="alert" className="text-xs text-red">
@@ -89,6 +102,49 @@ export const TextAreaField: React.FC<FieldMeta & React.TextareaHTMLAttributes<HT
         className={Cx.join(FieldStyle.control(error), 'resize-y', className)}
         {...textarea}
       />
+    </FieldShell>
+  );
+};
+
+/**
+ * 密码框（设计稿 02 / 02k / 02q）：右侧的眼睛按钮切换明文，方便在手机上核对输入（设计稿：不要求输两遍）。
+ * `autoComplete` 由调用方给（登录 `current-password`、注册与重设 `new-password`），密码管理器靠它区分填旧的还是存新的。
+ */
+export const PasswordField: React.FC<
+  FieldMeta & {
+    aside?: React.ReactNode;
+    /** 标红但不在下面写字：说明在卡片顶上的提示里（设计稿 02f「邮箱和密码对不上」，提示条说一次就够）。 */
+    invalid?: boolean;
+  } & React.InputHTMLAttributes<HTMLInputElement>
+> = ({ label, hint, error, aside, invalid, className, ...input }) => {
+  const id = useId();
+  const [shown, setShown] = useState(false);
+  const marked = Boolean(error) || Boolean(invalid);
+  return (
+    <FieldShell id={id} label={label} hint={hint} error={error} aside={aside}>
+      <div className="relative flex">
+        <input
+          id={id}
+          type={shown ? 'text' : 'password'}
+          aria-invalid={marked ? true : undefined}
+          aria-describedby={FieldStyle.describedBy(id, { label, hint, error })}
+          className={Cx.join(FieldStyle.control(marked ? 'invalid' : null), 'min-h-11 pr-11', className)}
+          {...input}
+        />
+        <button
+          type="button"
+          aria-label={shown ? 'Hide password' : 'Show password'}
+          aria-pressed={shown}
+          onClick={() => setShown(!shown)}
+          className="absolute top-1/2 right-1.5 flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-input border-0 bg-transparent text-muted hover:text-ink"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" stroke="currentColor" strokeWidth="1.7" />
+            <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="1.7" />
+            {shown ? <path d="M4 20 20 4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /> : null}
+          </svg>
+        </button>
+      </div>
     </FieldShell>
   );
 };

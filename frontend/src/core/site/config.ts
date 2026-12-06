@@ -19,6 +19,11 @@ export class SiteConfig {
   static readonly SUPPORT_EMAIL = 'support@uvmeter.ai';
   static readonly INGEST_ORIGIN = process.env.UVMETER_APP_INGEST_ORIGIN || 'https://in.uvmeter.ai';
   static readonly GOOGLE_CLIENT_ID = process.env.UVMETER_APP_GOOGLE_CLIENT_ID || '';
+  /**
+   * Cloudflare Turnstile 的站点密钥（公开值），邮箱注册 / 登录 / 忘记密码表单用。空串表示没配：邮箱表单照常显示，
+   * 提交时后端回「暂不可用」（后端的服务端密钥同样没配时），与 Google 没配的处理一致。
+   */
+  static readonly TURNSTILE_SITE_KEY = process.env.UVMETER_APP_TURNSTILE_SITE_KEY || '';
   static readonly SELF_SITE_ID = process.env.UVMETER_APP_SELF_SITE_ID || '';
 }
 

@@ -4,6 +4,8 @@ use anyhow::Context;
 use chrono::NaiveDate;
 use config::{Config, Environment, File};
 use serde::Deserialize;
+use uvmeter_infra::cloudflare::email_sending::EmailSendingConfig;
+use uvmeter_infra::cloudflare::turnstile::TurnstileConfig;
 use uvmeter_infra::google::GoogleConfig;
 use uvmeter_infra::waffo::WaffoConfig;
 
@@ -32,6 +34,14 @@ pub struct AppConfig {
     pub waffo: Option<WaffoConfig>,
     #[serde(default)]
     pub billing: BillingConfig,
+    /// 发账号邮件（Cloudflare Email Service，`UVMETER_EMAIL__ACCOUNT_ID` / `__API_TOKEN` / `__FROM_ADDRESS` / `__FROM_NAME`）。
+    /// 不配时邮件不发出、正文只写进日志（本地开发看链接用）；线上必须配，否则没人收得到确认 / 重设邮件。
+    #[serde(default)]
+    pub email: Option<EmailSendingConfig>,
+    /// Cloudflare Turnstile 的服务端密钥（`UVMETER_TURNSTILE__SECRET_KEY`）。不配时邮箱注册 / 登录 / 重设密码一律回
+    /// 「暂不可用」：不能在没有防刷的情况下开放会发信、会被撞库的接口。Google 登录不受影响。
+    #[serde(default)]
+    pub turnstile: Option<TurnstileConfig>,
 }
 
 /// 计费开关（`UVMETER_BILLING__*`）。

@@ -53,3 +53,18 @@ export class ButtonStyle {
 export const Button: React.FC<ButtonProps> = ({ kind = 'primary', size = 'm', busy, className, disabled, type, ...rest }) => (
   <button type={type ?? 'button'} disabled={disabled || busy} className={Cx.join(ButtonStyle.of(kind, size), className)} {...rest} />
 );
+
+/**
+ * 长得像链接的按钮（设计稿的 `hm-link`）：做的是页内动作（「Send again」「Use a different email」），不是跳转；跳转用 `<Link>`。
+ * 字号由调用方给（默认 13px）。
+ */
+export const LinkButton: React.FC<React.ButtonHTMLAttributes<HTMLButtonElement>> = ({ className, type, ...rest }) => (
+  <button
+    type={type ?? 'button'}
+    className={Cx.join(
+      'cursor-pointer appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold text-brand-text hover:text-brand-text-h disabled:cursor-default disabled:font-normal disabled:text-muted',
+      className,
+    )}
+    {...rest}
+  />
+);

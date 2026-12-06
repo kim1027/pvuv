@@ -54,6 +54,8 @@ rsa = { version = "0.10", default-features = false, features = ["std", "encoding
 # UA → 浏览器 / 系统（报表 13.3，ADR 0001 定的「uaparser，放在源站」）。规则文件不随包导出，
 # 复制在 crates/uvmeter-server/assets/uap-core/（uap-core 0.15.0，Apache-2.0），编进二进制。
 uaparser = "0.6"
+# 邮箱 + 密码登录的密码哈希（2026-12-05）：Argon2id，OWASP 推荐的慢哈希；PHC 字符串自带盐与参数，换参数不影响旧哈希校验。
+argon2 = { version = "0.5", features = ["std"] }
 
 [profile.release]
 # 边缘 wasm 受 Workers 包体积上限约束，release 优先体积；源站同 profile 影响不大。

@@ -92,13 +92,16 @@ export class AuthStore {
   async loginWithGoogle(code: string): Promise<SignInError | null> {
     const res = await this.repo.loginWithGoogle(code, this.google.redirectUri);
     if (this.http.isOk(res)) {
-      runInAction(() => {
-        this.applySession(res.data);
-        this.resolved = true;
-      });
+      this.acceptSession(res.data);
       return null;
     }
     return AuthStore.errorOf(res.code);
+  }
+
+  /** 收下一次成功登录的登录态（Google 换码、邮箱登录 / 确认邮箱 / 重设密码都经这里，`EmailAuthStore` 也调它）。 */
+  acceptSession(session: Session): void {
+    this.applySession(session);
+    this.resolved = true;
   }
 
   /** 登出：后端删会话并清 cookie；不管请求成没成功，本地都当已登出。 */

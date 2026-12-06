@@ -1,4 +1,5 @@
 use crate::http::health::HealthProbe;
+use crate::modules::auth::email_auth_service::EmailAuthService;
 use crate::modules::auth::service::AuthService;
 use crate::modules::auth::session_cookie::SessionCookie;
 use crate::modules::billing::checkout_service::CheckoutService;
@@ -17,6 +18,8 @@ use crate::modules::stats::service::StatsService;
 pub struct AppState {
     pub health: HealthProbe,
     pub auth: AuthService,
+    /// 邮箱 + 密码登录（2026-12-05）。
+    pub email_auth: EmailAuthService,
     pub session_cookie: SessionCookie,
     pub sites: SiteService,
     pub stats: StatsService,

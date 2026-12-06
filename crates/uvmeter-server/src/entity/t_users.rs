@@ -2,8 +2,9 @@ use sea_orm::entity::prelude::*;
 
 use crate::entity::audit::AuditedEntity;
 
-/// 控制台账号（`t_users`）。只支持 Google 登录：`google_sub` 是 id_token 的 `sub`，邮箱可能变、`sub` 不会，按它认人。
-/// 别的表的 `user_id` 都指向这里的 `id`。
+/// 控制台账号（`t_users`）。Google 与邮箱 + 密码两种登录（2026-12-05 起，迁移 `m20261205_000004_email_auth`），
+/// 一个邮箱一个账号：两种方式都证明了这个邮箱属于你，进的是同一个账号。Google 登录先按 `sub` 认人（邮箱可能变、`sub` 不会），
+/// 认不出再按邮箱认，并把 `sub` 记到那个账号上。别的表的 `user_id` 都指向这里的 `id`。
 #[sea_orm::model]
 #[derive(Clone, Debug, PartialEq, Eq, DeriveEntityModel)]
 #[sea_orm(table_name = "t_users")]
@@ -11,10 +12,15 @@ pub struct Model {
     /// 雪花 ID（`SnowflakeGenerator`），应用侧生成。
     #[sea_orm(primary_key, auto_increment = false)]
     pub id: i64,
-    /// 唯一约束含已软删除的账号：被删的账号用同一个 Google 账号登录不会复活，也不会另建新号。
+    /// 唯一约束含已软删除的账号：被删的账号用同一个 Google 账号登录不会复活，也不会另建新号。只用密码的账号为空。
     #[sea_orm(unique)]
-    pub google_sub: String,
+    pub google_sub: Option<String>,
+    /// 不区分大小写唯一（`t_users_email_key`，按 `lower(email)`，含已软删的账号）。邮箱注册的存规范化后的小写。
     pub email: String,
+    /// Argon2id 的 PHC 字符串（`auth::password::PasswordHasher`）；只用过 Google 的账号为空，经「忘记密码」设一个。
+    pub password_hash: Option<String>,
+    /// 邮箱确认的时刻（Unix 毫秒），0 = 还没确认：邮箱注册的账号点了确认链接才能登录；Google 登录的一建号就是已确认。
+    pub email_verified_at: i64,
     pub name: Option<String>,
     pub avatar_url: Option<String>,
     /// 最近一次登录（Unix 毫秒）。

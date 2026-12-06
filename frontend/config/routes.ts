@@ -13,6 +13,11 @@ const routes: readonly string[] = [
   '/privacy',
   '/login',
   '/oauth/callback',
+  // 邮箱 + 密码登录（2026-12-05，设计稿 02k–02r）
+  '/signup',
+  '/forgot-password',
+  '/reset-password',
+  '/verify-email',
   '/sites',
   '/sites/:siteId',
   // 站点报表 11–14（2026-12-04 第 2 期）

@@ -41,8 +41,8 @@ impl AuthController {
         ApiOk(AuthController::session(&state, user.map(|CurrentUser(user)| user)))
     }
 
-    /// 登录态响应：内测开关只从计费域取一次，两个接口共用。
-    fn session(state: &AppState, user: Option<User>) -> SessionView {
+    /// 登录态响应：内测开关只从计费域取一次，各登录接口（含 `EmailAuthController`）共用。
+    pub fn session(state: &AppState, user: Option<User>) -> SessionView {
         SessionView {
             user,
             free_beta: state.subscription.free_beta(),

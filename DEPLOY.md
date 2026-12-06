@@ -79,6 +79,21 @@ openssl rand -hex 32 | bunx wrangler@4 secret put IP_HASH_SECRET -c crates/uvmet
 
 记下 Token 与 Account ID。
 
+#### 3a. 邮箱 + 密码登录：Email Sending 与 Turnstile（2026-12-05）
+
+账号邮件（注册确认、重设密码、「你已经有账号了」）由 backend 直接调 Cloudflare Email Service 的 REST 接口发；注册 / 登录 /
+忘记密码表单过 Cloudflare Turnstile。两样都要在 Cloudflare 上先开好：
+
+1. **Email Sending**：Email › Email Sending 里给 `uvmeter.ai` 开通（按提示加 SPF / DKIM / DMARC 记录，或
+   `bunx wrangler@4 email sending enable uvmeter.ai`）。发件地址 `no-reply@uvmeter.ai`。
+   再建一个**单独的** API Token，只给 Account › **Email Sending** › Edit（不与上面队列 / KV 的令牌合用，泄露时只丢一种权限）。
+2. **Turnstile**：Turnstile › Add widget，主机名 `uvmeter.ai`，Widget mode 选 **Managed**（前端用 `interaction-only` 外观：
+   绝大多数人看不见，Cloudflare 要人确认时才出现）。记下 **Site Key**（公开值，进 `docker/.env.deploy` 的 `UVMETER_APP_TURNSTILE_SITE_KEY`）
+   与 **Secret Key**（进 Railway 的 `UVMETER_TURNSTILE__SECRET_KEY`）。
+
+缺了会怎样：没配 `UVMETER_EMAIL__*` 时 backend 不发信、把信写进日志（只适合本地）；没配 `UVMETER_TURNSTILE__SECRET_KEY` 时
+邮箱注册 / 登录 / 忘记密码一律回「暂不可用」（Google 登录不受影响）。
+
 ### 4. Railway
 
 1. New Project › Deploy from GitHub repo，选这个仓库。
@@ -103,6 +118,11 @@ openssl rand -hex 32 | bunx wrangler@4 secret put IP_HASH_SECRET -c crates/uvmet
 | `UVMETER_WAFFO__STORE_ID` | Waffo 店铺 id | |
 | `UVMETER_WAFFO__PRIVATE_KEY` | 商户 API Key 的 RSA 私钥 | 密钥；多行 PEM、`\n` 转义的单行 PEM、裸 Base64 都认 |
 | `UVMETER_WAFFO__ENVIRONMENT` | `prod`（试运行用 `test`） | 缺省 `test`；回调只认这个环境的签名 |
+| `UVMETER_EMAIL__ACCOUNT_ID` | Cloudflare Account ID | 账号邮件，见上「3a」；四个一起配 |
+| `UVMETER_EMAIL__API_TOKEN` | 只有 Email Sending › Edit 的 Token | 密钥 |
+| `UVMETER_EMAIL__FROM_ADDRESS` | `no-reply@uvmeter.ai` | 必须在已开通发信的域名下 |
+| `UVMETER_EMAIL__FROM_NAME` | `Uvmeter` | 发件人显示名 |
+| `UVMETER_TURNSTILE__SECRET_KEY` | Turnstile widget 的 Secret Key | 密钥；不配 = 邮箱登录不可用 |
 | `UVMETER_BILLING__FREE_BETA` | 内测期间不用配 | 缺省 `true` = 免费内测：不卖套餐、用量与站点数不拦。见下「免费内测开关」 |
 | `UVMETER_BILLING__FREE_BETA_ENDS` | 决定结束内测时设，如 `2027-02-01` | 不设 = 不限期。UTC 某月 1 日、至少一个月后；设了即进入通知期，到日自动结束。见下 |
 | `RUST_LOG` | `info,sqlx=warn,sea_orm=warn,sea_orm_migration=info` | 可选 |
@@ -160,7 +180,7 @@ Railway 设 `UVMETER_BILLING__FREE_BETA_ENDS` 为至少一个月后某月 1 日�
 | `frontend/src/core/site/domain.ts` | `SiteDomain.CANONICAL_ORIGIN` / `PROD_HOSTS` | `https://uvmeter.ai` / `uvmeter.ai`、`www.uvmeter.ai`（canonical、sitemap、哪些主机名算正式站；原来的 `CANONICAL_HOST` 与 `UVMETER_APP_PUBLIC_ORIGIN` 已去掉） |
 | `crates/uvmeter-edge/wrangler.toml` | `routes` | `in.uvmeter.ai` |
 | `crates/uvmeter-edge/wrangler.toml` | `kv_namespaces[0].id` | `5e0457eea5ec4c61a3c1e1ed84d786df` |
-| `docker/.env.deploy`（从 `.env.deploy.example` 复制，不入库） | `UVMETER_APP_INGEST_ORIGIN`、`UVMETER_APP_GOOGLE_CLIENT_ID`、`UVMETER_APP_SELF_SITE_ID` | 前两个必填；本站统计的站点 ID 必须声明、可以留空 |
+| `docker/.env.deploy`（从 `.env.deploy.example` 复制，不入库） | `UVMETER_APP_INGEST_ORIGIN`、`UVMETER_APP_GOOGLE_CLIENT_ID`、`UVMETER_APP_TURNSTILE_SITE_KEY`、`UVMETER_APP_SELF_SITE_ID` | 前三个必填（Turnstile 站点密钥见「3a」）；本站统计的站点 ID 必须声明、可以留空 |
 
 `uvmeter.ai` / `www.uvmeter.ai` 上如果已有 A / AAAA / CNAME 记录，Worker 自定义域名会建不上，先删掉。
 
@@ -230,6 +250,9 @@ curl -sS https://uvmeter.ai/sitemap.xml                    # 构建后一步按 
 curl -sS https://uvmeter.ai/llms.txt                       # 同上；各页还有 .md（首页 /index.md）
 curl -sSI https://uvmeter.ai/sites | grep -i x-robots       # x-robots-tag: noindex（应用页是 SPA 外壳）
 ```
+
+邮箱登录：用自己的一个邮箱在 `/signup` 注册 → 收到「Confirm your email for Uvmeter」→ 点链接进控制台（收不到先看 Railway 日志里
+`send confirm email failed` 与 Cloudflare › Email Sending 的发送记录）。
 
 然后在控制台用 Google 登录 → 新建站点（成功即说明 KV 写入正常，失败会提示「Couldn't publish the site to the edge」）→
 把嵌入代码放到一个测试页面上打开 → 一分钟内看板出现 pageview（说明边缘 → 队列 → backend 拉取 → Supabase 整条链路通了）。

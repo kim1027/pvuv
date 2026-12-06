@@ -5,6 +5,7 @@ use chrono::{Datelike, Months, NaiveDate, Utc};
 use tracing::{error, info};
 
 use crate::infra::partition::MonthlyPartitionMaintainer;
+use crate::modules::auth::auth_housekeeping::AuthHousekeeping;
 use crate::modules::report::report_cache::ReportCache;
 use crate::modules::visit::visit_projector::VisitProjector;
 
@@ -17,11 +18,15 @@ use crate::modules::visit::visit_projector::VisitProjector;
 /// 每一步都能重跑：中途失败，下一次接着删。多副本同时跑只是把同样的删除做两遍（`DROP … IF EXISTS`、DELETE 本身幂等），不另加锁。
 ///
 /// 不在这里的：注销账号后 30 天内删除账号与站点（条款「Closing your account」），那是账号域的事，不按日期删。
+///
+/// 顺带跑登录域的清理（`AuthHousekeeping`：过期的邮件链接、旧的限频记录）：同是每天一次的硬删，共用这一个定时任务，
+/// 删什么的规则留在登录域。
 #[derive(Debug, Clone)]
 pub struct DataExpiry {
     partitions: MonthlyPartitionMaintainer,
     visits: VisitProjector,
     cache: ReportCache,
+    auth: AuthHousekeeping,
 }
 
 impl DataExpiry {
@@ -30,8 +35,18 @@ impl DataExpiry {
     /// 多久检查一次。起点每月才挪一次，一天一次足够；进程重启时立刻先跑一次。
     const CHECK_INTERVAL: Duration = Duration::from_secs(24 * 60 * 60);
 
-    pub fn new(partitions: MonthlyPartitionMaintainer, visits: VisitProjector, cache: ReportCache) -> Self {
-        Self { partitions, visits, cache }
+    pub fn new(
+        partitions: MonthlyPartitionMaintainer,
+        visits: VisitProjector,
+        cache: ReportCache,
+        auth: AuthHousekeeping,
+    ) -> Self {
+        Self {
+            partitions,
+            visits,
+            cache,
+            auth,
+        }
     }
 
     /// 删一遍早于今天对应起点的数据。
@@ -40,6 +55,7 @@ impl DataExpiry {
         let pruned = self.partitions.prune(cutoff).await?;
         let firsts = self.visits.expire_firsts(cutoff).await?;
         let cached = self.cache.expire(cutoff).await?;
+        let auth = self.auth.run().await?;
         info!(
             cutoff = %cutoff,
             partitions = ?pruned.dropped,
@@ -47,6 +63,8 @@ impl DataExpiry {
             firsts_deleted = firsts.deleted,
             firsts_recomputed = firsts.recomputed,
             cached_reports = cached,
+            auth_tokens = auth.tokens,
+            auth_throttle = auth.throttle,
             "expired data deleted"
         );
         Ok(())

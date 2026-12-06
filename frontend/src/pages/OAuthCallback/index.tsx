@@ -1,7 +1,7 @@
 import { useNavigate } from '@tanstack/react-router';
 import { observer } from 'mobx-react';
 import { useEffect } from 'react';
-import { Card } from '@/components/Card';
+import { AuthPage, AuthSpinner } from '@/components/AuthLayout';
 import { useStores } from '@/stores';
 
 /** 回调只处理一次：组件在导航中可能重挂，用模块外的标记而不是 ref（meme 用 ref 时线上出过无限跳转）。 */
@@ -47,13 +47,9 @@ const OAuthCallback = observer(() => {
   }, []);
 
   return (
-    <main className="bg-dot-grid flex min-h-screen items-center justify-center p-6">
-      <Card data-screen-label="02b Signing in" className="flex w-full max-w-[420px] flex-col items-center gap-4 p-8 py-12 text-center">
-        <div aria-hidden="true" className="size-7 animate-[uv-spin_0.8s_linear_infinite] rounded-full border-[3px] border-line border-t-brand" />
-        <h1 className="m-0 font-display text-[22px] font-bold text-ink">Signing you in…</h1>
-        <p className="m-0 text-sm text-muted">Checking your Google account. This takes a second or two.</p>
-      </Card>
-    </main>
+    <AuthPage label="02b Signing in">
+      <AuthSpinner title="Signing you in…">Checking your Google account. This takes a second or two.</AuthSpinner>
+    </AuthPage>
   );
 });
 

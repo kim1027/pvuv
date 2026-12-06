@@ -2,6 +2,7 @@ import { inject, injectable } from '@uvmeter/ioc';
 import { AuthStore } from '@/stores/auth';
 import { BillingStore } from '@/stores/billing';
 import { DashboardStore } from '@/stores/dashboard';
+import { EmailAuthStore } from '@/stores/email-auth';
 import { FunnelEditorStore } from '@/stores/funnel-editor';
 import { FunnelsStore } from '@/stores/funnels';
 import { GoalEditorStore } from '@/stores/goal-editor';
@@ -17,7 +18,7 @@ import { UIStore } from '@/stores/ui';
 /**
  * mobx 状态树的根，由 DI 容器装配（照 meme 的 `RootStore`：构造器注入，token 显式传类本身）。
  *
- * 会话级的 store（`auth`、`ui`、`theme`、`sites`、`billing`）刻意不实现 `dispose`；页面级的（`dashboard`、`siteSettings`、`report`、`goals`、`goalEditor`、`funnels`、`funnelEditor`、`retention`；
+ * 会话级的 store（`auth`、`emailAuth`、`ui`、`theme`、`sites`、`billing`）刻意不实现 `dispose`；页面级的（`dashboard`、`siteSettings`、`report`、`goals`、`goalEditor`、`funnels`、`funnelEditor`、`retention`；
  * `live` 是 `start` / `stop`）实现，
  * 由页面在卸载时调用。加 store 就是在构造参数里追加一个 `@inject(XxxStore) readonly xxx: XxxStore`。
  */
@@ -26,6 +27,8 @@ export class RootStore {
   constructor(
     /** 登录态与当前用户。 */
     @inject(AuthStore) readonly auth: AuthStore,
+    /** 邮箱 + 密码登录（2026-12-05；登录态仍在 `auth`，这里只记着填过的邮箱）。 */
+    @inject(EmailAuthStore) readonly emailAuth: EmailAuthStore,
     /** 全站通知。 */
     @inject(UIStore) readonly ui: UIStore,
     /** 浅色 / 深色。 */

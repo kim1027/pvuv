@@ -63,4 +63,14 @@ impl SessionRepository {
             .context("revoke session")?;
         Ok(())
     }
+
+    /// 登出这个账号的全部会话（重设密码后「其它设备都会登出」，设计稿 02q）：被盗的密码换掉了，偷来的会话也要一起失效。
+    pub async fn revoke_all(&self, user_id: i64) -> anyhow::Result<()> {
+        t_sessions::Entity::soft_delete()
+            .filter(t_sessions::Column::UserId.eq(user_id))
+            .exec(&self.db)
+            .await
+            .context("revoke all sessions")?;
+        Ok(())
+    }
 }
