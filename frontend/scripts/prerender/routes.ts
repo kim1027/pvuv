@@ -16,13 +16,19 @@ import type { PrerenderRoute } from './domain';
  */
 export class PrerenderRoutes {
   /**
-   * lastmod 只写真知道哪天变的：定价是 2026-12-03 写成的，安装指南 2026-12-05 加了「Goals & revenue」一节，
+   * lastmod 只写真知道哪天变的：定价是 2026-12-03 写成的，安装指南 2026-12-05 加了「Goals & revenue」一节、2026-12-07 把它与
+   * 「Signed-in users」搬去新的文档页（同日加 `/docs` 总览与四篇功能文档，各页 `seo.ts` 的 updated 与这里一致），
    * 条款与隐私 2026-12-05 把发信服务商从 Resend 换成 Cloudflare、2026-12-06 补上邮箱 + 密码登录与 Turnstile
    * （各页 `seo.ts` / `LegalContent` 的 UPDATED，改文时一起改）；首页文案常随版本小改，不写。
    */
   static readonly ALL: readonly PrerenderRoute[] = [
     { path: '/', h1: 'required' },
-    { path: '/docs/install-analytics-script', h1: 'required', lastmod: '2026-12-05' },
+    { path: '/docs', h1: 'required', lastmod: '2026-12-07' },
+    { path: '/docs/install-analytics-script', h1: 'required', lastmod: '2026-12-07' },
+    { path: '/docs/track-conversion-goals', h1: 'required', lastmod: '2026-12-07' },
+    { path: '/docs/set-up-conversion-funnel', h1: 'required', lastmod: '2026-12-07' },
+    { path: '/docs/track-logged-in-users', h1: 'required', lastmod: '2026-12-07' },
+    { path: '/docs/traffic-sources-report', h1: 'required', lastmod: '2026-12-07' },
     { path: '/pricing', h1: 'required', lastmod: '2026-12-03' },
     { path: '/terms', h1: 'required', lastmod: '2026-12-06' },
     { path: '/privacy', h1: 'required', lastmod: '2026-12-06' },

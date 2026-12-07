@@ -8,6 +8,12 @@
 const routes: readonly string[] = [
   '/',
   '/docs/install-analytics-script',
+  // 文档总览与四篇功能文档（2026-12-07，选词见 docs/seo/2026-12-07-docs-guides-serp.md）
+  '/docs',
+  '/docs/track-conversion-goals',
+  '/docs/set-up-conversion-funnel',
+  '/docs/track-logged-in-users',
+  '/docs/traffic-sources-report',
   '/pricing',
   '/terms',
   '/privacy',

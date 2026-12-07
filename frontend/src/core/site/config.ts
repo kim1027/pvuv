@@ -59,7 +59,7 @@ export class EmbedSnippet {
 }
 
 /**
- * 给用户看的 `uvmeter.track` 示例代码：06 安装指南「Goals & revenue」、15a 空状态、M4 收入设置三处同一种写法，
+ * 给用户看的 `uvmeter.track` / `identify` 示例代码：各文档页、15a / 17a 空状态、M4 收入设置同一种写法，
  * 收入属性名 `revenue` / `currency` 与后端目标报表读的键一致（`modules/goal`，金额须是 JSON 数字）。
  */
 export class TrackSnippet {
@@ -81,5 +81,28 @@ export class TrackSnippet {
    */
   static revenue(name = 'purchase', currency = 'USD'): string {
     return `uvmeter.track('${name}', { revenue: ${TrackSnippet.SAMPLE_AMOUNT}, currency: '${currency}' });`;
+  }
+
+  /**
+   * 带收入、带去重键的购买（文档「Goals & revenue」#counting，2026-12-07 去重键上线）：第三个参数 `{ key }`，
+   * SDK `Tracker.track` / 边缘 `IngestEvent::key`。示例键写成订单号的样子 —— 去重键最常见的就是订单号。
+   *
+   * 控制台 M4 / 15 空状态仍用不带键的 {@link revenue}：那两处改文案要先过设计稿，这次只改文档。
+   */
+  static revenueWithKey(): string {
+    return `uvmeter.track('purchase', { revenue: ${TrackSnippet.SAMPLE_AMOUNT}, currency: 'USD' }, { key: 'order_1042' });`;
+  }
+
+  /** 带一个普通属性的事件（安装指南 #events 的示例）。 */
+  static withProps(): string {
+    return "uvmeter.track('signup', { plan: 'free' });";
+  }
+
+  /**
+   * 登录 / 登出时的两行（文档「Signed-in users & retention」与 17a 空状态同一份）。示例 ID 用内部 ID 的样子，
+   * 不写邮箱：条款不许传个人信息（设计稿 17a 的样例是 `u_8421`，以文档的 `user_8213` 为准，两处不各写一份）。
+   */
+  static identify(): string {
+    return "uvmeter.identify('user_8213');   // after sign-in\nuvmeter.reset();                 // after sign-out";
   }
 }

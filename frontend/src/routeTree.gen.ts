@@ -21,7 +21,12 @@ import { Route as SignupRouteImport } from './routes/signup'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as ConsoleBillingRouteImport } from './routes/_console/billing'
+import { Route as DocsIndexRouteImport } from './routes/docs.index'
 import { Route as DocsInstallAnalyticsScriptRouteImport } from './routes/docs.install-analytics-script'
+import { Route as DocsSetUpConversionFunnelRouteImport } from './routes/docs.set-up-conversion-funnel'
+import { Route as DocsTrackConversionGoalsRouteImport } from './routes/docs.track-conversion-goals'
+import { Route as DocsTrackLoggedInUsersRouteImport } from './routes/docs.track-logged-in-users'
+import { Route as DocsTrafficSourcesReportRouteImport } from './routes/docs.traffic-sources-report'
 import { Route as OauthCallbackRouteImport } from './routes/oauth.callback'
 import { Route as ConsoleSitesIndexRouteImport } from './routes/_console/sites.index'
 import { Route as ConsoleSitesSiteIdIndexRouteImport } from './routes/_console/sites.$siteId.index'
@@ -93,10 +98,38 @@ const ConsoleBillingRoute = ConsoleBillingRouteImport.update({
   path: '/billing',
   getParentRoute: () => ConsoleRoute,
 } as any)
+const DocsIndexRoute = DocsIndexRouteImport.update({
+  id: '/docs/',
+  path: '/docs/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DocsInstallAnalyticsScriptRoute =
   DocsInstallAnalyticsScriptRouteImport.update({
     id: '/docs/install-analytics-script',
     path: '/docs/install-analytics-script',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const DocsSetUpConversionFunnelRoute =
+  DocsSetUpConversionFunnelRouteImport.update({
+    id: '/docs/set-up-conversion-funnel',
+    path: '/docs/set-up-conversion-funnel',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const DocsTrackConversionGoalsRoute =
+  DocsTrackConversionGoalsRouteImport.update({
+    id: '/docs/track-conversion-goals',
+    path: '/docs/track-conversion-goals',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const DocsTrackLoggedInUsersRoute = DocsTrackLoggedInUsersRouteImport.update({
+  id: '/docs/track-logged-in-users',
+  path: '/docs/track-logged-in-users',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DocsTrafficSourcesReportRoute =
+  DocsTrafficSourcesReportRouteImport.update({
+    id: '/docs/traffic-sources-report',
+    path: '/docs/traffic-sources-report',
     getParentRoute: () => rootRouteImport,
   } as any)
 const OauthCallbackRoute = OauthCallbackRouteImport.update({
@@ -174,7 +207,12 @@ export interface FileRoutesByFullPath {
   '/verify-email': typeof VerifyEmailRoute
   '/billing': typeof ConsoleBillingRoute
   '/docs/install-analytics-script': typeof DocsInstallAnalyticsScriptRoute
+  '/docs/set-up-conversion-funnel': typeof DocsSetUpConversionFunnelRoute
+  '/docs/track-conversion-goals': typeof DocsTrackConversionGoalsRoute
+  '/docs/track-logged-in-users': typeof DocsTrackLoggedInUsersRoute
+  '/docs/traffic-sources-report': typeof DocsTrafficSourcesReportRoute
   '/oauth/callback': typeof OauthCallbackRoute
+  '/docs/': typeof DocsIndexRoute
   '/sites/': typeof ConsoleSitesIndexRoute
   '/sites/$siteId/audience': typeof ConsoleSitesSiteIdAudienceRoute
   '/sites/$siteId/funnels': typeof ConsoleSitesSiteIdFunnelsRoute
@@ -199,7 +237,12 @@ export interface FileRoutesByTo {
   '/verify-email': typeof VerifyEmailRoute
   '/billing': typeof ConsoleBillingRoute
   '/docs/install-analytics-script': typeof DocsInstallAnalyticsScriptRoute
+  '/docs/set-up-conversion-funnel': typeof DocsSetUpConversionFunnelRoute
+  '/docs/track-conversion-goals': typeof DocsTrackConversionGoalsRoute
+  '/docs/track-logged-in-users': typeof DocsTrackLoggedInUsersRoute
+  '/docs/traffic-sources-report': typeof DocsTrafficSourcesReportRoute
   '/oauth/callback': typeof OauthCallbackRoute
+  '/docs': typeof DocsIndexRoute
   '/sites': typeof ConsoleSitesIndexRoute
   '/sites/$siteId/audience': typeof ConsoleSitesSiteIdAudienceRoute
   '/sites/$siteId/funnels': typeof ConsoleSitesSiteIdFunnelsRoute
@@ -226,7 +269,12 @@ export interface FileRoutesById {
   '/verify-email': typeof VerifyEmailRoute
   '/_console/billing': typeof ConsoleBillingRoute
   '/docs/install-analytics-script': typeof DocsInstallAnalyticsScriptRoute
+  '/docs/set-up-conversion-funnel': typeof DocsSetUpConversionFunnelRoute
+  '/docs/track-conversion-goals': typeof DocsTrackConversionGoalsRoute
+  '/docs/track-logged-in-users': typeof DocsTrackLoggedInUsersRoute
+  '/docs/traffic-sources-report': typeof DocsTrafficSourcesReportRoute
   '/oauth/callback': typeof OauthCallbackRoute
+  '/docs/': typeof DocsIndexRoute
   '/_console/sites/': typeof ConsoleSitesIndexRoute
   '/_console/sites/$siteId/audience': typeof ConsoleSitesSiteIdAudienceRoute
   '/_console/sites/$siteId/funnels': typeof ConsoleSitesSiteIdFunnelsRoute
@@ -253,7 +301,12 @@ export interface FileRouteTypes {
     | '/verify-email'
     | '/billing'
     | '/docs/install-analytics-script'
+    | '/docs/set-up-conversion-funnel'
+    | '/docs/track-conversion-goals'
+    | '/docs/track-logged-in-users'
+    | '/docs/traffic-sources-report'
     | '/oauth/callback'
+    | '/docs/'
     | '/sites/'
     | '/sites/$siteId/audience'
     | '/sites/$siteId/funnels'
@@ -278,7 +331,12 @@ export interface FileRouteTypes {
     | '/verify-email'
     | '/billing'
     | '/docs/install-analytics-script'
+    | '/docs/set-up-conversion-funnel'
+    | '/docs/track-conversion-goals'
+    | '/docs/track-logged-in-users'
+    | '/docs/traffic-sources-report'
     | '/oauth/callback'
+    | '/docs'
     | '/sites'
     | '/sites/$siteId/audience'
     | '/sites/$siteId/funnels'
@@ -304,7 +362,12 @@ export interface FileRouteTypes {
     | '/verify-email'
     | '/_console/billing'
     | '/docs/install-analytics-script'
+    | '/docs/set-up-conversion-funnel'
+    | '/docs/track-conversion-goals'
+    | '/docs/track-logged-in-users'
+    | '/docs/traffic-sources-report'
     | '/oauth/callback'
+    | '/docs/'
     | '/_console/sites/'
     | '/_console/sites/$siteId/audience'
     | '/_console/sites/$siteId/funnels'
@@ -330,7 +393,12 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
   DocsInstallAnalyticsScriptRoute: typeof DocsInstallAnalyticsScriptRoute
+  DocsSetUpConversionFunnelRoute: typeof DocsSetUpConversionFunnelRoute
+  DocsTrackConversionGoalsRoute: typeof DocsTrackConversionGoalsRoute
+  DocsTrackLoggedInUsersRoute: typeof DocsTrackLoggedInUsersRoute
+  DocsTrafficSourcesReportRoute: typeof DocsTrafficSourcesReportRoute
   OauthCallbackRoute: typeof OauthCallbackRoute
+  DocsIndexRoute: typeof DocsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -419,11 +487,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ConsoleBillingRouteImport
       parentRoute: typeof ConsoleRoute
     }
+    '/docs/': {
+      id: '/docs/'
+      path: '/docs'
+      fullPath: '/docs/'
+      preLoaderRoute: typeof DocsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/docs/install-analytics-script': {
       id: '/docs/install-analytics-script'
       path: '/docs/install-analytics-script'
       fullPath: '/docs/install-analytics-script'
       preLoaderRoute: typeof DocsInstallAnalyticsScriptRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/docs/set-up-conversion-funnel': {
+      id: '/docs/set-up-conversion-funnel'
+      path: '/docs/set-up-conversion-funnel'
+      fullPath: '/docs/set-up-conversion-funnel'
+      preLoaderRoute: typeof DocsSetUpConversionFunnelRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/docs/track-conversion-goals': {
+      id: '/docs/track-conversion-goals'
+      path: '/docs/track-conversion-goals'
+      fullPath: '/docs/track-conversion-goals'
+      preLoaderRoute: typeof DocsTrackConversionGoalsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/docs/track-logged-in-users': {
+      id: '/docs/track-logged-in-users'
+      path: '/docs/track-logged-in-users'
+      fullPath: '/docs/track-logged-in-users'
+      preLoaderRoute: typeof DocsTrackLoggedInUsersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/docs/traffic-sources-report': {
+      id: '/docs/traffic-sources-report'
+      path: '/docs/traffic-sources-report'
+      fullPath: '/docs/traffic-sources-report'
+      preLoaderRoute: typeof DocsTrafficSourcesReportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/oauth/callback': {
@@ -550,7 +653,12 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   VerifyEmailRoute: VerifyEmailRoute,
   DocsInstallAnalyticsScriptRoute: DocsInstallAnalyticsScriptRoute,
+  DocsSetUpConversionFunnelRoute: DocsSetUpConversionFunnelRoute,
+  DocsTrackConversionGoalsRoute: DocsTrackConversionGoalsRoute,
+  DocsTrackLoggedInUsersRoute: DocsTrackLoggedInUsersRoute,
+  DocsTrafficSourcesReportRoute: DocsTrafficSourcesReportRoute,
   OauthCallbackRoute: OauthCallbackRoute,
+  DocsIndexRoute: DocsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

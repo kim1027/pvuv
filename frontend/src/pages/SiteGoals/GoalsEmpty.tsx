@@ -3,9 +3,9 @@ import type React from 'react';
 import { Button } from '@/components/Button';
 import { Card, Kicker } from '@/components/Card';
 import { CodeSnippet } from '@/components/CodeSnippet';
+import { DocsCatalog } from '@/core/docs/docs-catalog';
 import { NumberFormat } from '@/core/format/number-format';
 import { TrackSnippet } from '@/core/site/config';
-import { DocsContent } from '@/pages/Docs/content';
 import type { SeenEvent } from '@/repositories/goals/schema';
 
 /**
@@ -45,8 +45,8 @@ export const GoalsEmpty: React.FC<{
           money.
         </p>
         <CodeSnippet code={GoalsEmptyCopy.SNIPPET} showCopy={false} />
-        <Link to="/docs/install-analytics-script" hash={GoalsEmptyCopy.DOCS_HASH} className="self-start text-[13px] font-semibold">
-          Goals &amp; events in the install guide →
+        <Link to={DocsCatalog.GOALS.path} className="self-start text-[13px] font-semibold">
+          How to track goals and revenue →
         </Link>
       </div>
     </div>
@@ -73,8 +73,10 @@ export const GoalsEmpty: React.FC<{
   </Card>
 );
 
-/** 15a 里写死的两样：示例代码（`TrackSnippet`，与安装指南同一种写法）、安装指南那一节的锚点（`DocsContent.GOALS_ID`）。 */
+/**
+ * 15a 里写死的示例代码（`TrackSnippet`，与文档同一种写法）。文档链接 2026-12-07 起指向「Goals & revenue」文档页
+ * （`DocsCatalog.GOALS`；原来是安装指南的 #goals-and-events 一节，那一节搬走了）。
+ */
 class GoalsEmptyCopy {
   static readonly SNIPPET = `${TrackSnippet.event('signup')}\n${TrackSnippet.revenue()}`;
-  static readonly DOCS_HASH = DocsContent.GOALS_ID;
 }

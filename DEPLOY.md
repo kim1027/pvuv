@@ -244,7 +244,8 @@ make deploy-frontend                 # 3. 前端：宿主上构建（读 docker/
 curl -sS https://api.uvmeter.ai/api/health                # {"code":0,"data":{"status":"ok","db":true},...}
 curl -sS https://in.uvmeter.ai/insight.js | head -c 80     # 采集脚本可下载
 curl -sS https://uvmeter.ai/api/health                     # 前端 Worker 同源转发到 backend
-curl -sSI https://uvmeter.ai/ | grep -i x-render            # x-render: ssr（公开页实时渲染；没有这一行 = 退回了预渲染，看 Worker 日志的 ssr failed）
+curl -sS -D - -o /dev/null https://uvmeter.ai/ | grep -i x-render  # x-render: ssr（公开页实时渲染；没有这一行 = 退回了预渲染，看 Worker 日志的 ssr failed）
+                                                            # 必须用 GET：worker.ts 只对 GET 做实时 SSR，`curl -I`（HEAD）永远拿到预渲染、没有这一行
 curl -sSI https://www.uvmeter.ai/ | grep -i location        # 301 到 https://uvmeter.ai/
 curl -sS https://uvmeter.ai/robots.txt                     # frontend/public/robots.txt，带 Sitemap
 curl -sS https://uvmeter.ai/sitemap.xml                    # 构建后一步按 PrerenderRoutes 写的

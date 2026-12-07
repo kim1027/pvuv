@@ -53,7 +53,12 @@
 | 地址 | 主词 | 结构化数据 | 选词存档 |
 | --- | --- | --- | --- |
 | `/` | AdSense invalid traffic protection（次词 web analytics with bot detection 放功能区与 FAQ；Flow v2 去掉了 self-hosted，不做自托管） | SoftwareApplication（无 offers）、FAQPage | `docs/seo/2026-12-02-serp.md` |
-| `/docs/install-analytics-script` | add analytics script to website（长尾 track custom events javascript · single page app pageviews · exclude bot traffic 各一个 H2） | TechArticle、BreadcrumbList | `docs/seo/2026-12-03-docs-pricing-serp.md` |
+| `/docs` | 无（品牌导航；页头「Docs」落在这里） | CollectionPage + ItemList、BreadcrumbList | `docs/seo/2026-12-07-docs-guides-serp.md` |
+| `/docs/install-analytics-script` | add analytics script to website（长尾 track custom events javascript · single page app pageviews · exclude bot traffic 各一个 H2；2026-12-07 起目标与登录用户两节搬去各自的页） | TechArticle、BreadcrumbList | `docs/seo/2026-12-03-docs-pricing-serp.md` |
+| `/docs/track-conversion-goals` | track conversion goals（长尾 track signups and purchases as goals · revenue tracking custom events） | TechArticle、BreadcrumbList | `docs/seo/2026-12-07-docs-guides-serp.md` |
+| `/docs/set-up-conversion-funnel` | how to set up a conversion funnel（长尾 funnel report drop off） | TechArticle、BreadcrumbList | 同上 |
+| `/docs/track-logged-in-users` | track logged in users（长尾 retention report returning visitors cohort · identify users javascript） | TechArticle、BreadcrumbList | 同上 |
+| `/docs/traffic-sources-report` | traffic sources report（长尾 utm parameters channels report；判定只作定义，不抢首页与安装指南的 bot 词） | TechArticle、BreadcrumbList | 同上 |
 | `/pricing` | 品牌导航（Uvmeter pricing；title 带 bot-filtered web analytics） | SoftwareApplication（每个付费价一条 Offer）、FAQPage（计费问答只在这里）、BreadcrumbList | `docs/seo/2026-12-03-docs-pricing-serp.md` |
 | `/terms`、`/privacy` | 无（法律文件，只求可收录、可被引用） | BreadcrumbList | — |
 

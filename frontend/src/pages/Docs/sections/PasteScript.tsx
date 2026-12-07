@@ -3,9 +3,10 @@ import { observer } from 'mobx-react';
 import { Callout } from '@/components/Callout';
 import { CodeSnippet } from '@/components/CodeSnippet';
 import { Segmented } from '@/components/Segmented';
+import DocNote from '@/layouts/DocsLayout/DocNote';
+import DocSection from '@/layouts/DocsLayout/DocSection';
 import { DocsContent } from '@/pages/Docs/content';
 import { DocsSeo } from '@/pages/Docs/seo';
-import DocSection from '@/pages/Docs/sections/DocSection';
 import type { Site } from '@/repositories/sites/schema';
 import { useStores } from '@/stores';
 
@@ -100,14 +101,14 @@ const PasteScript = observer(({ site, onPick }: PasteScriptProps) => {
       />
 
       {signedIn ? null : (
-        <p className="text-sm! leading-relaxed! text-muted">
+        <DocNote>
           Replace <code>{DocsContent.PLACEHOLDER_ID}</code> with the 8-character ID from your site’s{' '}
           <strong className="text-body">Settings &amp; code</strong> page.{' '}
-          <Link to="/login" search={{ redirect: DocsSeo.PATH }}>
+          <Link to="/login" search={{ redirect: DocsSeo.meta.path }}>
             Sign in
           </Link>{' '}
           and this page fills it in for you.
-        </p>
+        </DocNote>
       )}
 
       <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-3">

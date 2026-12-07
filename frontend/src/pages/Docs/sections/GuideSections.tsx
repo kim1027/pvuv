@@ -1,11 +1,11 @@
 import { Link } from '@tanstack/react-router';
-import { observer } from 'mobx-react';
-import { Callout } from '@/components/Callout';
 import { CodeSnippet } from '@/components/CodeSnippet';
+import { DocsCatalog } from '@/core/docs/docs-catalog';
+import DocNote from '@/layouts/DocsLayout/DocNote';
+import DocSection from '@/layouts/DocsLayout/DocSection';
+import DocsTable from '@/layouts/DocsLayout/DocsTable';
+import ScriptReadyNote from '@/layouts/DocsLayout/ScriptReadyNote';
 import { DocsContent } from '@/pages/Docs/content';
-import { DocsSeo } from '@/pages/Docs/seo';
-import DocSection from '@/pages/Docs/sections/DocSection';
-import { useStores } from '@/stores';
 
 /**
  * 「How do I know it’s working?」（设计稿 06 #check）：按顺序排查的五条。第 5 条是订阅的 200% 上限（2026-12-03「设置上限」），
@@ -14,7 +14,7 @@ import { useStores } from '@/stores';
 export const CheckSection = () => (
   <DocSection id="check" title="How do I know it’s working?">
     <p>Open your site in an ordinary browser window, then open the site’s dashboard. The visit appears within about a minute. Nothing yet? Check these, in order:</p>
-    <ol className="m-0 list-decimal pl-5 text-[15px] leading-[1.8]">
+    <ol>
       <li>
         The tag is on the page: in your browser’s developer tools, the Network tab shows <code>insight.js</code> loading.
       </li>
@@ -32,8 +32,12 @@ export const CheckSection = () => (
 );
 
 /**
- * 「How do I track signups, purchases and other events?」（#events）。原来末尾有一条 SOON（看板还没有事件报表），
- * 2026-12-05 15 Goals 上线后不再属实，换成指向下一节的一句。
+ * 「How do I track signups, purchases and other events?」（#events，长尾 track custom events javascript 留在这一页）。
+ * 原来末尾有一条 SOON（看板还没有事件报表），2026-12-05 15 Goals 上线后换成指向下一节；2026-12-07「Goals & revenue」「Signed-in users」
+ * 两节搬到各自的文档页（`docs/seo/2026-12-07-docs-guides-serp.md` §2），这里各留一句链接。
+ *
+ * 「脚本加载完再调用」一句是 2026-12-07 补的：SDK 没有加载前的排队桩（`packages/sdk/src/uvmeter.ts`），`defer` 脚本跑完前
+ * `uvmeter` 还不存在，直接调用会抛错；那句话与其它三篇文档共用 `ScriptReadyNote`。
  */
 export const EventsSection = () => (
   <DocSection id="events" title="How do I track signups, purchases and other events?">
@@ -42,77 +46,20 @@ export const EventsSection = () => (
       other sites are recorded without any code.
     </p>
     <CodeSnippet code={DocsContent.TRACK_CODE} showCopy={false} />
-    <p className="text-sm! leading-relaxed! text-muted">Event names are up to 64 characters. Events carry the same verdict as the visit they came from.</p>
-    <p className="text-sm! leading-relaxed! text-muted">
-      To count an event as a conversion, make it a goal: see <a href={`#${DocsContent.GOALS_ID}`}>how to count conversions and revenue</a>.
-    </p>
-  </DocSection>
-);
-
-/**
- * 「How do I count conversions and revenue?」（#goals-and-events，设计稿 06 Goals & revenue，2026-12-05 与 15 同版上线；
- * 选词见 `docs/seo/2026-12-05-goals-serp.md`：conversion goals 与 revenue tracking 两个长尾放在这一个 H2）。
- * 不写目标数量上限（内测期间不限、之后未定）；identify 有自己的一节（#users），这里只链过去。
- * 「sign in」只给访客：已登录的状态只在浏览器确认身份后出现，预渲染的是访客版（与 #paste 同一条约定）。
- */
-export const GoalsSection = observer(() => {
-  const { auth } = useStores();
-
-  return (
-    <DocSection id={DocsContent.GOALS_ID} title="How do I count conversions and revenue?">
-      <p>
-        Make a page or an event a goal on your site’s <strong className="text-ink">Goals</strong> page: a thank-you page, a signup, a
-        purchase. Each goal shows how many human visitors converted, the conversion rate, and which sources brought them. To see money as
-        well, send the amount and currency with the event:
-      </p>
-      <CodeSnippet code={DocsContent.REVENUE_CODE} showCopy={false} />
-      <ul className="m-0 list-disc pl-5 text-[15px] leading-[1.8]">
-        <li>
-          <strong className="text-ink">Events</strong> match by exact name, case included: <code>Signup</code> and <code>signup</code> are
-          different events.
-        </li>
-        <li>
-          <strong className="text-ink">Pages</strong> match by path, without the domain or the query string. <code>*</code> matches anything,
-          so <code>/thank-you*</code> also counts <code>/thank-you/pro</code>.
-        </li>
-        <li>
-          <strong className="text-ink">Revenue</strong> is added only in the goal’s currency, and only when <code>revenue</code> is a number.
-          A purchase in another currency still counts as a conversion.
-        </li>
-        <li>
-          A new goal counts your <strong className="text-ink">whole history</strong> straight away. Conversions from bot or suspect visits
-          are listed apart and never added to your numbers.
-        </li>
-      </ul>
-      <p className="text-sm! leading-relaxed! text-muted">
-        Goals are under each site in the dashboard
-        {auth.isLoggedIn ? null : (
-          <>
-            :{' '}
-            <Link to="/login" search={{ redirect: DocsSeo.PATH }}>
-              sign in
-            </Link>{' '}
-            to add one
-          </>
-        )}
-        . To tie conversions to signed-in users, see <a href="#users">signed-in users</a>.
-      </p>
-    </DocSection>
-  );
-});
-
-/** 「How do I connect visits to signed-in users?」（#users）：条款不允许传个人信息，在这里就提醒。 */
-export const UsersSection = () => (
-  <DocSection id={DocsContent.USERS_ID} title="How do I connect visits to signed-in users?">
-    <p>
-      After a user signs in, call <code>uvmeter.identify</code> with your own ID for them. When they sign out, call{' '}
-      <code>uvmeter.reset</code> so the next person on that device starts fresh.
-    </p>
-    <CodeSnippet code={DocsContent.IDENTIFY_CODE} showCopy={false} />
-    <Callout title="Use an internal ID, never an email address">
-      Don’t send names, emails or other personal details in IDs, event properties or page addresses. Our <Link to="/terms">Terms</Link>{' '}
-      don’t allow it.
-    </Callout>
+    <ScriptReadyNote method="track" />
+    <DocNote>
+      Event names are up to 64 characters; properties up to 20, each a string, number, true/false or null. Events carry the same verdict as the
+      visit they came from.
+    </DocNote>
+    {/* 两个 span 留着搬走的两节的旧锚点（设计稿 06，2026-12-07）：已收录或被外链的 #goals-and-events / #users 落到这两句上，不落空 */}
+    <DocNote>
+      <span id="goals-and-events">
+        To count an event as a conversion, with revenue, see <Link to={DocsCatalog.GOALS.path}>conversion goals and revenue</Link>.
+      </span>{' '}
+      <span id="users">
+        To tie visits to the people signed in to your site, see <Link to={DocsCatalog.USERS.path}>signed-in users and retention</Link>.
+      </span>
+    </DocNote>
   </DocSection>
 );
 
@@ -146,7 +93,7 @@ export const HoneypotSection = () => (
       reach, so anything that clicks it is a script, and that visit is counted as a bot.
     </p>
     <CodeSnippet code={DocsContent.HONEYPOT_CODE} showCopy={false} />
-    <p className="text-sm! leading-relaxed! text-muted">Keep it out of keyboard and screen-reader reach as shown, so no real reader lands on it.</p>
+    <DocNote>Keep it out of keyboard and screen-reader reach as shown, so no real reader lands on it.</DocNote>
   </DocSection>
 );
 
@@ -182,23 +129,6 @@ export const CookiesSection = () => (
 /** 「Reference」（#reference）：选项一览表，窄屏横向滚动。 */
 export const ReferenceSection = () => (
   <DocSection id="reference" title="Reference">
-    <div className="overflow-x-auto rounded-[14px] border border-line">
-      <table className="w-full min-w-[520px] border-collapse text-[13px]">
-        <thead>
-          <tr className="bg-surface text-left">
-            <th className="px-3.5 py-2.5 font-mono text-[10px] font-medium tracking-[0.08em] text-muted">OPTION</th>
-            <th className="px-3.5 py-2.5 font-mono text-[10px] font-medium tracking-[0.08em] text-muted">WHAT IT DOES</th>
-          </tr>
-        </thead>
-        <tbody>
-          {DocsContent.REFERENCE.map((row) => (
-            <tr key={row.option} className="border-t border-line">
-              <td className="px-3.5 py-2.5 font-mono whitespace-nowrap text-ink">{row.option}</td>
-              <td className="px-3.5 py-2.5 leading-normal">{row.does}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <DocsTable head={['OPTION', 'WHAT IT DOES']} rows={DocsContent.REFERENCE.map((row) => [row.option, row.does] as const)} />
   </DocSection>
 );

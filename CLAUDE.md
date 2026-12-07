@@ -42,7 +42,7 @@
   `HomeScreenV2`（01）· `SignInScreenV2`（02）· `SitesScreenV2`（03，含 03h 站点数到上限）· `NewSiteModalV2`（03c–03g）· `DashboardScreenV2`（04 Overview）· `SettingsScreenV2`（05）·
   `ReportHeader`（W3 报表页头：周期 + 跨报表保留的筛选）· `AnalyticsReport`（11 Pages · 12 Sources · 13 Audience · 14 Traffic quality，一个数据驱动的部件）·
   `LiveCard`（W4 最近 30 分钟，挂在 04 顶部）· `GoalsScreen`（15 Goals）· `GoalModal`（M4）· `FunnelsScreen`（16 Funnels）· `FunnelModal`（M5）· `RetentionScreen`（17 Retention）·
-  `DocsScreen`（06 安装指南）· `PricingScreen`（07）· `LegalScreen`（08 条款 / 09 隐私）· `BillingScreen`（10 Plan & usage，10a–10i）· `BillingModal`（M1 结账 · M2 取消 · M3 降级）·
+  `DocsScreen`（06 安装指南；2026-12-07 起左栏有 DOCS 导航，另四篇功能文档照它的版式、不另画）· `DocsHub`（06h 文档总览 `/docs`）· `PricingScreen`（07）· `LegalScreen`（08 条款 / 09 隐私）· `BillingScreen`（10 Plan & usage，10a–10i）· `BillingModal`（M1 结账 · M2 取消 · M3 降级）·
   `SiteHeader` / `SiteFooter`（W1 公开站页头页脚）· `SidebarV2`（W0，280px，底部套餐块）· `TopStripV2` · `NotesScreenV2`（Design notes：DECIDED / OPEN / 屏幕地图）· `ProtoPanelV2`。
   另有 `KitV2`（配色 E 的令牌与原子）、`Directions` 与 `Palette2`（两轮配色评审板，记录用）。
 - 冻结的旧版本：**Flow v1**（画布 Flow v1 页，`project/*.dc.html`，入口 `Main`；只读不改）。v2 沿用 v1 而只换色的：04 看板、05 站点设置。

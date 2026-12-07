@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import type React from 'react';
 import { Kicker } from '@/components/Card';
+import { DocsCatalog } from '@/core/docs/docs-catalog';
 import { SiteConfig } from '@/core/site/config';
 import EntryLink from '@/layouts/PublicLayout/EntryLink';
 
@@ -48,8 +49,17 @@ const SiteFooter = () => (
             </EntryLink>
           </FooterColumn>
           <FooterColumn title="Docs">
-            <Link to="/docs/install-analytics-script" className={FooterLink.CLASS}>
-              Install guide
+            {/*
+              2026-12-07 起五篇文档都列出来，末尾「All docs」到总览（设计稿 W1 页脚只画了 Install guide + All docs；
+              这里多列四篇：页脚是每个公开页都有的站内链接，新文档靠它多一条入链）
+            */}
+            {DocsCatalog.ARTICLES.map((entry) => (
+              <Link key={entry.path} to={entry.path} className={FooterLink.CLASS}>
+                {entry.nav}
+              </Link>
+            ))}
+            <Link to={DocsCatalog.HUB.path} className={FooterLink.CLASS}>
+              All docs
             </Link>
           </FooterColumn>
           <FooterColumn title="Legal">

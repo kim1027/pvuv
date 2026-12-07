@@ -3,8 +3,9 @@ import type React from 'react';
 import { Card, CardTitle } from '@/components/Card';
 import { CodeSnippet } from '@/components/CodeSnippet';
 import { Segmented } from '@/components/Segmented';
+import { DocsCatalog } from '@/core/docs/docs-catalog';
+import { TrackSnippet } from '@/core/site/config';
 import { Cx } from '@/core/ui/cx';
-import { DocsContent } from '@/pages/Docs/content';
 import { RetentionView } from '@/pages/SiteRetention/retention-view';
 import type { RetentionReport, RetentionWho } from '@/repositories/reports/schema';
 
@@ -158,7 +159,10 @@ const CohortGrid: React.FC<{ report: RetentionReport }> = ({ report }) => {
   );
 };
 
-/** 17a：站点还没告诉 Uvmeter 谁登录了。写法与安装指南同一份（`DocsContent.IDENTIFY_CODE`）。 */
+/**
+ * 17a：站点还没告诉 Uvmeter 谁登录了。写法与文档同一份（`TrackSnippet.identify`）；2026-12-07 起链到「Signed-in users & retention」
+ * 文档页（原来链安装指南的 #users 一节，那一节搬走了）。
+ */
 const NoIdentify = () => (
   <div
     data-screen-label="17a Signed-in · no identify calls"
@@ -169,9 +173,9 @@ const NoIdentify = () => (
       Call identify once your visitor signs in, with your own user id. Then a person who reads on their phone and buys on their laptop counts
       once, and Safari’s 7-day cookie limit stops mattering. Use an id, not an email: it’s stored as you send it.
     </span>
-    <CodeSnippet code={DocsContent.IDENTIFY_CODE} showCopy={false} />
-    <Link to="/docs/install-analytics-script" hash={DocsContent.USERS_ID} className="self-start text-[13px] font-semibold">
-      Signed-in users in the install guide →
+    <CodeSnippet code={TrackSnippet.identify()} showCopy={false} />
+    <Link to={DocsCatalog.USERS.path} className="self-start text-[13px] font-semibold">
+      How to track signed-in users →
     </Link>
   </div>
 );

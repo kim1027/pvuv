@@ -73,7 +73,33 @@ export class StructuredData {
   }
 
   /**
-   * TechArticle（安装指南）。
+   * CollectionPage + ItemList（文档总览 `/docs`，设计稿 06h 提议、2026-12-07 定）：告诉搜索与 AI 这一页是几篇文档的目录、各篇是什么。
+   * @param path 这一页的站内路径
+   * @param name 与 H1 同一句
+   * @param description 与 meta description 同一句
+   * @param items 列出的各篇：名字与站内路径，按页面上的顺序
+   */
+  static collectionPage(path: string, name: string, description: string, items: ReadonlyArray<{ name: string; path: string }>) {
+    return {
+      '@context': StructuredData.CONTEXT,
+      '@type': 'CollectionPage',
+      name,
+      description,
+      url: SiteUrl.canonical(path),
+      mainEntity: {
+        '@type': 'ItemList',
+        itemListElement: items.map((item, i) => ({
+          '@type': 'ListItem',
+          position: i + 1,
+          name: item.name,
+          url: SiteUrl.canonical(item.path),
+        })),
+      },
+    };
+  }
+
+  /**
+   * TechArticle（各篇文档）。
    * @param path 这一页的站内路径
    * @param headline 与 H1 同一句
    * @param description 与 meta description 同一句

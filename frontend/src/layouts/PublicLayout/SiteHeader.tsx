@@ -2,16 +2,21 @@ import { Link } from '@tanstack/react-router';
 import { ButtonStyle } from '@/components/Button';
 import { Logo } from '@/components/Logo';
 import { ThemeToggle } from '@/components/ThemeToggle';
+import { DocsCatalog } from '@/core/docs/docs-catalog';
+import type { DocsPath } from '@/core/docs/domain';
 import { SiteConfig } from '@/core/site/config';
 import { Cx } from '@/core/ui/cx';
 import EntryLink from '@/layouts/PublicLayout/EntryLink';
 import type { PublicArea } from '@/layouts/PublicLayout/public-area';
 
-/** 页头导航的三项（设计稿 W1：Product · Docs · Pricing；法律页只从页脚链出，多数网站都这样）。 */
+/**
+ * 页头导航的三项（设计稿 W1：Product · Docs · Pricing；法律页只从页脚链出，多数网站都这样）。
+ * 「Docs」2026-12-07 起指向 `/docs` 总览（原来直接是安装指南：那时只有一篇文档）。
+ */
 class HeaderNav {
-  static readonly LINKS: ReadonlyArray<{ area: PublicArea; to: '/' | '/docs/install-analytics-script' | '/pricing'; label: string }> = [
+  static readonly LINKS: ReadonlyArray<{ area: PublicArea; to: '/' | DocsPath | '/pricing'; label: string }> = [
     { area: 'home', to: '/', label: 'Product' },
-    { area: 'docs', to: '/docs/install-analytics-script', label: 'Docs' },
+    { area: 'docs', to: DocsCatalog.HUB.path, label: 'Docs' },
     { area: 'pricing', to: '/pricing', label: 'Pricing' },
   ];
 }
