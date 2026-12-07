@@ -155,6 +155,8 @@ export interface PlannedEvent {
   readonly name: string;
   readonly path: string;
   readonly at: number;
+  /** 事件属性（2026-12-07 工具页 T3 的购买带收入：`{ revenue, currency }`，同 `TrackSnippet.revenue` 的键）；没有就不写进 jsonl。 */
+  readonly props?: Readonly<Record<string, string | number>>;
 }
 
 /** 一次访问（一个访客、一个会话）：事件按时间排；第一条一定是落地页的 pageview（源站按它判渠道）。 */

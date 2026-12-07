@@ -54,6 +54,9 @@ export class PageLanguage {
     '/docs/traffic-sources-report',
     '/pricing',
     '/utm-builder',
+    '/conversion-funnel-calculator',
+    '/conversion-rate-calculator',
+    '/crawler-user-agents',
     '/terms',
     '/privacy',
   ];

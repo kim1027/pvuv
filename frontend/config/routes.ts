@@ -17,6 +17,10 @@ const routes: readonly string[] = [
   '/pricing',
   // 免费工具页（2026-12-07，选词见 docs/seo/2026-12-07-en-home-longtail-serp.md）
   '/utm-builder',
+  // 另三张工具页（2026-12-07 同批，选词见 docs/seo/2026-12-07-tool-pages-serp.md）
+  '/conversion-funnel-calculator',
+  '/conversion-rate-calculator',
+  '/crawler-user-agents',
   '/terms',
   '/privacy',
   '/login',

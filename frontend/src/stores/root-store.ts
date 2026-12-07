@@ -1,13 +1,16 @@
 import { inject, injectable } from '@uvmeter/ioc';
 import { AuthStore } from '@/stores/auth';
 import { BillingStore } from '@/stores/billing';
+import { CrawlerCheckStore } from '@/stores/crawler-check';
 import { DashboardStore } from '@/stores/dashboard';
 import { EmailAuthStore } from '@/stores/email-auth';
+import { FunnelCalcStore } from '@/stores/funnel-calc';
 import { FunnelEditorStore } from '@/stores/funnel-editor';
 import { FunnelsStore } from '@/stores/funnels';
 import { GoalEditorStore } from '@/stores/goal-editor';
 import { GoalsStore } from '@/stores/goals';
 import { LiveStore } from '@/stores/live';
+import { RateCalcStore } from '@/stores/rate-calc';
 import { ReportStore } from '@/stores/report';
 import { RetentionStore } from '@/stores/retention';
 import { SiteSettingsStore } from '@/stores/site-settings';
@@ -19,7 +22,7 @@ import { UtmBuilderStore } from '@/stores/utm-builder';
 /**
  * mobx 状态树的根，由 DI 容器装配（照 meme 的 `RootStore`：构造器注入，token 显式传类本身）。
  *
- * 会话级的 store（`auth`、`emailAuth`、`ui`、`theme`、`sites`、`billing`）刻意不实现 `dispose`；页面级的（`dashboard`、`siteSettings`、`report`、`goals`、`goalEditor`、`funnels`、`funnelEditor`、`retention`、`utmBuilder`；
+ * 会话级的 store（`auth`、`emailAuth`、`ui`、`theme`、`sites`、`billing`）刻意不实现 `dispose`；页面级的（`dashboard`、`siteSettings`、`report`、`goals`、`goalEditor`、`funnels`、`funnelEditor`、`retention`、`utmBuilder`、`crawlerCheck`、`funnelCalc`、`rateCalc`；
  * `live` 是 `start` / `stop`）实现，
  * 由页面在卸载时调用。加 store 就是在构造参数里追加一个 `@inject(XxxStore) readonly xxx: XxxStore`。
  */
@@ -58,5 +61,11 @@ export class RootStore {
     @inject(RetentionStore) readonly retention: RetentionStore,
     /** 公开工具页 `/utm-builder` 的生成器（页面级，2026-12-07）。 */
     @inject(UtmBuilderStore) readonly utmBuilder: UtmBuilderStore,
+    /** 公开工具页 `/conversion-funnel-calculator` 的漏斗计算器（页面级，纯前端算术，2026-12-07）。 */
+    @inject(FunnelCalcStore) readonly funnelCalc: FunnelCalcStore,
+    /** 公开工具页 `/conversion-rate-calculator` 的转化率计算器（页面级，纯前端算术，2026-12-07）。 */
+    @inject(RateCalcStore) readonly rateCalc: RateCalcStore,
+    /** 公开工具页 `/crawler-user-agents` 的爬虫检查器（页面级，wasm 在浏览器里判，2026-12-07）。 */
+    @inject(CrawlerCheckStore) readonly crawlerCheck: CrawlerCheckStore,
   ) {}
 }

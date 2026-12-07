@@ -30,6 +30,7 @@ class FooterLink {
  *
  * 2026-12-07（设计稿 W1 版本 `1796628523-cca9`，用户「4 做，其他的按建议」）：Docs 后面加 TOOLS 一栏，列已上线的免费工具页（`ToolCatalog`，
  * 先只有 UTM builder；没做的不列）—— 每个公开页都带页脚，工具页因此不是孤页、并有一条带自己名字的全站入链。栅格 4 → 5 栏（最窄 110px）。
+ * 同日 T2–T4 上线后四张全列（设计稿 `1796634678-b5fd`）：短名不含主词的两张（Funnel calculator、Crawler user agents）用 `title` 补上主词。
  * 同日一句话改成新的首页定位（设计稿原文），去掉「keeps invalid traffic away from your ads」：广告防护上线前公开页不提（用户「AdSense 先不提，
  * 等我们把功能上了」，`docs/product.md`）。
  */
@@ -71,7 +72,12 @@ const SiteFooter = () => {
             </FooterColumn>
             <FooterColumn title={intl.formatMessage({ id: 'shell.footer.tools' })}>
               {ToolCatalog.ALL.map((entry) => (
-                <Link key={entry.path} to={entry.path} className={FooterLink.CLASS}>
+                <Link
+                  key={entry.path}
+                  to={entry.path}
+                  title={entry.title ? intl.formatMessage(entry.title) : undefined}
+                  className={FooterLink.CLASS}
+                >
                   {intl.formatMessage(entry.nav)}
                 </Link>
               ))}

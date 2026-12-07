@@ -5,6 +5,7 @@ import { AppLocale } from '@/core/locale';
 import { type PeriodDelta, PeriodChange } from '@/core/report/period-change';
 import { ReportLabels } from '@/core/report/report-labels';
 import { type FilterDimension, ReportSearch } from '@/core/report/report-search';
+import { FunnelMath } from '@/core/tools/funnel-math';
 import type { FunnelBy } from '@/repositories/funnels/funnels.repository';
 import type { Funnel, FunnelDetail, FunnelStep, FunnelsReport, FunnelTile, FunnelWithin } from '@/repositories/funnels/schema';
 
@@ -47,8 +48,11 @@ export class FunnelView {
     { key: 'visit', label: { id: 'funnels.within.visit' }, hint: { id: 'funnels.within.visit.hint' } },
     { key: '7d', label: { id: 'funnels.within.7d' }, hint: { id: 'funnels.within.7d.hint' } },
   ];
-  /** 16.2 一步之后走掉的超过这个比例，掉人那行标红（设计稿 `lost / n > 0.9`）。 */
-  private static readonly HEAVY_DROP = 0.9;
+  /**
+   * 16.2 一步之后走掉的超过这个比例，掉人那行标红（设计稿 `lost / n > 0.9`）。2026-12-07 起取 core 的 `FunnelMath.HEAVY_DROP`：
+   * 工具页 T2 漏斗计算器「与 16 同一套定义」，红线只留一份。
+   */
+  private static readonly HEAVY_DROP = FunnelMath.HEAVY_DROP;
 
   static previousSpan(report: FunnelsReport): string {
     return PeriodChange.span(report.previous_from, report.previous_to);

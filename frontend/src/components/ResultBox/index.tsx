@@ -1,12 +1,8 @@
-import { observer } from 'mobx-react';
 import type React from 'react';
 import { useId } from 'react';
 import { useIntl } from 'react-intl';
-import { ButtonStyle } from '@/components/Button';
 import { Kicker } from '@/components/Card';
-import { Clipboard } from '@/core/ui/clipboard';
-import { Cx } from '@/core/ui/cx';
-import { useStores } from '@/stores';
+import { CopyButton } from '@/components/CopyButton';
 
 interface ResultBoxProps {
   /** 等宽小标题（设计稿 T1：YOUR LINK）。 */
@@ -25,21 +21,12 @@ interface ResultBoxProps {
 
 /**
  * 工具页的结果框（KitV2 09 ResultBox，2026-12-07，UTM 生成器起）：结果放在深色代码块里（两种模式都深色，挂 `theme-dark`，同 `CodeSnippet`），
- * 下面是这一屏唯一的主按钮「复制」。结果还没出来时是虚线框 + 还差什么，主按钮变暗并 `aria-disabled`
- * —— 不用 `disabled`：禁用的按钮拿不到焦点，读屏用户就听不到它为什么不能按。
- *
- * 复制成功报 toast（成功用 toast，是本站规则）；剪贴板不可用时提示手动选中复制，不假装成功（`Clipboard`）。
- * 结果区是 `aria-live="polite"`：边填边变，读屏能听到新的链接。
+ * 下面是这一屏唯一的主按钮「复制」（`CopyButton`：还不能复制时变暗并 `aria-disabled`，2026-12-07 抽出给计算器共用）。
+ * 结果还没出来时是虚线框 + 还差什么。结果区是 `aria-live="polite"`：边填边变，读屏能听到新的链接。
  */
-export const ResultBox: React.FC<ResultBoxProps> = observer(({ label, value, waiting, copyLabel, copiedMessage, children }) => {
-  const { ui } = useStores();
+export const ResultBox: React.FC<ResultBoxProps> = ({ label, value, waiting, copyLabel, copiedMessage, children }) => {
   const intl = useIntl();
   const waitId = useId();
-  const copy = async () => {
-    if (!value) return;
-    const copied = await Clipboard.write(value);
-    ui.toast(copied ? copiedMessage : intl.formatMessage({ id: 'tools.resultBox.copyFailed' }));
-  };
 
   return (
     <div className="flex flex-col gap-2.5">
@@ -57,21 +44,15 @@ export const ResultBox: React.FC<ResultBoxProps> = observer(({ label, value, wai
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2.5">
-        <button
-          type="button"
-          onClick={copy}
-          aria-disabled={value ? undefined : true}
-          aria-describedby={value ? undefined : waitId}
-          // 变暗写成 aria-disabled: 变体：变体类排在普通类之后，才压得住 ButtonStyle 里的 cursor-pointer 与悬停色
-          className={Cx.join(
-            ButtonStyle.of('primary', 'l'),
-            'aria-disabled:cursor-not-allowed aria-disabled:opacity-45 aria-disabled:hover:bg-brand',
-          )}
-        >
-          {copyLabel}
-        </button>
+        <CopyButton
+          value={value}
+          label={copyLabel}
+          copiedMessage={copiedMessage}
+          failedMessage={intl.formatMessage({ id: 'tools.resultBox.copyFailed' })}
+          describedBy={waitId}
+        />
         {children}
       </div>
     </div>
   );
-});
+};

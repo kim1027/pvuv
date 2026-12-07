@@ -54,6 +54,9 @@ export default {
     'The line below it, <em>N visitors · X% conversion rate</em>: the visitors who converted, each browser once however many times it converted, and that number ÷ all human visitors in the period.',
   'docs.goals.counting.example':
     'Illustrative: 40 purchases from 32 visitors, out of 1,600 human visitors, is a 2% conversion rate. Each tile also compares with the previous period of the same length.',
+  // 示例之后那一行（设计稿 T3 文件头「/docs/track-conversion-goals links to T3 once」，2026-12-07；画板没画这一行，字是这里写的）
+  'docs.goals.counting.toolLine':
+    'To work out a rate from numbers you already have, try the free <link>conversion rate calculator</link>.',
   'docs.goals.counting.key':
     'If the same purchase can be sent twice, because someone reloads the thank-you page or has it open in two tabs, pass a key such as the order ID as the third argument. Events with the same name and key count once, and their revenue is added once.',
   'docs.goals.counting.note':

@@ -24,6 +24,11 @@ export class DemoTraffic {
   private static readonly SCHEMA_VERSION = 2;
 
   private readonly rng = new SeededRandom(DemoTraffic.SEED);
+  /**
+   * 网店一段（`applyStore`，2026-12-07 工具页 T2 / T3 追加）自己的随机序列：与 `rng` 分开，加这一段前后 `rng` 抽到的每一个数都不变，
+   * 原有截图（UTM 工具页、漏斗文档）的数字一个不变。
+   */
+  private readonly storeRng = new SeededRandom(DemoTraffic.SEED + 1);
   private readonly today: number;
 
   /**
@@ -50,6 +55,7 @@ export class DemoTraffic {
       this.applyPricingFunnel(visits, period);
       this.applyNewsletter(visits);
       visits.push(...this.nonHumans(period));
+      this.applyStore(visits, period);
       for (const visit of visits) lines.push(...this.emit(visit));
     }
     writeFileSync(file, `${lines.join('\n')}\n`);
@@ -168,6 +174,53 @@ export class DemoTraffic {
     }
   }
 
+  /**
+   * 网店一段（`DemoTrafficCatalog.STORE`，工具页 T2 / T3 的截图）：都接在一次访问的末尾，访问只变长几分钟（不进价格页漏斗的访问最长
+   * 约 7.5 分钟，加上这一段仍远小于 `VISIT_SPAN_MS`，不会跨 UTC 日、也不会被 30 分钟不活动切成两次访问）。
+   * - 结账漏斗：从没进价格页漏斗的真人访问里挑 `n1` 个看商品页，前 `n2` 个加购、前 `n3` 个到结账页、前 `n4` 个付款（带收入）；
+   * - 注册完成 / 联系表单：各挑一批真人访问发一个事件；
+   * - 机器人与可疑访客：一部分看商品页、一部分发假的 `signup`（两份报表的 Not counted 有内容）。
+   */
+  private applyStore(visits: PlannedVisit[], period: Period): void {
+    const store = DemoTrafficCatalog.STORE;
+    const rng = this.storeRng;
+    const humans = visits.filter((visit) => visit.profile.key === 'human');
+    const outsidePricing = humans.filter((visit) => !visit.events.some((event) => event.path === '/pricing'));
+    const [n1, n2, n3, n4] = store.checkout[period];
+    const amounts = store.orders[period].flatMap(([count, amount]) => Array.from({ length: count }, () => amount));
+    rng.shuffle([...outsidePricing])
+      .slice(0, n1)
+      .forEach((visit, k) => {
+        const product = rng.pick(store.products);
+        this.append(visit, { name: 'pageview', path: product }, 20, 60);
+        if (k >= n2) return;
+        this.append(visit, { name: 'add_to_cart', path: product }, 15, 60);
+        if (k >= n3) return;
+        this.append(visit, { name: 'pageview', path: '/checkout' }, 10, 40);
+        if (k >= n4) return;
+        this.append(visit, { name: 'purchase', path: '/checkout', props: { revenue: amounts[k], currency: 'USD' } }, 60, 150);
+      });
+    for (const visit of rng.shuffle([...humans]).slice(0, store.signup[period])) this.appendHere(visit, 'signup');
+    for (const visit of rng.shuffle([...humans]).slice(0, store.contact[period])) this.appendHere(visit, 'contact_form_sent');
+    for (const visit of visits) {
+      if (visit.profile.key !== 'bot' && visit.profile.key !== 'suspect') continue;
+      if (rng.next() < store.botProductsRate) this.append(visit, { name: 'pageview', path: rng.pick(store.products) }, 1, 6);
+      if (rng.next() < store.botSignupRate) this.appendHere(visit, 'signup');
+    }
+  }
+
+  /** 在访问末尾接一条事件，离上一条 `min`–`max` 秒。 */
+  private append(visit: PlannedVisit, event: Omit<PlannedEvent, 'at'>, min: number, max: number): void {
+    const last = visit.events[visit.events.length - 1];
+    visit.events.push({ ...event, at: last.at + this.storeRng.int(min, max) * 1000 });
+  }
+
+  /** 在访问末尾、最后看的那一页上发一个自定义事件（10–60 秒后）。 */
+  private appendHere(visit: PlannedVisit, name: string): void {
+    const page = [...visit.events].reverse().find((event) => event.name === 'pageview');
+    this.append(visit, { name, path: page?.path ?? '/' }, 10, 60);
+  }
+
   /** 机器人、可疑访客、爬虫：几页、间隔很机械（1–6 秒），一部分打到 `/pricing`（漏斗的 Not counted）。 */
   private nonHumans(period: Period): PlannedVisit[] {
     const window = this.window(period);
@@ -221,6 +274,7 @@ export class DemoTraffic {
           screen_width: visit.screen.width,
           screen_height: visit.screen.height,
           lang: visit.country.lang,
+          ...(planned.props ? { props: planned.props } : {}),
           signals: { webdriver: visit.profile.webdriver, interacted: visit.profile.interacted },
           client_ts: planned.at - 250,
         },

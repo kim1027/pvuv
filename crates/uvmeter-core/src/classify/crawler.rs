@@ -59,6 +59,12 @@ impl CrawlerMatcher {
             .iter()
             .find_map(|needle| lowered.find(needle).map(|start| start..start + needle.len()))
     }
+
+    /// 判定用的关键词（小写），按判定顺序。工具页 T4「A CRAWLER IF THE USER AGENT CONTAINS」与问答里列出这几个词用
+    /// （经 wasm 的名录快照，2026-12-07）：页面上的词与判定是同一份，不手抄。
+    pub fn needles(&self) -> impl Iterator<Item = &'static str> + '_ {
+        self.needles.iter().copied()
+    }
 }
 
 impl Default for CrawlerMatcher {

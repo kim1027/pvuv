@@ -8,7 +8,10 @@ export class CatalogEntry {
     private constructor();
     free(): void;
     [Symbol.dispose](): void;
-    readonly ai: boolean;
+    /**
+     * 同 [`KnownCrawlerView::category`]。
+     */
+    readonly category: string;
     readonly name: string;
     readonly needle: string;
     readonly operator: string;
@@ -47,6 +50,10 @@ export class Crawlers {
      * 空串照 core 的规则不是爬虫。去掉粘贴时带的 `User-Agent:` 前缀属于检查器的输入整理，在前端做，这里收到什么判什么。
      */
     static check(user_agent: string): CrawlerCheckResult;
+    /**
+     * 「算不算爬虫」的关键词，按判定顺序（`CrawlerMatcher`）。页面列出这几个词，与名录一起进快照。
+     */
+    static needles(): string[];
 }
 
 /**
@@ -56,7 +63,11 @@ export class KnownCrawlerView {
     private constructor();
     free(): void;
     [Symbol.dispose](): void;
-    readonly ai: boolean;
+    /**
+     * core `CrawlerCategory::key()` 的写法（`search_engine` / `ai` / `seo_tool` / `link_preview` / `other`）。
+     * 给字符串而不是 wasm-bindgen 的枚举：JS 侧拿到的是数字下标，前端还得再对一张表；名录快照（JSON）里也是可读的字。
+     */
+    readonly category: string;
     readonly name: string;
     readonly operator: string;
 }
@@ -81,14 +92,14 @@ export interface InitOutput {
     readonly __wbg_catalogentry_free: (a: number, b: number) => void;
     readonly __wbg_crawlercheckresult_free: (a: number, b: number) => void;
     readonly __wbg_crawlers_free: (a: number, b: number) => void;
-    readonly __wbg_get_catalogentry_ai: (a: number) => number;
+    readonly __wbg_get_catalogentry_category: (a: number) => [number, number];
     readonly __wbg_get_catalogentry_name: (a: number) => [number, number];
     readonly __wbg_get_catalogentry_needle: (a: number) => [number, number];
     readonly __wbg_get_catalogentry_operator: (a: number) => [number, number];
     readonly __wbg_get_crawlercheckresult_is_crawler: (a: number) => number;
     readonly __wbg_get_crawlercheckresult_known: (a: number) => number;
     readonly __wbg_get_crawlercheckresult_matched: (a: number) => number;
-    readonly __wbg_get_knowncrawlerview_ai: (a: number) => number;
+    readonly __wbg_get_knowncrawlerview_category: (a: number) => [number, number];
     readonly __wbg_get_knowncrawlerview_name: (a: number) => [number, number];
     readonly __wbg_get_knowncrawlerview_operator: (a: number) => [number, number];
     readonly __wbg_get_matchedspan_end: (a: number) => number;
@@ -97,6 +108,7 @@ export interface InitOutput {
     readonly __wbg_matchedspan_free: (a: number, b: number) => void;
     readonly crawlers_catalog: () => [number, number];
     readonly crawlers_check: (a: number, b: number) => number;
+    readonly crawlers_needles: () => [number, number];
     readonly __wbindgen_externrefs: WebAssembly.Table;
     readonly __externref_drop_slice: (a: number, b: number) => void;
     readonly __wbindgen_free: (a: number, b: number, c: number) => void;

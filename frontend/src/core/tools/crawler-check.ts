@@ -1,3 +1,4 @@
+import { CrawlerCategories } from '@/core/tools/crawler-category';
 import type { CrawlerCatalogRow, CrawlerCheckOutcome } from '@/core/tools/domain';
 import catalogSnapshot from '@/core/wasm/crawler-catalog.json';
 
@@ -15,8 +16,15 @@ export class CrawlerCheck {
   /**
    * 名录全表，按判定顺序。是 `make wasm` 从刚编好的 wasm 里导出的快照（`scripts/wasm/crawler-catalog.ts`），不是手抄：
    * 服务端渲染（预渲染、Worker 实时 SSR）不加载 wasm，表格又必须进 HTML。与 wasm 同一个过期检查（`make wasm-check`）。
+   * JSON 里的类别只是字符串，加载时收窄（`CrawlerCategories.parse`）。
    */
-  static readonly CATALOG: readonly CrawlerCatalogRow[] = catalogSnapshot;
+  static readonly CATALOG: readonly CrawlerCatalogRow[] = catalogSnapshot.catalog.map((row) => ({
+    ...row,
+    category: CrawlerCategories.parse(row.category),
+  }));
+
+  /** 「算不算爬虫」的关键词（core `CrawlerMatcher`），按判定顺序；同一份快照，理由同 {@link CrawlerCheck.CATALOG}。 */
+  static readonly NEEDLES: readonly string[] = catalogSnapshot.needles;
 
   /** 粘贴整行请求头时带的字段名（设计稿 T4e）：`User-Agent:`，不分大小写、冒号前后可有空白。 */
   private static readonly HEADER_NAME = /^user-agent\s*:\s*/i;
@@ -62,7 +70,7 @@ export class CrawlerCheck {
         header_removed,
         is_crawler: result.is_crawler,
         matched: span ? { start: span.start, end: span.end } : null,
-        known: known ? { name: known.name, operator: known.operator, ai: known.ai } : null,
+        known: known ? { name: known.name, operator: known.operator, category: CrawlerCategories.parse(known.category) } : null,
       };
       // getter 每次返回 wasm 侧的一个新拷贝，读完就释放（不等 FinalizationRegistry）
       span?.free();

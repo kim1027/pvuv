@@ -69,6 +69,15 @@ export class NumberFormat {
     }
   }
 
+  /**
+   * 金额，两位小数，前面是 3 字母币种代码（设计稿 T3 转化率计算器：`USD 0.25`、`USD 30.05`，2026-12-07）。
+   * 与 {@link money} 不同：每访客收入、客单价是除出来的小数，取整就没意义（0.25 会变成 0）；币种是用户敲的任意 3 个字母，
+   * 写代码不写符号，不认识的币种也不必退回。
+   */
+  static amount(value: number, currency: string): string {
+    return `${currency} ${IntlFormats.number('cents', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)}`;
+  }
+
   /** 毫秒 → `1m 48s` / `42s`；没有数据时给 em dash。 */
   static duration(ms: number | null): string {
     if (ms === null) return '—';

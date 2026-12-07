@@ -1,7 +1,10 @@
-import { type MessageDescriptor, useIntl } from 'react-intl';
+import type React from 'react';
+import { FormattedMessage, type MessageDescriptor, useIntl } from 'react-intl';
 import { Card } from '@/components/Card';
 import { Tag } from '@/components/Tag';
+import { Link } from '@/core/router';
 import { SiteConfig } from '@/core/site/config';
+import { ToolCatalog } from '@/core/tools/tool-catalog';
 import SectionHeading from '@/pages/Home/sections/SectionHeading';
 
 /** 三层识别。第三层（跨访问的每日分析）还没做，标 SOON。文案在语言包 `home.detection.*`。 */
@@ -13,6 +16,7 @@ class DetectionLayers {
   ];
 }
 
+/** 三层识别；卡下一行 muted 小字链到爬虫 UA 工具页（设计稿 01 link slot → T4，2026-12-07）。 */
 const Detection = () => {
   const intl = useIntl();
   return (
@@ -34,6 +38,15 @@ const Detection = () => {
           </Card>
         ))}
       </div>
+      <p className="m-0 text-sm leading-relaxed text-muted">
+        <FormattedMessage
+          id="home.detection.crawlerLink"
+          values={{
+            brand: SiteConfig.NAME,
+            link: (chunks: React.ReactNode[]) => <Link to={ToolCatalog.CRAWLER_AGENTS.path}>{chunks}</Link>,
+          }}
+        />
+      </p>
     </section>
   );
 };

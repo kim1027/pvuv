@@ -31,19 +31,22 @@ export class DemoFunnels {
   /** 截图里一步步建的那个：文档的示例漏斗（`DocsFunnelsContent.EXAMPLE_STEPS`）。 */
   static readonly BUILT = 'Pricing to signup';
 
-  /** 有 `EXISTING`、没有 `BUILT`（上一次中途失败留下的也删掉）。 */
-  static async prepare(page: Page, site: DemoSite): Promise<void> {
+  /**
+   * 有 `EXISTING`、没有截图里要建的那个（上一次中途失败留下的也删掉）。
+   * @param built 截图里要建的漏斗名；缺省是文档的 `BUILT`（2026-12-07 工具页 T2 建的是 Checkout）
+   */
+  static async prepare(page: Page, site: DemoSite, built: string = DemoFunnels.BUILT): Promise<void> {
     const funnels = await DemoFunnels.list(page, site);
     if (!funnels.some((funnel) => funnel.name === DemoFunnels.EXISTING.name)) {
       await DemoFunnels.call(page, 'post', DemoFunnels.path(site), DemoFunnels.EXISTING);
     }
-    await DemoFunnels.removeBuilt(page, site);
+    await DemoFunnels.removeBuilt(page, site, built);
   }
 
   /** 删掉截图里建的那个漏斗（软删），下一种主题从同样的起点重拍。 */
-  static async removeBuilt(page: Page, site: DemoSite): Promise<void> {
+  static async removeBuilt(page: Page, site: DemoSite, built: string = DemoFunnels.BUILT): Promise<void> {
     for (const funnel of await DemoFunnels.list(page, site)) {
-      if (funnel.name !== DemoFunnels.BUILT) continue;
+      if (funnel.name !== built) continue;
       await DemoFunnels.call(page, 'delete', `${DemoFunnels.path(site)}/${funnel.funnel_id}`);
     }
   }
@@ -56,8 +59,10 @@ export class DemoFunnels {
     return `/api/sites/${site.siteId}/funnels`;
   }
 
-  /** 发一个请求并拆信封（`{ code, data, message }`，code 0 = 成功）。 */
-  private static async call(page: Page, method: 'get' | 'post' | 'delete', path: string, body?: FunnelBody): Promise<unknown> {
+  /**
+   * 发一个请求并拆信封（`{ code, data, message }`，code 0 = 成功）。2026-12-07 起目标的摆放（`DemoGoals`）也走它：同一套信封与会话。
+   */
+  static async call(page: Page, method: 'get' | 'post' | 'delete', path: string, body?: object): Promise<unknown> {
     const res = await page.request[method](`${DocsShotsSettings.FRONTEND_ORIGIN}${path}`, body ? { data: body } : undefined);
     const envelope = (await res.json()) as { code: number; data: unknown; message: string };
     if (envelope.code !== 0) throw new Error(`${method.toUpperCase()} ${path}: ${envelope.message}`);

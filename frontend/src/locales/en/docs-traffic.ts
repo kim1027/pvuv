@@ -115,7 +115,7 @@ export default {
   'docs.traffic.verdict.bot': 'Automated traffic, such as scripts and headless browsers. Not counted, shown on Traffic quality with the reasons.',
   'docs.traffic.verdict.crawler': 'A known crawler that names itself, such as a search engine. Not counted, listed by name and operator.',
   'docs.traffic.quality.links':
-    'The home page explains <home>how bot detection works</home>. To add one more trap of your own, see the <honeypot>honeypot link</honeypot> in the install guide.',
+    'The home page explains <home>how bot detection works</home>. To add one more trap of your own, see the <honeypot>honeypot link</honeypot> in the install guide. To check whether a user agent is a known crawler, paste it into the <crawlers>crawler user agent checker</crawlers>.',
   'docs.traffic.quality.report':
     'The <b>Traffic quality</b> report is the one place that counts pageviews of every verdict. It opens with a verdict bar, tiles and a daily chart of the not-human share, with unusual days marked. Below it:',
   // 异常日规则取自 `UnusualDayRule`，与看板 14.2 的脚注同一说法

@@ -1,5 +1,105 @@
 [
   {
+    "path": "/docs/shots/conversion-funnel-calculator/open-en-dark.webp",
+    "width": 1500,
+    "height": 693
+  },
+  {
+    "path": "/docs/shots/conversion-funnel-calculator/open-en-light.webp",
+    "width": 1500,
+    "height": 693
+  },
+  {
+    "path": "/docs/shots/conversion-funnel-calculator/report-en-dark.webp",
+    "width": 1500,
+    "height": 1142
+  },
+  {
+    "path": "/docs/shots/conversion-funnel-calculator/report-en-light.webp",
+    "width": 1500,
+    "height": 1142
+  },
+  {
+    "path": "/docs/shots/conversion-funnel-calculator/scope-en-dark.webp",
+    "width": 1137,
+    "height": 419
+  },
+  {
+    "path": "/docs/shots/conversion-funnel-calculator/scope-en-light.webp",
+    "width": 1137,
+    "height": 419
+  },
+  {
+    "path": "/docs/shots/conversion-funnel-calculator/steps-en-dark.webp",
+    "width": 1137,
+    "height": 789
+  },
+  {
+    "path": "/docs/shots/conversion-funnel-calculator/steps-en-light.webp",
+    "width": 1137,
+    "height": 789
+  },
+  {
+    "path": "/docs/shots/conversion-rate-calculator/goal-en-dark.webp",
+    "width": 1137,
+    "height": 1518
+  },
+  {
+    "path": "/docs/shots/conversion-rate-calculator/goal-en-light.webp",
+    "width": 1137,
+    "height": 1518
+  },
+  {
+    "path": "/docs/shots/conversion-rate-calculator/open-en-dark.webp",
+    "width": 1500,
+    "height": 623
+  },
+  {
+    "path": "/docs/shots/conversion-rate-calculator/open-en-light.webp",
+    "width": 1500,
+    "height": 623
+  },
+  {
+    "path": "/docs/shots/conversion-rate-calculator/tile-en-dark.webp",
+    "width": 1500,
+    "height": 1979
+  },
+  {
+    "path": "/docs/shots/conversion-rate-calculator/tile-en-light.webp",
+    "width": 1500,
+    "height": 1979
+  },
+  {
+    "path": "/docs/shots/crawler-user-agents/crawlers-en-dark.webp",
+    "width": 1500,
+    "height": 527
+  },
+  {
+    "path": "/docs/shots/crawler-user-agents/crawlers-en-light.webp",
+    "width": 1500,
+    "height": 527
+  },
+  {
+    "path": "/docs/shots/crawler-user-agents/reasons-en-dark.webp",
+    "width": 1500,
+    "height": 395
+  },
+  {
+    "path": "/docs/shots/crawler-user-agents/reasons-en-light.webp",
+    "width": 1500,
+    "height": 395
+  },
+  {
+    "path": "/docs/shots/crawler-user-agents/verdicts-en-dark.webp",
+    "width": 1500,
+    "height": 789
+  },
+  {
+    "path": "/docs/shots/crawler-user-agents/verdicts-en-light.webp",
+    "width": 1500,
+    "height": 789
+  },
+  {
     "path": "/docs/shots/set-up-conversion-funnel/new-funnel-en-dark.webp",
     "width": 1500,
     "height": 693

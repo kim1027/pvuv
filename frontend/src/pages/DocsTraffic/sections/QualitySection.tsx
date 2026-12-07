@@ -3,6 +3,7 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import { DocsCatalog } from '@/core/docs/docs-catalog';
 import { Link } from '@/core/router';
 import { SiteConfig } from '@/core/site/config';
+import { ToolCatalog } from '@/core/tools/tool-catalog';
 import DocSection from '@/layouts/DocsLayout/DocSection';
 import DocsTable from '@/layouts/DocsLayout/DocsTable';
 import { DocsTrafficContent } from '@/pages/DocsTraffic/content';
@@ -42,6 +43,8 @@ export const QualitySection = () => {
                 {chunks}
               </Link>
             ),
+            // 设计稿 T4：crawler 定义处链到爬虫 UA 工具页（T4 的入链之一，2026-12-07）
+            crawlers: (chunks: React.ReactNode[]) => <Link to={ToolCatalog.CRAWLER_AGENTS.path}>{chunks}</Link>,
           }}
         />
       </p>

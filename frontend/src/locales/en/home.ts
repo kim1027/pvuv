@@ -61,6 +61,9 @@ export default {
     'Datacenter networks, missing browser fetch headers, protocol details — read on Cloudflare’s network, where the client can’t fake them.',
   'home.detection.visits.title': 'Across all visits',
   'home.detection.visits.text': 'A daily pass looks for clusters and sudden spikes from one network or source, and re-scores the visits it finds.',
+  // 三层识别下面那一行（设计稿 01 link slot → T4，2026-12-07）：链到爬虫 UA 工具页，锚文本带它的主词
+  'home.detection.crawlerLink':
+    'Wondering about a user agent in your logs? Paste it into the free <link>crawler user agent checker</link> to see whether {brand} counts it as a crawler, and which one.',
 
   // ---- 报表一节（原「Analytics」）：每条加粗的名字用 `<b>`；与文档「Traffic sources & quality」同一说法 ----
   'home.reports.kicker': 'Reports',
@@ -91,6 +94,9 @@ export default {
   'home.conversions.retention.title': 'Retention',
   'home.conversions.retention.text': 'Weekly cohorts show who comes back — by visitor, or by your own user id once people sign in.',
   'home.conversions.retention.link': 'Retention cohorts for logged-in users →',
+  // 四张卡下面那一行（设计稿 01 link slot → T2 / T3，2026-12-07）：两张计算器工具页，锚文本带各自的主词
+  'home.conversions.toolsLine':
+    'Working from numbers you already have? Try the free <rate>conversion rate calculator</rate> or the <funnel>conversion funnel calculator</funnel>.',
 
   // ---- 隐私一节（次词 privacy-friendly web analytics 作 H2）：与隐私政策同一套事实，不写 cookieless ----
   'home.privacy.kicker': 'Privacy',

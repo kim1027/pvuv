@@ -19,6 +19,9 @@ import retention from '@/locales/en/retention';
 import shell from '@/locales/en/shell';
 import sites from '@/locales/en/sites';
 import tools from '@/locales/en/tools';
+import toolsCrawlers from '@/locales/en/tools-crawlers';
+import toolsFunnel from '@/locales/en/tools-funnel';
+import toolsRate from '@/locales/en/tools-rate';
 
 /**
  * 英文语言包（内置；英文是**唯一的原文**，系统设计 `docs/design/2026-12-07-i18n-zh.md` §1）。按模块拆文件（`src/locales/en/<模块>.ts`），
@@ -53,6 +56,9 @@ export default {
   ...docsUsers,
   ...docsTraffic,
   ...tools,
+  ...toolsCrawlers,
+  ...toolsFunnel,
+  ...toolsRate,
   ...legal,
   ...sites,
   ...report,

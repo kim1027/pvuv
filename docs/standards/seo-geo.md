@@ -60,9 +60,13 @@
 | `/docs/track-logged-in-users` | track logged in users（长尾 retention report returning visitors cohort · identify users javascript） | TechArticle、BreadcrumbList | 同上 |
 | `/docs/traffic-sources-report` | traffic sources report（长尾 utm parameters channels report；判定只作定义，不抢首页与安装指南的 bot 词） | TechArticle、BreadcrumbList | 同上 |
 | `/pricing` | 品牌导航（Uvmeter pricing；title 带 bot-filtered web analytics） | SoftwareApplication（每个付费价一条 Offer）、FAQPage（计费问答只在这里）、BreadcrumbList | `docs/seo/2026-12-03-docs-pricing-serp.md` |
+| `/utm-builder` | utm builder（同义 utm link generator；渠道判定调 `/api/tools/channel`） | WebApplication、FAQPage、BreadcrumbList | `docs/seo/2026-12-07-en-home-longtail-serp.md` |
+| `/conversion-funnel-calculator` | conversion funnel calculator（同义 funnel conversion rate / drop-off rate calculator） | WebApplication、FAQPage、BreadcrumbList | `docs/seo/2026-12-07-tool-pages-serp.md` |
+| `/conversion-rate-calculator` | conversion rate calculator | WebApplication、FAQPage、BreadcrumbList | 同上 |
+| `/crawler-user-agents` | crawler user agent list（同义 ai crawler user agents · user agent bot checker；判定用 core 编成的 wasm） | WebApplication、FAQPage、BreadcrumbList | 同上 |
 | `/terms`、`/privacy` | 无（法律文件，只求可收录、可被引用） | BreadcrumbList | — |
 
-FAQPage 全站两组、互不重叠：首页是产品问答，定价页是计费问答。价格与套餐数字只在 `frontend/src/core/billing/plan-catalog.ts`。
+FAQPage 全站六组、互不重叠：首页是产品问答，定价页是计费问答，四张工具页各自只答本工具的问题（2026-12-07）。价格与套餐数字只在 `frontend/src/core/billing/plan-catalog.ts`。
 
 ⚠ `/terms`、`/privacy`（以及定价页、指南里写到的 200% 上限与邮件提醒）承诺了尚未实现的能力，清单在 `frontend/src/pages/Legal/content.ts`
 文件头：这些页面要与那些能力**同版上线**，发版核对时逐条确认。

@@ -1,164 +1,174 @@
-[
-  {
-    "needle": "adsbot-google",
-    "name": "AdsBot-Google",
-    "operator": "Google Ads",
-    "ai": false
-  },
-  {
-    "needle": "mediapartners-google",
-    "name": "Mediapartners-Google",
-    "operator": "Google AdSense",
-    "ai": false
-  },
-  {
-    "needle": "googlebot",
-    "name": "Googlebot",
-    "operator": "Google Search",
-    "ai": false
-  },
-  {
-    "needle": "bingbot",
-    "name": "Bingbot",
-    "operator": "Microsoft Bing",
-    "ai": false
-  },
-  {
-    "needle": "yandexbot",
-    "name": "YandexBot",
-    "operator": "Yandex",
-    "ai": false
-  },
-  {
-    "needle": "baiduspider",
-    "name": "Baiduspider",
-    "operator": "Baidu",
-    "ai": false
-  },
-  {
-    "needle": "duckduckbot",
-    "name": "DuckDuckBot",
-    "operator": "DuckDuckGo",
-    "ai": false
-  },
-  {
-    "needle": "applebot",
-    "name": "Applebot",
-    "operator": "Apple",
-    "ai": false
-  },
-  {
-    "needle": "petalbot",
-    "name": "PetalBot",
-    "operator": "Huawei Petal Search",
-    "ai": false
-  },
-  {
-    "needle": "slurp",
-    "name": "Slurp",
-    "operator": "Yahoo",
-    "ai": false
-  },
-  {
-    "needle": "oai-searchbot",
-    "name": "OAI-SearchBot",
-    "operator": "OpenAI",
-    "ai": true
-  },
-  {
-    "needle": "gptbot",
-    "name": "GPTBot",
-    "operator": "OpenAI",
-    "ai": true
-  },
-  {
-    "needle": "claudebot",
-    "name": "ClaudeBot",
-    "operator": "Anthropic",
-    "ai": true
-  },
-  {
-    "needle": "perplexitybot",
-    "name": "PerplexityBot",
-    "operator": "Perplexity",
-    "ai": true
-  },
-  {
-    "needle": "bytespider",
-    "name": "Bytespider",
-    "operator": "ByteDance",
-    "ai": false
-  },
-  {
-    "needle": "amazonbot",
-    "name": "Amazonbot",
-    "operator": "Amazon",
-    "ai": true
-  },
-  {
-    "needle": "ccbot",
-    "name": "CCBot",
-    "operator": "Common Crawl",
-    "ai": false
-  },
-  {
-    "needle": "ahrefsbot",
-    "name": "AhrefsBot",
-    "operator": "Ahrefs",
-    "ai": false
-  },
-  {
-    "needle": "semrushbot",
-    "name": "SemrushBot",
-    "operator": "Semrush",
-    "ai": false
-  },
-  {
-    "needle": "mj12bot",
-    "name": "MJ12bot",
-    "operator": "Majestic",
-    "ai": false
-  },
-  {
-    "needle": "dotbot",
-    "name": "DotBot",
-    "operator": "Moz",
-    "ai": false
-  },
-  {
-    "needle": "facebookexternalhit",
-    "name": "facebookexternalhit",
-    "operator": "Meta link previews",
-    "ai": false
-  },
-  {
-    "needle": "twitterbot",
-    "name": "Twitterbot",
-    "operator": "X link previews",
-    "ai": false
-  },
-  {
-    "needle": "linkedinbot",
-    "name": "LinkedInBot",
-    "operator": "LinkedIn link previews",
-    "ai": false
-  },
-  {
-    "needle": "slackbot",
-    "name": "Slackbot",
-    "operator": "Slack link previews",
-    "ai": false
-  },
-  {
-    "needle": "discordbot",
-    "name": "Discordbot",
-    "operator": "Discord link previews",
-    "ai": false
-  },
-  {
-    "needle": "telegrambot",
-    "name": "TelegramBot",
-    "operator": "Telegram link previews",
-    "ai": false
-  }
-]
+{
+  "needles": [
+    "bot",
+    "spider",
+    "crawl",
+    "slurp",
+    "facebookexternalhit",
+    "mediapartners-google"
+  ],
+  "catalog": [
+    {
+      "needle": "adsbot-google",
+      "name": "AdsBot-Google",
+      "operator": "Google Ads",
+      "category": "search_engine"
+    },
+    {
+      "needle": "mediapartners-google",
+      "name": "Mediapartners-Google",
+      "operator": "Google AdSense",
+      "category": "search_engine"
+    },
+    {
+      "needle": "googlebot",
+      "name": "Googlebot",
+      "operator": "Google Search",
+      "category": "search_engine"
+    },
+    {
+      "needle": "bingbot",
+      "name": "Bingbot",
+      "operator": "Microsoft Bing",
+      "category": "search_engine"
+    },
+    {
+      "needle": "yandexbot",
+      "name": "YandexBot",
+      "operator": "Yandex",
+      "category": "search_engine"
+    },
+    {
+      "needle": "baiduspider",
+      "name": "Baiduspider",
+      "operator": "Baidu",
+      "category": "search_engine"
+    },
+    {
+      "needle": "duckduckbot",
+      "name": "DuckDuckBot",
+      "operator": "DuckDuckGo",
+      "category": "search_engine"
+    },
+    {
+      "needle": "applebot",
+      "name": "Applebot",
+      "operator": "Apple",
+      "category": "search_engine"
+    },
+    {
+      "needle": "petalbot",
+      "name": "PetalBot",
+      "operator": "Huawei Petal Search",
+      "category": "search_engine"
+    },
+    {
+      "needle": "slurp",
+      "name": "Slurp",
+      "operator": "Yahoo",
+      "category": "search_engine"
+    },
+    {
+      "needle": "oai-searchbot",
+      "name": "OAI-SearchBot",
+      "operator": "OpenAI",
+      "category": "ai"
+    },
+    {
+      "needle": "gptbot",
+      "name": "GPTBot",
+      "operator": "OpenAI",
+      "category": "ai"
+    },
+    {
+      "needle": "claudebot",
+      "name": "ClaudeBot",
+      "operator": "Anthropic",
+      "category": "ai"
+    },
+    {
+      "needle": "perplexitybot",
+      "name": "PerplexityBot",
+      "operator": "Perplexity",
+      "category": "ai"
+    },
+    {
+      "needle": "bytespider",
+      "name": "Bytespider",
+      "operator": "ByteDance",
+      "category": "ai"
+    },
+    {
+      "needle": "amazonbot",
+      "name": "Amazonbot",
+      "operator": "Amazon",
+      "category": "ai"
+    },
+    {
+      "needle": "ccbot",
+      "name": "CCBot",
+      "operator": "Common Crawl",
+      "category": "ai"
+    },
+    {
+      "needle": "ahrefsbot",
+      "name": "AhrefsBot",
+      "operator": "Ahrefs",
+      "category": "seo_tool"
+    },
+    {
+      "needle": "semrushbot",
+      "name": "SemrushBot",
+      "operator": "Semrush",
+      "category": "seo_tool"
+    },
+    {
+      "needle": "mj12bot",
+      "name": "MJ12bot",
+      "operator": "Majestic",
+      "category": "seo_tool"
+    },
+    {
+      "needle": "dotbot",
+      "name": "DotBot",
+      "operator": "Moz",
+      "category": "seo_tool"
+    },
+    {
+      "needle": "facebookexternalhit",
+      "name": "facebookexternalhit",
+      "operator": "Meta link previews",
+      "category": "link_preview"
+    },
+    {
+      "needle": "twitterbot",
+      "name": "Twitterbot",
+      "operator": "X link previews",
+      "category": "link_preview"
+    },
+    {
+      "needle": "linkedinbot",
+      "name": "LinkedInBot",
+      "operator": "LinkedIn link previews",
+      "category": "link_preview"
+    },
+    {
+      "needle": "slackbot",
+      "name": "Slackbot",
+      "operator": "Slack link previews",
+      "category": "link_preview"
+    },
+    {
+      "needle": "discordbot",
+      "name": "Discordbot",
+      "operator": "Discord link previews",
+      "category": "link_preview"
+    },
+    {
+      "needle": "telegrambot",
+      "name": "TelegramBot",
+      "operator": "Telegram link previews",
+      "category": "link_preview"
+    }
+  ]
+}

@@ -5,6 +5,7 @@ import { type HowToStep, HowToSteps } from '@/components/HowToSteps';
 import { DocsCatalog } from '@/core/docs/docs-catalog';
 import { Link } from '@/core/router';
 import { SiteConfig } from '@/core/site/config';
+import { ToolCatalog } from '@/core/tools/tool-catalog';
 import DocNote from '@/layouts/DocsLayout/DocNote';
 import DocSection from '@/layouts/DocsLayout/DocSection';
 import DocsTable from '@/layouts/DocsLayout/DocsTable';
@@ -123,6 +124,13 @@ export const SetUpSection = () => {
       </p>
       <CodeSnippet code={DocsFunnelsContent.EXAMPLE_EVENT_CODE} showCopy={false} />
       <ScriptReadyNote method="track" />
+      {/* 设计稿 06 link slot → T2（2026-12-07）：更多配方与计算器在工具页。用 div 不用 p：`DocSection` 的 `[&>p]:text-[15px]` 会压过这里的小字 */}
+      <div className="text-sm leading-relaxed text-muted">
+        <FormattedMessage
+          id="docs.funnels.setup.toolLine"
+          values={{ link: (chunks: React.ReactNode[]) => <Link to={ToolCatalog.FUNNEL_CALCULATOR.path}>{chunks}</Link> }}
+        />
+      </div>
       <p>
         <FormattedMessage id="docs.funnels.setup.history" />
       </p>

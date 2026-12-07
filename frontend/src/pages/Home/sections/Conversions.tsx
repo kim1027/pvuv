@@ -1,8 +1,10 @@
-import { useIntl } from 'react-intl';
+import type React from 'react';
+import { FormattedMessage, useIntl } from 'react-intl';
 import { DocsCatalog } from '@/core/docs/docs-catalog';
 import type { DocsPath } from '@/core/docs/domain';
 import { Link } from '@/core/router';
 import { SiteConfig } from '@/core/site/config';
+import { ToolCatalog } from '@/core/tools/tool-catalog';
 import SectionHeading from '@/pages/Home/sections/SectionHeading';
 
 /**
@@ -25,7 +27,10 @@ class ConversionCards {
   ];
 }
 
-/** 「How do I track conversions and revenue?」：导语一句写清转化率的口径（只算真人），下面四张卡。 */
+/**
+ * 「How do I track conversions and revenue?」：导语一句写清转化率的口径（只算真人），下面四张卡。
+ * 卡下一行 muted 小字链到两张计算器工具页（设计稿 01 link slot → T2 / T3，2026-12-07）：首页给工具页一条带主词的入链。
+ */
 const Conversions = () => {
   const intl = useIntl();
   return (
@@ -53,6 +58,15 @@ const Conversions = () => {
           </div>
         ))}
       </div>
+      <p className="m-0 text-sm leading-relaxed text-muted">
+        <FormattedMessage
+          id="home.conversions.toolsLine"
+          values={{
+            rate: (chunks: React.ReactNode[]) => <Link to={ToolCatalog.RATE_CALCULATOR.path}>{chunks}</Link>,
+            funnel: (chunks: React.ReactNode[]) => <Link to={ToolCatalog.FUNNEL_CALCULATOR.path}>{chunks}</Link>,
+          }}
+        />
+      </p>
     </section>
   );
 };

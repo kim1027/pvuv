@@ -61,6 +61,9 @@ export default {
   'docs.funnels.stepType.page': 'Page',
   'docs.funnels.stepType.event': 'Event',
   'docs.funnels.setup.eventIntro': 'Step 2 is an event, so your site sends it when someone starts signing up:',
+  // 事件代码下面那一行（设计稿 06 link slot → T2，2026-12-07）：更多漏斗配方与计算器在工具页
+  'docs.funnels.setup.toolLine':
+    'More funnels to copy — checkout, lead form, blog to newsletter — and a calculator for your own numbers: <link>conversion funnel calculator</link>.',
   'docs.funnels.setup.history':
     'Funnels are worked out from the events you have already sent, so a new funnel covers your whole history as soon as you save it, and you can change any part of it later. If your site has no funnels yet, the page suggests a starter funnel built from your top pages and your first goal; add it with one click or build your own.',
   'docs.funnels.setup.note':

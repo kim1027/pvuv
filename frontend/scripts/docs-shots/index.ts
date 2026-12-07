@@ -10,6 +10,9 @@ import { type DemoSite, DocsShotsSettings, type ShotPage } from '@root/scripts/d
 import { LocalGuard } from '@root/scripts/docs-shots/local-guard';
 import { ShotCamera } from '@root/scripts/docs-shots/shot-camera';
 import { ShotManifest } from '@root/scripts/docs-shots/shot-manifest';
+import { FunnelCalculatorShots } from '@root/scripts/docs-shots/shot-pages/conversion-funnel-calculator';
+import { ConversionRateShots } from '@root/scripts/docs-shots/shot-pages/conversion-rate-calculator';
+import { CrawlerAgentsShots } from '@root/scripts/docs-shots/shot-pages/crawler-user-agents';
 import { FunnelDocShots } from '@root/scripts/docs-shots/shot-pages/set-up-conversion-funnel';
 import { UtmBuilderShots } from '@root/scripts/docs-shots/shot-pages/utm-builder';
 import { LocalChrome } from '@root/scripts/shared/local-chrome';
@@ -28,7 +31,13 @@ import { LocalChrome } from '@root/scripts/shared/local-chrome';
  */
 class DocsShotsRun {
   /** 这次要拍的页面；新的一组截图在 `shot-pages/` 加一个，再登记在这里。 */
-  private static readonly PAGES: readonly ShotPage[] = [UtmBuilderShots.PAGE, FunnelDocShots.PAGE];
+  private static readonly PAGES: readonly ShotPage[] = [
+    UtmBuilderShots.PAGE,
+    FunnelDocShots.PAGE,
+    CrawlerAgentsShots.PAGE,
+    FunnelCalculatorShots.PAGE,
+    ConversionRateShots.PAGE,
+  ];
 
   static main(): void {
     new DocsShotsRun().run().then(

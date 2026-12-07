@@ -233,13 +233,49 @@ export class DemoTrafficCatalog {
       interacted: false,
       secFetch: false,
       asn: 15169,
+      // 执行了脚本、进得了报表的具名爬虫。原来有一条 GPTBot：工具页 `/crawler-user-agents` 正说「多数 AI 爬虫不跑脚本、你多半看不到」，
+      // 截图里却列着 GPTBot，自相矛盾；2026-12-07 用户定换成 Applebot（会渲染页面的搜索爬虫，设计稿 Notes OPEN 17）。
+      // 工具页 T4 第 2 步截图的 alt 点了这四个名字（语言包 `tools.crawlers.where.crawlers.alt`），改这里要一起改。
       userAgents: [
         'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
         'Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)',
-        'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.2; +https://openai.com/gptbot)',
+        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_5) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/13.1.1 Safari/605.1.15 (Applebot/0.1; +http://www.apple.com/go/applebot)',
         'Mozilla/5.0 (compatible; AhrefsBot/7.0; +http://ahrefs.com/robot/)',
       ],
       score: { bot_score: 0, verdict: 'crawler', bot_flags: 0x8 | 0x10, score_stage: 'realtime' },
     },
   };
+
+  /**
+   * 工具页 T2 / T3 截图用的「网店」一段（2026-12-07 追加；这个做菜谱的小应用也卖菜谱书）。由 `DemoTraffic.applyStore` 安排，
+   * 用自己的随机种子：上面各段的随机序列一点不变，UTM 工具页与漏斗文档的截图数字不受影响。只加自定义事件与 `/products/*`、`/checkout`
+   * 两种页，不新增访问，所以真人访客仍是 6,666（`SOURCES` 本期之和）。
+   *
+   * 与页面上的文字对得上（改这里要连页面一起看）：
+   * - T3 `/conversion-rate-calculator`：网店示例 55 个买家 / 6,666 访客 / USD 1,653（`ToolConversionRateContent.EXAMPLES.shop`）=
+   *   52 × 30 + 3 × 31；Signup 212 个访客（3.2%，`EXAMPLES.signup`）；还有 Newsletter signup（用现成的 `newsletter_signup`）与
+   *   Contact form sent 两个目标凑成四张磁贴（设计稿 T3 W5）。
+   * - T2 `/conversion-funnel-calculator`：结账漏斗（一次访问内）4,800 → 620 → 410 → 55（`ToolFunnelCalculatorContent.BUILD_SAMPLE`）。
+   *   设计稿 W5 写的是正文示例的 236 个买家，但同一个演示站点上 `purchase` 只能有一个数，T3 的 55 与演示站点的 6,666 绑在一起，
+   *   所以以 55 为准（2026-12-07，待用户确认）。
+   */
+  static readonly STORE = {
+    products: ['/products/holiday-cookbook', '/products/weeknight-cookbook', '/products/baking-basics'],
+    /** 看过商品页 → 加购（事件 `add_to_cart`）→ 结账页 → 付款（事件 `purchase`），每期的人数。只从没进价格页漏斗的真人访问里挑。 */
+    checkout: { current: [4800, 620, 410, 55], previous: [4300, 540, 360, 48] },
+    /** 每单金额（美元）与单数，按顺序发给付款的人：本期 52 × 30 + 3 × 31 = 1,653。 */
+    orders: {
+      current: [
+        [52, 30],
+        [3, 31],
+      ],
+      previous: [[48, 30]],
+    },
+    /** 注册完成（事件 `signup`）与联系表单发出（事件 `contact_form_sent`）的真人访客数。 */
+    signup: { current: 212, previous: 190 },
+    contact: { current: 31, previous: 27 },
+    /** 机器人与可疑访客里有多少会打到商品页（漏斗的 Not counted）、多少会发假的 `signup`（目标的 Not counted）。 */
+    botProductsRate: 0.12,
+    botSignupRate: 0.03,
+  } as const;
 }

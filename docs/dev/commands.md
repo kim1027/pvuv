@@ -47,7 +47,7 @@ make deploy-edge-check      # 边缘 Worker dry-run（不发布）
 **浏览器 wasm**（`crates/uvmeter-wasm`，工具页 T4 的爬虫检查器，2026-12-07）：
 
 ```bash
-make wasm         # 编 core 的爬虫判定到 frontend/src/core/wasm/（.wasm + JS 胶水 + .d.ts + 名录快照 crawler-catalog.json + SOURCE_HASH），产物入库
+make wasm         # 编 core 的爬虫判定到 frontend/src/core/wasm/（.wasm + JS 胶水 + .d.ts + 关键词与名录快照 crawler-catalog.json + SOURCE_HASH），产物入库
 make wasm-check   # 产物是否过期（比对输入文件指纹，make lint 的最后一步）
 ```
 

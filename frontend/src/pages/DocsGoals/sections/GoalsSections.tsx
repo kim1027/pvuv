@@ -4,6 +4,7 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import { CodeSnippet } from '@/components/CodeSnippet';
 import { DocsCatalog } from '@/core/docs/docs-catalog';
 import { Link } from '@/core/router';
+import { ToolCatalog } from '@/core/tools/tool-catalog';
 import DocNote from '@/layouts/DocsLayout/DocNote';
 import DocSection from '@/layouts/DocsLayout/DocSection';
 import DocsTable from '@/layouts/DocsLayout/DocsTable';
@@ -136,6 +137,16 @@ export const CountingSection = () => {
       <p>
         <FormattedMessage id="docs.goals.counting.example" />
       </p>
+      {/*
+       * 设计稿 T3 文件头「/docs/track-conversion-goals links to T3 once」（2026-12-07）：紧跟转化率的示例，链到转化率计算器。
+       * 用 div 不用 p：`DocSection` 的 `[&>p]:text-[15px]` 会压过这里的小字
+       */}
+      <div className="text-sm leading-relaxed text-muted">
+        <FormattedMessage
+          id="docs.goals.counting.toolLine"
+          values={{ link: (chunks: React.ReactNode[]) => <Link to={ToolCatalog.RATE_CALCULATOR.path}>{chunks}</Link> }}
+        />
+      </div>
       <p>
         <FormattedMessage id="docs.goals.counting.key" />
       </p>

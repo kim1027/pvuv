@@ -12,6 +12,9 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SplatRouteImport } from './routes/$'
 import { Route as ConsoleRouteImport } from './routes/_console'
+import { Route as ConversionFunnelCalculatorRouteImport } from './routes/conversion-funnel-calculator'
+import { Route as ConversionRateCalculatorRouteImport } from './routes/conversion-rate-calculator'
+import { Route as CrawlerUserAgentsRouteImport } from './routes/crawler-user-agents'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PricingRouteImport } from './routes/pricing'
@@ -52,6 +55,23 @@ const SplatRoute = SplatRouteImport.update({
 } as any)
 const ConsoleRoute = ConsoleRouteImport.update({
   id: '/_console',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConversionFunnelCalculatorRoute =
+  ConversionFunnelCalculatorRouteImport.update({
+    id: '/conversion-funnel-calculator',
+    path: '/conversion-funnel-calculator',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ConversionRateCalculatorRoute =
+  ConversionRateCalculatorRouteImport.update({
+    id: '/conversion-rate-calculator',
+    path: '/conversion-rate-calculator',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const CrawlerUserAgentsRoute = CrawlerUserAgentsRouteImport.update({
+  id: '/crawler-user-agents',
+  path: '/crawler-user-agents',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
@@ -203,6 +223,9 @@ const ConsoleSitesSiteIdSourcesRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
+  '/conversion-funnel-calculator': typeof ConversionFunnelCalculatorRoute
+  '/conversion-rate-calculator': typeof ConversionRateCalculatorRoute
+  '/crawler-user-agents': typeof CrawlerUserAgentsRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/pricing': typeof PricingRoute
@@ -234,6 +257,9 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
+  '/conversion-funnel-calculator': typeof ConversionFunnelCalculatorRoute
+  '/conversion-rate-calculator': typeof ConversionRateCalculatorRoute
+  '/crawler-user-agents': typeof CrawlerUserAgentsRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/pricing': typeof PricingRoute
@@ -267,6 +293,9 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
   '/_console': typeof ConsoleRouteWithChildren
+  '/conversion-funnel-calculator': typeof ConversionFunnelCalculatorRoute
+  '/conversion-rate-calculator': typeof ConversionRateCalculatorRoute
+  '/crawler-user-agents': typeof CrawlerUserAgentsRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/pricing': typeof PricingRoute
@@ -300,6 +329,9 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/$'
+    | '/conversion-funnel-calculator'
+    | '/conversion-rate-calculator'
+    | '/crawler-user-agents'
     | '/forgot-password'
     | '/login'
     | '/pricing'
@@ -331,6 +363,9 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/$'
+    | '/conversion-funnel-calculator'
+    | '/conversion-rate-calculator'
+    | '/crawler-user-agents'
     | '/forgot-password'
     | '/login'
     | '/pricing'
@@ -363,6 +398,9 @@ export interface FileRouteTypes {
     | '/'
     | '/$'
     | '/_console'
+    | '/conversion-funnel-calculator'
+    | '/conversion-rate-calculator'
+    | '/crawler-user-agents'
     | '/forgot-password'
     | '/login'
     | '/pricing'
@@ -396,6 +434,9 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SplatRoute: typeof SplatRoute
   ConsoleRoute: typeof ConsoleRouteWithChildren
+  ConversionFunnelCalculatorRoute: typeof ConversionFunnelCalculatorRoute
+  ConversionRateCalculatorRoute: typeof ConversionRateCalculatorRoute
+  CrawlerUserAgentsRoute: typeof CrawlerUserAgentsRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   LoginRoute: typeof LoginRoute
   PricingRoute: typeof PricingRoute
@@ -435,6 +476,27 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof ConsoleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/conversion-funnel-calculator': {
+      id: '/conversion-funnel-calculator'
+      path: '/conversion-funnel-calculator'
+      fullPath: '/conversion-funnel-calculator'
+      preLoaderRoute: typeof ConversionFunnelCalculatorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/conversion-rate-calculator': {
+      id: '/conversion-rate-calculator'
+      path: '/conversion-rate-calculator'
+      fullPath: '/conversion-rate-calculator'
+      preLoaderRoute: typeof ConversionRateCalculatorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/crawler-user-agents': {
+      id: '/crawler-user-agents'
+      path: '/crawler-user-agents'
+      fullPath: '/crawler-user-agents'
+      preLoaderRoute: typeof CrawlerUserAgentsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/forgot-password': {
@@ -664,6 +726,9 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SplatRoute: SplatRoute,
   ConsoleRoute: ConsoleRouteWithChildren,
+  ConversionFunnelCalculatorRoute: ConversionFunnelCalculatorRoute,
+  ConversionRateCalculatorRoute: ConversionRateCalculatorRoute,
+  CrawlerUserAgentsRoute: CrawlerUserAgentsRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   LoginRoute: LoginRoute,
   PricingRoute: PricingRoute,

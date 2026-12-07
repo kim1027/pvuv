@@ -21,11 +21,20 @@ export class CatalogEntry {
         wasm.__wbg_catalogentry_free(ptr, 0);
     }
     /**
-     * @returns {boolean}
+     * 同 [`KnownCrawlerView::category`]。
+     * @returns {string}
      */
-    get ai() {
-        const ret = wasm.__wbg_get_catalogentry_ai(this.__wbg_ptr);
-        return ret !== 0;
+    get category() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.__wbg_get_catalogentry_category(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
     }
     /**
      * @returns {string}
@@ -158,6 +167,16 @@ export class Crawlers {
         const ret = wasm.crawlers_check(ptr0, len0);
         return CrawlerCheckResult.__wrap(ret);
     }
+    /**
+     * 「算不算爬虫」的关键词，按判定顺序（`CrawlerMatcher`）。页面列出这几个词，与名录一起进快照。
+     * @returns {string[]}
+     */
+    static needles() {
+        const ret = wasm.crawlers_needles();
+        var v1 = getArrayJsValueFromWasm0(ret[0], ret[1]);
+        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+        return v1;
+    }
 }
 if (Symbol.dispose) Crawlers.prototype[Symbol.dispose] = Crawlers.prototype.free;
 
@@ -182,11 +201,21 @@ export class KnownCrawlerView {
         wasm.__wbg_knowncrawlerview_free(ptr, 0);
     }
     /**
-     * @returns {boolean}
+     * core `CrawlerCategory::key()` 的写法（`search_engine` / `ai` / `seo_tool` / `link_preview` / `other`）。
+     * 给字符串而不是 wasm-bindgen 的枚举：JS 侧拿到的是数字下标，前端还得再对一张表；名录快照（JSON）里也是可读的字。
+     * @returns {string}
      */
-    get ai() {
-        const ret = wasm.__wbg_get_knowncrawlerview_ai(this.__wbg_ptr);
-        return ret !== 0;
+    get category() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.__wbg_get_knowncrawlerview_category(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
     }
     /**
      * @returns {string}
@@ -267,6 +296,11 @@ function __wbg_get_imports() {
         },
         __wbg_catalogentry_new: function(arg0) {
             const ret = CatalogEntry.__wrap(arg0);
+            return ret;
+        },
+        __wbindgen_generic_0000000000000001: function(arg0, arg1) {
+            // Cast intrinsic for `Ref(String) -> Externref`.
+            const ret = getStringFromWasm0(arg0, arg1);
             return ret;
         },
         __wbindgen_init_externref_table: function() {

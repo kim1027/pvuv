@@ -20,7 +20,7 @@ export class PrerenderRoutes {
    * 「Signed-in users」搬去新的文档页（同日加 `/docs` 总览与四篇功能文档，各页 `seo.ts` 的 updated 与这里一致），
    * 条款与隐私 2026-12-05 把发信服务商从 Resend 换成 Cloudflare、2026-12-06 补上邮箱 + 密码登录与 Turnstile
    * （各页 `seo.ts` / 各文件的 `updated`，改文时一起改），条款 2026-12-07 又改了一次（去掉广告防护的两句、Eligibility 补上邮箱 + 密码）；
-   * 工具页 `/utm-builder` 2026-12-07 上线；首页文案常随版本小改，不写。
+   * 工具页 `/utm-builder` 2026-12-07 上线，同日另三张（漏斗计算器、转化率计算器、爬虫 UA）同批上线；首页文案常随版本小改，不写。
    */
   static readonly ALL: readonly PrerenderRoute[] = [
     { path: '/', h1: 'required' },
@@ -33,6 +33,10 @@ export class PrerenderRoutes {
     { path: '/pricing', h1: 'required', lastmod: '2026-12-03' },
     // 免费工具页（2026-12-07 起，设计稿 T1）
     { path: '/utm-builder', h1: 'required', lastmod: '2026-12-07' },
+    // 另三张工具页（2026-12-07 同批，设计稿 T2–T4）
+    { path: '/conversion-funnel-calculator', h1: 'required', lastmod: '2026-12-07' },
+    { path: '/conversion-rate-calculator', h1: 'required', lastmod: '2026-12-07' },
+    { path: '/crawler-user-agents', h1: 'required', lastmod: '2026-12-07' },
     { path: '/terms', h1: 'required', lastmod: '2026-12-07' },
     { path: '/privacy', h1: 'required', lastmod: '2026-12-06' },
   ];

@@ -9,6 +9,33 @@
 export default {
   // ---- 工具目录（`ToolCatalog`）：页脚 TOOLS 栏、面包屑、WebApplication 里的短名 ----
   'tools.catalog.utmBuilder.nav': 'UTM builder',
+  // 2026-12-07 T2–T4（设计稿 SiteFooter「TOOLS gains T2–T4」）：短名；短名不含主词的，`title` 补上这一页的主词
+  'tools.catalog.funnelCalculator.nav': 'Funnel calculator',
+  'tools.catalog.funnelCalculator.title': 'Conversion funnel calculator',
+  'tools.catalog.rateCalculator.nav': 'Conversion rate calculator',
+  'tools.catalog.crawlerAgents.nav': 'Crawler user agents',
+  'tools.catalog.crawlerAgents.title': 'Crawler user agent list and checker',
+
+  // ---- 工具页共用的字（2026-12-07 T2 起；`layouts/ToolLayout` 与各计算器卡，设计稿 KitV2 09 / 10）----
+  // T1 `/utm-builder` 的同名几条（`tools.utm.intro.*`、`tools.utm.related.kicker`）先留在原处：那一页的公开产物要零差异，迁过来另做
+  'tools.common.breadcrumbLabel': 'Breadcrumb',
+  'tools.common.home': 'Home',
+  'tools.common.kicker': 'Free tool',
+  'tools.common.related': 'Related',
+  // 蓝色标签（KitV2 10：数字不是你自己的事实时标出来；`Tag` 会转大写）
+  'tools.common.sample': 'Sample',
+  'tools.common.sampleNumbers': 'Sample numbers',
+  'tools.common.estimate': 'Estimate',
+  // 计算器卡（T2 / T3 同一套写法）
+  'tools.common.tryExample': 'Try an example:',
+  'tools.common.tryExampleGroup': 'Load an example',
+  'tools.common.tryNumbers': 'Try these numbers in the calculator ↑',
+  'tools.common.copyResults': 'Copy results',
+  'tools.common.clear': 'Clear',
+  'tools.common.inBrowser': 'Free, no sign-up. Worked out in your browser.',
+  // 剪贴板不可用（非安全上下文、被浏览器拒）时如实说，不假装成功；结果是图表，没有一段字可以让人自己选中，所以不说「select and copy」
+  'tools.common.copyFailed': 'Couldn’t copy automatically: your browser blocked the clipboard.',
+  'tools.common.closingAction': 'Start free →',
 
   // ---- `/utm-builder` 的 head（`ToolUtmBuilderSeo`；选词存档 `docs/seo/2026-12-07-en-home-longtail-serp.md` §2.4、§3、§4.1）----
   // 47 字符；同义词 utm link generator 放 title 后半

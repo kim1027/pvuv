@@ -12,11 +12,11 @@ import { ShotArea } from '@root/scripts/docs-shots/shot-area';
  */
 export class FunnelDocShots {
   /** 上下留的空：小于卡片与弹窗各段之间的 16，不带进相邻那段的边或字。 */
-  private static readonly PAD = 12;
+  static readonly PAD = 12;
   /** 弹窗截图的宽：弹窗 620 宽，截 758 宽（文档栏的宽）带一点两侧遮罩，放进文档栏是原大、不放大（KitV2 08）。 */
-  private static readonly DIALOG_WIDTH = 758;
+  static readonly DIALOG_WIDTH = 758;
   /** 第 1 步在 16.2 卡片顶上再带多少：看得出选中漏斗的报表在下面，又不抢「+ New funnel」的戏。 */
-  private static readonly REPORT_PEEK = 100;
+  static readonly REPORT_PEEK = 100;
 
   static readonly PAGE: ShotPage = {
     page: 'set-up-conversion-funnel',
@@ -88,24 +88,24 @@ export class FunnelDocShots {
    * 等 16 整页算完：磁贴里还在算的数字与对比都显示「…」（`FunnelView.tiles`），后台算完前 `FunnelsStore` 每 3 秒静默重拉，
    * 两次重拉之间网络是空闲的，所以光等网络空闲不够，要等「…」都不见了。
    */
-  private static async ready(page: Page): Promise<void> {
+  static async ready(page: Page): Promise<void> {
     await DemoBrowser.settle(page);
     await page.waitForFunction(() => !document.querySelector('section[aria-label="Funnels"]')?.textContent?.includes('…'), undefined, {
       timeout: 60_000,
     });
   }
 
-  private static dialog(page: Page): Locator {
+  static dialog(page: Page): Locator {
     return page.getByRole('dialog');
   }
 
   /** 16.2 选中漏斗每一步的卡。 */
-  private static stepsCard(page: Page): Locator {
+  static stepsCard(page: Page): Locator {
     return page.locator('section[aria-labelledby="uv-funnel-steps"]');
   }
 
-  /** M5 的第 `index` 步：先点类型（Page / Event），再填路径或事件名。 */
-  private static async setStep(dialog: Locator, index: number, kind: 'Page' | 'Event', pattern: string): Promise<void> {
+  /** M5 的第 `index` 步：先点类型（Page / Event），再填路径或事件名。工具页 T2 的截图（`FunnelCalculatorShots`）也用这几个。 */
+  static async setStep(dialog: Locator, index: number, kind: 'Page' | 'Event', pattern: string): Promise<void> {
     const row = dialog.locator('ol > li').nth(index);
     await row.getByRole('button', { name: kind, exact: true }).click();
     await row.getByRole('textbox').fill(pattern);

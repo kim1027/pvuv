@@ -34,8 +34,10 @@ pub struct KnownCrawlerView {
     pub name: String,
     #[wasm_bindgen(readonly)]
     pub operator: String,
+    /// core `CrawlerCategory::key()` 的写法（`search_engine` / `ai` / `seo_tool` / `link_preview` / `other`）。
+    /// 给字符串而不是 wasm-bindgen 的枚举：JS 侧拿到的是数字下标，前端还得再对一张表；名录快照（JSON）里也是可读的字。
     #[wasm_bindgen(readonly)]
-    pub ai: bool,
+    pub category: String,
 }
 
 /// 名录全表的一行：多一列 `needle`（判定用的小写子串，页面「LOOK FOR」一列）。
@@ -48,8 +50,9 @@ pub struct CatalogEntry {
     pub name: String,
     #[wasm_bindgen(readonly)]
     pub operator: String,
+    /// 同 [`KnownCrawlerView::category`]。
     #[wasm_bindgen(readonly)]
-    pub ai: bool,
+    pub category: String,
 }
 
 /// 一次检查的结果。`is_crawler` 为假时 `matched` 与 `known` 都是 `undefined`。
@@ -97,13 +100,22 @@ impl Crawlers {
                 needle: needle.to_owned(),
                 name: crawler.name.to_owned(),
                 operator: crawler.operator.to_owned(),
-                ai: crawler.ai,
+                category: crawler.category.key().to_owned(),
             })
             .collect()
     }
 
+    /// 「算不算爬虫」的关键词，按判定顺序（`CrawlerMatcher`）。页面列出这几个词，与名录一起进快照。
+    pub fn needles() -> Vec<String> {
+        CrawlerMatcher::default().needles().map(str::to_owned).collect()
+    }
+
     fn view(crawler: KnownCrawler) -> KnownCrawlerView {
-        KnownCrawlerView { name: crawler.name.to_owned(), operator: crawler.operator.to_owned(), ai: crawler.ai }
+        KnownCrawlerView {
+            name: crawler.name.to_owned(),
+            operator: crawler.operator.to_owned(),
+            category: crawler.category.key().to_owned(),
+        }
     }
 
     /// core 给的是 UTF-8 字节区间，JS 字符串按 UTF-16 编址：UA 里只要有一个非 ASCII 字符（粘贴来的引号、全角空格），
