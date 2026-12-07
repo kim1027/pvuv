@@ -1,9 +1,11 @@
-import { createRootRouteWithContext, HeadContent, Outlet, Scripts } from '@tanstack/react-router';
+import { createRootRouteWithContext, HeadContent, Outlet, Scripts, useRouterState } from '@tanstack/react-router';
 import type React from 'react';
 import { useEffect } from 'react';
 import appCss from '@root/tailwind.css?url';
 import { AppIntlProvider } from '@/components/AppIntlProvider';
 import { GlobalToast } from '@/components/GlobalToast';
+import { LocaleTags } from '@/core/locale/locale-tags';
+import { PageLanguage } from '@/core/locale/page-language';
 import { EmbedSnippet, SiteConfig } from '@/core/site/config';
 import { ThemeDocument } from '@/core/theme/theme-document';
 import type { RouterContext } from '@/routes/-domain';
@@ -37,9 +39,13 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 });
 
 function Document({ children }: { children: React.ReactNode }) {
+  // `<html lang>` 按地址（2026-12-07 i18n 第 2 期）：公开页是那一页的语言（`/zh/…` → `zh-CN`）；应用页（控制台、登录）与 SPA 外壳
+  // 仍写 `en`——控制台要到第 3 期才有中文，外壳在知道访客选哪种语言之前就已经是一份静态 HTML
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const lang = LocaleTags.html(PageLanguage.ofPublicPage(pathname) ?? PageLanguage.DEFAULT);
   return (
     // suppressHydrationWarning：启动脚本在 React 接管前给 <html> 加了 data-theme，服务端 HTML 里没有，这是预期内的不一致（只管这一层）
-    <html lang="en" suppressHydrationWarning>
+    <html lang={lang} suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>

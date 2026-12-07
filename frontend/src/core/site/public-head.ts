@@ -1,3 +1,6 @@
+import type { ContentLanguage } from '@/core/locale/domain';
+import { LocaleTags } from '@/core/locale/locale-tags';
+import { PageLanguage } from '@/core/locale/page-language';
 import { SiteConfig } from '@/core/site/config';
 import { SiteUrl } from '@/core/site/site-url';
 
@@ -18,15 +21,21 @@ export interface PublicHeadInput {
  *
  * - canonical 与 og:url = `SiteUrl.canonical(path)`（正式站绝对地址，预览站上也指向正式站）；
  * - `robots: index, follow` 写在 HTML 里；预览域名由 Worker 整站加 `X-Robots-Tag: noindex`（响应头更严，搜索引擎取严的那个）；
- * - `<link rel="alternate" type="text/markdown">` 指向这一页的 `.md`（GEO，构建后一步写出那份文件）。
+ * - `<link rel="alternate" type="text/markdown">` 指向这一页的 `.md`（GEO，构建后一步写出那份文件）；
+ * - **各语言版本**（2026-12-07 i18n 第 2 期，系统设计 §2 / §4）：按地址推出这一页在各已发布语言下的地址（`PageLanguage.alternates`），
+ *   每种语言一组 hreflang（中文 `zh-CN` + `zh`，与 sitemap 同一份 `PageLanguage.hreflangs`）、自指也写、`x-default` 指英文；`og:locale` 是这一页的语言，
+ *   其余语言写 `og:locale:alternate`。按地址算、不按 `IntlProvider`：`head()` 里读不到它（§2）。这几项都**追加在原有各项之后**，
+ *   英文页与改前相比只多这几行。
  */
 export class PublicHead {
   /**
-   * @param input 这一页的地址、标题、描述与结构化数据
+   * @param input 这一页的地址、标题、描述与结构化数据（`path` 是这一页自己的地址，中文页带 `/zh`）
    * @returns TanStack 路由 `head()` 要的对象
    */
   static of(input: PublicHeadInput) {
     const url = SiteUrl.canonical(input.path);
+    const language = PageLanguage.ofPath(input.path);
+    const alternates = PageLanguage.alternates(input.path);
     return {
       meta: [
         { title: input.title },
@@ -38,12 +47,29 @@ export class PublicHead {
         { property: 'og:description', content: input.description },
         { property: 'og:url', content: url },
         { name: 'twitter:card', content: 'summary' },
+        ...PublicHead.ogLocales(language, alternates),
       ],
       links: [
         { rel: 'canonical', href: url },
         { rel: 'alternate', type: 'text/markdown', href: SiteUrl.markdown(input.path) },
+        ...PageLanguage.hreflangs(input.path).map(({ hreflang, path }) => ({
+          rel: 'alternate',
+          hrefLang: hreflang,
+          href: SiteUrl.canonical(path),
+        })),
       ],
       scripts: (input.jsonLd ?? []).map((data) => ({ type: 'application/ld+json', children: JSON.stringify(data) })),
     };
+  }
+
+  /** `og:locale`（这一页的语言）与 `og:locale:alternate`（其余已发布语言）。只有一种语言时同样不写。 */
+  private static ogLocales(language: ContentLanguage, alternates: ReturnType<typeof PageLanguage.alternates>) {
+    if (alternates.length < 2) return [];
+    return [
+      { property: 'og:locale', content: LocaleTags.og(language) },
+      ...alternates
+        .filter((one) => one.language !== language)
+        .map((one) => ({ property: 'og:locale:alternate', content: LocaleTags.og(one.language) })),
+    ];
   }
 }

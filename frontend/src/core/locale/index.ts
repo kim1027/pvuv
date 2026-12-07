@@ -16,8 +16,8 @@ import { PageLanguage } from '@/core/locale/page-language';
  * 3. 没选过 → 浏览器语言（`zh*` → zh）；
  * 4. 都认不出 → 英文。
  *
- * 这种语言还没发布（`PageLanguage.isLive`）或没有语言包（`LocaleBundles.available`）时不切过去，给英文：
- * 第 1 期（2026-12-07）中文是草稿，所以控制台永远是英文，与抽语言包之前一致。
+ * 这种语言的控制台还没译好（{@link APP_LANGUAGES}）、还没发布（`PageLanguage.isLive`）或没有语言包（`LocaleBundles.available`）时
+ * 不切过去，给英文：第 1 期中文是草稿；第 2 期（2026-12-07）中文公开页发布了、控制台还没译，所以控制台仍然永远是英文。
  *
  * ## 只管应用页
  *
@@ -29,6 +29,12 @@ import { PageLanguage } from '@/core/locale/page-language';
  * 当前语言一开始永远是英文（服务端 / 预渲染也是），接管之后才 {@link prepare}：预渲染的英文 HTML 必须在同样的英文上接管。
  */
 export class AppLocale {
+  /**
+   * 应用页（控制台、登录注册）已经译好的语言。2026-12-07 第 2 期中文公开页发布、中文语言包也登记了（`LocaleBundles`），但控制台模块
+   * （`src/locales/zh` 里标「第 3 期翻译」的那几份）还是英文原文：这时切过去会是中英夹杂、日期按中文写的控制台，所以第 3 期译完再加 `zh`。
+   */
+  private static readonly APP_LANGUAGES: readonly ContentLanguage[] = ['en'];
+
   /** 界面正在用的语言（MobX 可观察：根路由的 `IntlProvider` 跟着它换文案）。服务端 / 预渲染永远是英文。 */
   private static readonly active = observable.box<ContentLanguage>(LocaleTags.FALLBACK);
 
@@ -53,10 +59,12 @@ export class AppLocale {
    * 公开页的 `head()` 传这一页的语言（`PageLanguage.ofPublicPage(path)`）：`head()` 里读不到 `IntlProvider`，按地址算（§2）。
    */
   static intl(language: ContentLanguage = AppLocale.current()): IntlShape {
+    const messages = AppLocale.messages(language);
     const existing = AppLocale.intls.get(language);
-    if (existing) return existing;
+    // 缓存按文案表认：语言包还没下载完时拿到的是英文兜底，那一份不能当这种语言的定稿缓存下来
+    if (existing && existing.messages === messages) return existing;
     const intl = createIntl(
-      { locale: LocaleTags.intl(language), defaultLocale: LocaleTags.intl(LocaleTags.FALLBACK), messages: AppLocale.messages(language) },
+      { locale: LocaleTags.intl(language), defaultLocale: LocaleTags.intl(LocaleTags.FALLBACK), messages },
       AppLocale.cache,
     );
     AppLocale.intls.set(language, intl);
@@ -89,17 +97,26 @@ export class AppLocale {
   /** 切换语言并**记住这个选择**。下载失败时抛出，界面停在原来的语言。 */
   static async apply(language: ContentLanguage): Promise<void> {
     await AppLocale.switchTo(language);
+    AppLocale.remember(language);
+  }
+
+  /**
+   * 记住访客选的语言，不切界面（页脚的语言切换、打开过某种语言的公开页时用；第 2 期 2026-12-07）。
+   * 应用页下次 {@link prepare} 时按它切——前提是那种语言的控制台已经译好（{@link APP_LANGUAGES}）。
+   */
+  static remember(language: ContentLanguage): void {
     try {
       window.localStorage.setItem(LocaleTags.STORAGE_KEY, language);
     } catch {
-      // 隐私模式 / 禁用存储时存不下选择，这一次照样切
+      // 隐私模式 / 禁用存储时存不下，不影响这一页
     }
   }
 
-  /** 用户选过的或浏览器的语言；还没发布或没有语言包的给英文。 */
+  /** 用户选过的或浏览器的语言；控制台还没译好、还没发布或没有语言包的给英文。 */
   private static detect(): ContentLanguage {
     const language = AppLocale.stored() ?? AppLocale.fromBrowser();
-    return PageLanguage.isLive(language) && LocaleBundles.available(language) ? language : LocaleTags.FALLBACK;
+    const ready = AppLocale.APP_LANGUAGES.includes(language) && PageLanguage.isLive(language) && LocaleBundles.available(language);
+    return ready ? language : LocaleTags.FALLBACK;
   }
 
   private static async switchTo(language: ContentLanguage): Promise<void> {

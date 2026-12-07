@@ -61,9 +61,19 @@ export class ToolCrawlerAgentsContent {
    * 公开页上显示的运营方。
    * @param crawler 名录里的一个爬虫（按名字查映射）
    */
-  static operator(crawler: { name: string; operator: string }): string {
-    return ToolCrawlerAgentsContent.PUBLIC_OPERATOR[crawler.name] ?? crawler.operator;
+  static operator(intl: IntlShape, crawler: { name: string; operator: string }): string {
+    const operator = ToolCrawlerAgentsContent.PUBLIC_OPERATOR[crawler.name] ?? crawler.operator;
+    if (!operator.endsWith(ToolCrawlerAgentsContent.LINK_PREVIEW_SUFFIX)) return operator;
+    const brand = operator.slice(0, -ToolCrawlerAgentsContent.LINK_PREVIEW_SUFFIX.length);
+    return intl.formatMessage({ id: 'tools.crawlers.operator.linkPreview' }, { brand });
   }
+
+  /**
+   * core 名录里链接预览类的运营方写成「Meta link previews」这种「品牌 + link previews」（只有一份名录，是英文、不进语言包）。
+   * 中文页上品牌照原样、后半句要译（2026-12-07 i18n 第 2 期：公开页不露英文），所以按这个固定后缀拆开、经语言包
+   * `tools.crawlers.operator.linkPreview` 拼回——英文那句与 core 原文逐字相同。core 改了写法时这里认不出，原样显示，不会出错。
+   */
+  private static readonly LINK_PREVIEW_SUFFIX = ' link previews';
 
   /** 各类别的单数名（检查器「运营方 · 类别」那句）。 */
   static readonly CATEGORY: Readonly<Record<CrawlerCategory, MessageDescriptor>> = {

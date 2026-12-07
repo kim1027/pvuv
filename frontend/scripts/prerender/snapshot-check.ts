@@ -1,4 +1,8 @@
+import { LocaleTags } from '@/core/locale/locale-tags';
+import { PageLanguage } from '@/core/locale/page-language';
 import { SiteUrl } from '@/core/site/site-url';
+import en from '@/locales/en';
+import { messages as zh } from '@/locales/zh';
 import { type CapturedPage, type CheckIssue, type PrerenderRoute, PrerenderSettings } from './domain';
 
 /**
@@ -9,10 +13,14 @@ import { type CapturedPage, type CheckIssue, type PrerenderRoute, PrerenderSetti
  * canonical = `SiteUrl.canonical(path)`、og:url 同 canonical、指向 `.md` 的 alternate、robots `index, follow`、Markdown 恰好一个 `# `。
  * 不能有：登录后的入口（「Open console」：公开页是游客视角，登录态只能在浏览器接管后出现）、没有 `alt` 属性的 `<img>`、已作废的说法（{@link retracted}，`llms.txt` 的手写要点同查）。
  * 警告：meta description 超过 `PrerenderSettings.DESCRIPTION_MAX`。跨页：除首页外每页至少有一个别的公开页链进来（{@link orphans}）。
+ * 2026-12-07 i18n 第 2 期加：`<html lang>` 是这一页的语言、hreflang 与 `PageLanguage.hreflangs` 逐条相同、跨页双向（{@link reciprocal}）。
  */
 export class SnapshotCheck {
-  /** 登录后才有的文字（`pages/Home/sections/EntryLink` 的 `signedIn`）；出现在预渲染里说明有人把登录态带进了服务端渲染。 */
-  private static readonly SIGNED_IN_MARKERS: readonly string[] = ['Open console'];
+  /**
+   * 登录后才有的文字（`layouts/PublicLayout/EntryLink` 的 `signedIn`）；出现在预渲染里说明有人把登录态带进了服务端渲染。
+   * 每种语言一条，取自语言包（2026-12-07 i18n 第 2 期起中文页查「进入控制台」），不手抄译文。
+   */
+  private static readonly SIGNED_IN_MARKERS: readonly string[] = [en, zh].map((messages) => messages['shell.entry.openConsole']);
 
   /**
    * 已经作废、任何公开产物（页面 Markdown、`llms.txt` 的要点）里都不能再出现的说法，及其出处。
@@ -53,7 +61,10 @@ export class SnapshotCheck {
       issues.push({ path: route.path, level: route.h1 === 'required' ? 'error' : 'warn', message: `expected exactly one <h1>, found ${h1}` });
     }
 
-    if (!/^\s*(<!DOCTYPE[^>]*>\s*)?<html\b[^>]*\blang="[^"]+"/i.test(html)) error('expected <html lang="…">');
+    // `<html lang>` 要是这一页的语言（2026-12-07 i18n 第 2 期：`/zh/…` 是 `zh-CN`，英文页仍是 `en`）
+    const lang = html.match(/^\s*(?:<!DOCTYPE[^>]*>\s*)?<html\b[^>]*\blang="([^"]+)"/i)?.[1];
+    const expectedLang = LocaleTags.html(PageLanguage.ofPath(route.path));
+    if (lang !== expectedLang) error(`expected <html lang="${expectedLang}">, found ${lang ? `"${lang}"` : 'none'}`);
 
     const titles = SnapshotCheck.count(head, /<title\b/g);
     if (titles !== 1 || !page.title.trim()) error(`expected one non-empty <title> in <head>, found ${titles}`);
@@ -84,6 +95,16 @@ export class SnapshotCheck {
     const robots = SnapshotCheck.tags(head, 'meta', 'name', 'robots');
     if (robots.length !== 1 || SnapshotCheck.attrOf(robots[0], 'content') !== 'index, follow') {
       error('expected one robots meta with "index, follow" (does the route head() use PublicHead.of?)');
+    }
+
+    // hreflang：与 `PageLanguage.hreflangs` 推出的那一组逐条相同（各语言含自己、`x-default`），不多不少。各页都按同一条规则写，
+    // 所以 A 列了 B、B 也一定列了 A；目标页确实存在、且回指本页由 {@link reciprocal} 跨页再核一遍
+    const hreflangs = SnapshotCheck.hreflangsOf(head);
+    const wanted = PageLanguage.hreflangs(route.path).map(({ hreflang, path }) => `${hreflang} ${SiteUrl.canonical(path)}`);
+    const missing = wanted.filter((one) => !hreflangs.includes(one));
+    const extra = hreflangs.filter((one) => !wanted.includes(one));
+    if (missing.length > 0 || extra.length > 0) {
+      error(`hreflang links differ from PageLanguage.hreflangs: missing [${missing.join(', ')}], unexpected [${extra.join(', ')}]`);
     }
 
     for (const marker of SnapshotCheck.SIGNED_IN_MARKERS) {
@@ -118,6 +139,33 @@ export class SnapshotCheck {
       }));
   }
 
+  /**
+   * hreflang 双向（Google 的要求：A 指 B 而 B 不指回 A，两条都被忽略）：每页 `<head>` 里每条 hreflang 指向的页都在这次构建里，
+   * 且那一页的 hreflang 也指回这一页。
+   */
+  static reciprocal(pages: readonly CapturedPage[]): CheckIssue[] {
+    const byUrl = new Map(pages.map((page) => [SiteUrl.canonical(page.path), page]));
+    return pages.flatMap((page) => {
+      const self = SiteUrl.canonical(page.path);
+      const head = page.html.slice(0, page.html.indexOf('</head>'));
+      return SnapshotCheck.hreflangsOf(head).flatMap((entry) => {
+        const target = entry.slice(entry.indexOf(' ') + 1);
+        const other = byUrl.get(target);
+        if (!other) return [{ path: page.path, level: 'error' as const, message: `hreflang points to ${target}, which is not a prerendered page` }];
+        const back = SnapshotCheck.hreflangsOf(other.html.slice(0, other.html.indexOf('</head>'))).some((one) => one.endsWith(` ${self}`));
+        return back ? [] : [{ path: page.path, level: 'error' as const, message: `hreflang points to ${target}, which does not point back` }];
+      });
+    });
+  }
+
+  /** `<head>` 里的 hreflang，每条写成「值 地址」。 */
+  private static hreflangsOf(head: string): string[] {
+    return [...head.matchAll(/<link\b[^>]*>/g)]
+      .map((match) => match[0])
+      .filter((element) => SnapshotCheck.attrOf(element, 'rel') === 'alternate' && SnapshotCheck.attrOf(element, 'hreflang'))
+      .map((element) => `${SnapshotCheck.attrOf(element, 'hreflang')} ${SnapshotCheck.attrOf(element, 'href')}`);
+  }
+
   /** `html` 里有没有指向 `path` 的链接（站内相对或正式站绝对地址；允许带查询串或锚点）。 */
   private static linksTo(html: string, path: string): boolean {
     const target = `(?:${SnapshotCheck.escape(SiteUrl.canonical(path))}|${SnapshotCheck.escape(path)})`;
@@ -139,7 +187,8 @@ export class SnapshotCheck {
   }
 
   private static attrOf(element: string, name: string): string {
-    const match = element.match(new RegExp(`\\s${name}="([^"]*)"`));
+    // 属性名不分大小写（HTML 本来如此）：React 把 `hrefLang` 原样写成 `hrefLang="…"`
+    const match = element.match(new RegExp(`\\s${name}="([^"]*)"`, 'i'));
     return match ? match[1].replace(/&amp;/g, '&') : '';
   }
 }

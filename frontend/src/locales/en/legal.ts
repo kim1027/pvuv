@@ -16,6 +16,8 @@ export default {
   'legal.kicker': 'Legal',
   // `<time>` 包住日期（`{date}`，已按长日期格式化）
   'legal.updated': 'Last updated <time>{date}</time>',
+  // 只在译本页顶显示（英文原文页不出这一句，`pages/Legal`）：用户 2026-12-07「出中文版，以英文为准」
+  'legal.translationNotice': 'This translation is for reference only. If it differs from the English version, the English version prevails.',
   // `<mail>` 包住支持邮箱的 mailto 链接
   'legal.questions': 'Questions about this document: <mail>{email}</mail>',
   // `<title>`：`{doc}` 是文件名（Terms of Service / Privacy Policy）

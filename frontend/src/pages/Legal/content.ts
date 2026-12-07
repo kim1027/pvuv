@@ -1,5 +1,6 @@
 import type { IntlShape } from 'react-intl';
 import { PlanCatalog } from '@/core/billing/plan-catalog';
+import { LocaleTags } from '@/core/locale/locale-tags';
 import { SiteConfig } from '@/core/site/config';
 
 /** 法律文件：条款或隐私政策。 */
@@ -120,9 +121,9 @@ export class LegalContent {
     return PlanCatalog.PLANS.map((plan, i) =>
       intl.formatMessage(
         { id: i === 0 ? 'legal.terms.plans.first' : 'legal.terms.plans.paid' },
-        { plan: plan.name, pageviews: PlanCatalog.pageviewsText(plan), sites: plan.sites, month: plan.monthUsd, year: plan.yearUsd },
+        { plan: plan.name, pageviews: PlanCatalog.pageviewsText(intl, plan), sites: plan.sites, month: plan.monthUsd, year: plan.yearUsd },
       ),
-    ).join(' ');
+    ).join(LocaleTags.sentenceGap(intl.locale));
   }
 
   private static outline(doc: LegalDoc): LegalOutline {

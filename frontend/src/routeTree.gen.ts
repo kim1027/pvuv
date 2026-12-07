@@ -24,6 +24,7 @@ import { Route as SignupRouteImport } from './routes/signup'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as UtmBuilderRouteImport } from './routes/utm-builder'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
+import { Route as ZhRouteImport } from './routes/zh'
 import { Route as ConsoleBillingRouteImport } from './routes/_console/billing'
 import { Route as DocsIndexRouteImport } from './routes/docs.index'
 import { Route as DocsInstallAnalyticsScriptRouteImport } from './routes/docs.install-analytics-script'
@@ -32,7 +33,21 @@ import { Route as DocsTrackConversionGoalsRouteImport } from './routes/docs.trac
 import { Route as DocsTrackLoggedInUsersRouteImport } from './routes/docs.track-logged-in-users'
 import { Route as DocsTrafficSourcesReportRouteImport } from './routes/docs.traffic-sources-report'
 import { Route as OauthCallbackRouteImport } from './routes/oauth.callback'
+import { Route as ZhIndexRouteImport } from './routes/zh/index'
+import { Route as ZhConversionFunnelCalculatorRouteImport } from './routes/zh/conversion-funnel-calculator'
+import { Route as ZhConversionRateCalculatorRouteImport } from './routes/zh/conversion-rate-calculator'
+import { Route as ZhCrawlerUserAgentsRouteImport } from './routes/zh/crawler-user-agents'
+import { Route as ZhPricingRouteImport } from './routes/zh/pricing'
+import { Route as ZhPrivacyRouteImport } from './routes/zh/privacy'
+import { Route as ZhTermsRouteImport } from './routes/zh/terms'
+import { Route as ZhUtmBuilderRouteImport } from './routes/zh/utm-builder'
 import { Route as ConsoleSitesIndexRouteImport } from './routes/_console/sites.index'
+import { Route as ZhDocsIndexRouteImport } from './routes/zh/docs.index'
+import { Route as ZhDocsInstallAnalyticsScriptRouteImport } from './routes/zh/docs.install-analytics-script'
+import { Route as ZhDocsSetUpConversionFunnelRouteImport } from './routes/zh/docs.set-up-conversion-funnel'
+import { Route as ZhDocsTrackConversionGoalsRouteImport } from './routes/zh/docs.track-conversion-goals'
+import { Route as ZhDocsTrackLoggedInUsersRouteImport } from './routes/zh/docs.track-logged-in-users'
+import { Route as ZhDocsTrafficSourcesReportRouteImport } from './routes/zh/docs.traffic-sources-report'
 import { Route as ConsoleSitesSiteIdIndexRouteImport } from './routes/_console/sites.$siteId.index'
 import { Route as ConsoleSitesSiteIdAudienceRouteImport } from './routes/_console/sites.$siteId.audience'
 import { Route as ConsoleSitesSiteIdFunnelsRouteImport } from './routes/_console/sites.$siteId.funnels'
@@ -119,6 +134,11 @@ const VerifyEmailRoute = VerifyEmailRouteImport.update({
   path: '/verify-email',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ZhRoute = ZhRouteImport.update({
+  id: '/zh',
+  path: '/zh',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ConsoleBillingRoute = ConsoleBillingRouteImport.update({
   id: '/billing',
   path: '/billing',
@@ -163,11 +183,88 @@ const OauthCallbackRoute = OauthCallbackRouteImport.update({
   path: '/oauth/callback',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ZhIndexRoute = ZhIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ZhRoute,
+} as any)
+const ZhConversionFunnelCalculatorRoute =
+  ZhConversionFunnelCalculatorRouteImport.update({
+    id: '/conversion-funnel-calculator',
+    path: '/conversion-funnel-calculator',
+    getParentRoute: () => ZhRoute,
+  } as any)
+const ZhConversionRateCalculatorRoute =
+  ZhConversionRateCalculatorRouteImport.update({
+    id: '/conversion-rate-calculator',
+    path: '/conversion-rate-calculator',
+    getParentRoute: () => ZhRoute,
+  } as any)
+const ZhCrawlerUserAgentsRoute = ZhCrawlerUserAgentsRouteImport.update({
+  id: '/crawler-user-agents',
+  path: '/crawler-user-agents',
+  getParentRoute: () => ZhRoute,
+} as any)
+const ZhPricingRoute = ZhPricingRouteImport.update({
+  id: '/pricing',
+  path: '/pricing',
+  getParentRoute: () => ZhRoute,
+} as any)
+const ZhPrivacyRoute = ZhPrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => ZhRoute,
+} as any)
+const ZhTermsRoute = ZhTermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => ZhRoute,
+} as any)
+const ZhUtmBuilderRoute = ZhUtmBuilderRouteImport.update({
+  id: '/utm-builder',
+  path: '/utm-builder',
+  getParentRoute: () => ZhRoute,
+} as any)
 const ConsoleSitesIndexRoute = ConsoleSitesIndexRouteImport.update({
   id: '/sites/',
   path: '/sites/',
   getParentRoute: () => ConsoleRoute,
 } as any)
+const ZhDocsIndexRoute = ZhDocsIndexRouteImport.update({
+  id: '/docs/',
+  path: '/docs/',
+  getParentRoute: () => ZhRoute,
+} as any)
+const ZhDocsInstallAnalyticsScriptRoute =
+  ZhDocsInstallAnalyticsScriptRouteImport.update({
+    id: '/docs/install-analytics-script',
+    path: '/docs/install-analytics-script',
+    getParentRoute: () => ZhRoute,
+  } as any)
+const ZhDocsSetUpConversionFunnelRoute =
+  ZhDocsSetUpConversionFunnelRouteImport.update({
+    id: '/docs/set-up-conversion-funnel',
+    path: '/docs/set-up-conversion-funnel',
+    getParentRoute: () => ZhRoute,
+  } as any)
+const ZhDocsTrackConversionGoalsRoute =
+  ZhDocsTrackConversionGoalsRouteImport.update({
+    id: '/docs/track-conversion-goals',
+    path: '/docs/track-conversion-goals',
+    getParentRoute: () => ZhRoute,
+  } as any)
+const ZhDocsTrackLoggedInUsersRoute =
+  ZhDocsTrackLoggedInUsersRouteImport.update({
+    id: '/docs/track-logged-in-users',
+    path: '/docs/track-logged-in-users',
+    getParentRoute: () => ZhRoute,
+  } as any)
+const ZhDocsTrafficSourcesReportRoute =
+  ZhDocsTrafficSourcesReportRouteImport.update({
+    id: '/docs/traffic-sources-report',
+    path: '/docs/traffic-sources-report',
+    getParentRoute: () => ZhRoute,
+  } as any)
 const ConsoleSitesSiteIdIndexRoute = ConsoleSitesSiteIdIndexRouteImport.update({
   id: '/sites/$siteId/',
   path: '/sites/$siteId/',
@@ -235,6 +332,7 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/utm-builder': typeof UtmBuilderRoute
   '/verify-email': typeof VerifyEmailRoute
+  '/zh': typeof ZhRouteWithChildren
   '/billing': typeof ConsoleBillingRoute
   '/docs/install-analytics-script': typeof DocsInstallAnalyticsScriptRoute
   '/docs/set-up-conversion-funnel': typeof DocsSetUpConversionFunnelRoute
@@ -242,8 +340,22 @@ export interface FileRoutesByFullPath {
   '/docs/track-logged-in-users': typeof DocsTrackLoggedInUsersRoute
   '/docs/traffic-sources-report': typeof DocsTrafficSourcesReportRoute
   '/oauth/callback': typeof OauthCallbackRoute
+  '/zh/conversion-funnel-calculator': typeof ZhConversionFunnelCalculatorRoute
+  '/zh/conversion-rate-calculator': typeof ZhConversionRateCalculatorRoute
+  '/zh/crawler-user-agents': typeof ZhCrawlerUserAgentsRoute
+  '/zh/pricing': typeof ZhPricingRoute
+  '/zh/privacy': typeof ZhPrivacyRoute
+  '/zh/terms': typeof ZhTermsRoute
+  '/zh/utm-builder': typeof ZhUtmBuilderRoute
   '/docs/': typeof DocsIndexRoute
+  '/zh/': typeof ZhIndexRoute
+  '/zh/docs/install-analytics-script': typeof ZhDocsInstallAnalyticsScriptRoute
+  '/zh/docs/set-up-conversion-funnel': typeof ZhDocsSetUpConversionFunnelRoute
+  '/zh/docs/track-conversion-goals': typeof ZhDocsTrackConversionGoalsRoute
+  '/zh/docs/track-logged-in-users': typeof ZhDocsTrackLoggedInUsersRoute
+  '/zh/docs/traffic-sources-report': typeof ZhDocsTrafficSourcesReportRoute
   '/sites/': typeof ConsoleSitesIndexRoute
+  '/zh/docs/': typeof ZhDocsIndexRoute
   '/sites/$siteId/audience': typeof ConsoleSitesSiteIdAudienceRoute
   '/sites/$siteId/funnels': typeof ConsoleSitesSiteIdFunnelsRoute
   '/sites/$siteId/goals': typeof ConsoleSitesSiteIdGoalsRoute
@@ -276,8 +388,22 @@ export interface FileRoutesByTo {
   '/docs/track-logged-in-users': typeof DocsTrackLoggedInUsersRoute
   '/docs/traffic-sources-report': typeof DocsTrafficSourcesReportRoute
   '/oauth/callback': typeof OauthCallbackRoute
+  '/zh/conversion-funnel-calculator': typeof ZhConversionFunnelCalculatorRoute
+  '/zh/conversion-rate-calculator': typeof ZhConversionRateCalculatorRoute
+  '/zh/crawler-user-agents': typeof ZhCrawlerUserAgentsRoute
+  '/zh/pricing': typeof ZhPricingRoute
+  '/zh/privacy': typeof ZhPrivacyRoute
+  '/zh/terms': typeof ZhTermsRoute
+  '/zh/utm-builder': typeof ZhUtmBuilderRoute
   '/docs': typeof DocsIndexRoute
+  '/zh': typeof ZhIndexRoute
+  '/zh/docs/install-analytics-script': typeof ZhDocsInstallAnalyticsScriptRoute
+  '/zh/docs/set-up-conversion-funnel': typeof ZhDocsSetUpConversionFunnelRoute
+  '/zh/docs/track-conversion-goals': typeof ZhDocsTrackConversionGoalsRoute
+  '/zh/docs/track-logged-in-users': typeof ZhDocsTrackLoggedInUsersRoute
+  '/zh/docs/traffic-sources-report': typeof ZhDocsTrafficSourcesReportRoute
   '/sites': typeof ConsoleSitesIndexRoute
+  '/zh/docs': typeof ZhDocsIndexRoute
   '/sites/$siteId/audience': typeof ConsoleSitesSiteIdAudienceRoute
   '/sites/$siteId/funnels': typeof ConsoleSitesSiteIdFunnelsRoute
   '/sites/$siteId/goals': typeof ConsoleSitesSiteIdGoalsRoute
@@ -305,6 +431,7 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/utm-builder': typeof UtmBuilderRoute
   '/verify-email': typeof VerifyEmailRoute
+  '/zh': typeof ZhRouteWithChildren
   '/_console/billing': typeof ConsoleBillingRoute
   '/docs/install-analytics-script': typeof DocsInstallAnalyticsScriptRoute
   '/docs/set-up-conversion-funnel': typeof DocsSetUpConversionFunnelRoute
@@ -312,8 +439,22 @@ export interface FileRoutesById {
   '/docs/track-logged-in-users': typeof DocsTrackLoggedInUsersRoute
   '/docs/traffic-sources-report': typeof DocsTrafficSourcesReportRoute
   '/oauth/callback': typeof OauthCallbackRoute
+  '/zh/conversion-funnel-calculator': typeof ZhConversionFunnelCalculatorRoute
+  '/zh/conversion-rate-calculator': typeof ZhConversionRateCalculatorRoute
+  '/zh/crawler-user-agents': typeof ZhCrawlerUserAgentsRoute
+  '/zh/pricing': typeof ZhPricingRoute
+  '/zh/privacy': typeof ZhPrivacyRoute
+  '/zh/terms': typeof ZhTermsRoute
+  '/zh/utm-builder': typeof ZhUtmBuilderRoute
   '/docs/': typeof DocsIndexRoute
+  '/zh/': typeof ZhIndexRoute
+  '/zh/docs/install-analytics-script': typeof ZhDocsInstallAnalyticsScriptRoute
+  '/zh/docs/set-up-conversion-funnel': typeof ZhDocsSetUpConversionFunnelRoute
+  '/zh/docs/track-conversion-goals': typeof ZhDocsTrackConversionGoalsRoute
+  '/zh/docs/track-logged-in-users': typeof ZhDocsTrackLoggedInUsersRoute
+  '/zh/docs/traffic-sources-report': typeof ZhDocsTrafficSourcesReportRoute
   '/_console/sites/': typeof ConsoleSitesIndexRoute
+  '/zh/docs/': typeof ZhDocsIndexRoute
   '/_console/sites/$siteId/audience': typeof ConsoleSitesSiteIdAudienceRoute
   '/_console/sites/$siteId/funnels': typeof ConsoleSitesSiteIdFunnelsRoute
   '/_console/sites/$siteId/goals': typeof ConsoleSitesSiteIdGoalsRoute
@@ -341,6 +482,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/utm-builder'
     | '/verify-email'
+    | '/zh'
     | '/billing'
     | '/docs/install-analytics-script'
     | '/docs/set-up-conversion-funnel'
@@ -348,8 +490,22 @@ export interface FileRouteTypes {
     | '/docs/track-logged-in-users'
     | '/docs/traffic-sources-report'
     | '/oauth/callback'
+    | '/zh/conversion-funnel-calculator'
+    | '/zh/conversion-rate-calculator'
+    | '/zh/crawler-user-agents'
+    | '/zh/pricing'
+    | '/zh/privacy'
+    | '/zh/terms'
+    | '/zh/utm-builder'
     | '/docs/'
+    | '/zh/'
+    | '/zh/docs/install-analytics-script'
+    | '/zh/docs/set-up-conversion-funnel'
+    | '/zh/docs/track-conversion-goals'
+    | '/zh/docs/track-logged-in-users'
+    | '/zh/docs/traffic-sources-report'
     | '/sites/'
+    | '/zh/docs/'
     | '/sites/$siteId/audience'
     | '/sites/$siteId/funnels'
     | '/sites/$siteId/goals'
@@ -382,8 +538,22 @@ export interface FileRouteTypes {
     | '/docs/track-logged-in-users'
     | '/docs/traffic-sources-report'
     | '/oauth/callback'
+    | '/zh/conversion-funnel-calculator'
+    | '/zh/conversion-rate-calculator'
+    | '/zh/crawler-user-agents'
+    | '/zh/pricing'
+    | '/zh/privacy'
+    | '/zh/terms'
+    | '/zh/utm-builder'
     | '/docs'
+    | '/zh'
+    | '/zh/docs/install-analytics-script'
+    | '/zh/docs/set-up-conversion-funnel'
+    | '/zh/docs/track-conversion-goals'
+    | '/zh/docs/track-logged-in-users'
+    | '/zh/docs/traffic-sources-report'
     | '/sites'
+    | '/zh/docs'
     | '/sites/$siteId/audience'
     | '/sites/$siteId/funnels'
     | '/sites/$siteId/goals'
@@ -410,6 +580,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/utm-builder'
     | '/verify-email'
+    | '/zh'
     | '/_console/billing'
     | '/docs/install-analytics-script'
     | '/docs/set-up-conversion-funnel'
@@ -417,8 +588,22 @@ export interface FileRouteTypes {
     | '/docs/track-logged-in-users'
     | '/docs/traffic-sources-report'
     | '/oauth/callback'
+    | '/zh/conversion-funnel-calculator'
+    | '/zh/conversion-rate-calculator'
+    | '/zh/crawler-user-agents'
+    | '/zh/pricing'
+    | '/zh/privacy'
+    | '/zh/terms'
+    | '/zh/utm-builder'
     | '/docs/'
+    | '/zh/'
+    | '/zh/docs/install-analytics-script'
+    | '/zh/docs/set-up-conversion-funnel'
+    | '/zh/docs/track-conversion-goals'
+    | '/zh/docs/track-logged-in-users'
+    | '/zh/docs/traffic-sources-report'
     | '/_console/sites/'
+    | '/zh/docs/'
     | '/_console/sites/$siteId/audience'
     | '/_console/sites/$siteId/funnels'
     | '/_console/sites/$siteId/goals'
@@ -446,6 +631,7 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   UtmBuilderRoute: typeof UtmBuilderRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
+  ZhRoute: typeof ZhRouteWithChildren
   DocsInstallAnalyticsScriptRoute: typeof DocsInstallAnalyticsScriptRoute
   DocsSetUpConversionFunnelRoute: typeof DocsSetUpConversionFunnelRoute
   DocsTrackConversionGoalsRoute: typeof DocsTrackConversionGoalsRoute
@@ -562,6 +748,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VerifyEmailRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/zh': {
+      id: '/zh'
+      path: '/zh'
+      fullPath: '/zh'
+      preLoaderRoute: typeof ZhRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_console/billing': {
       id: '/_console/billing'
       path: '/billing'
@@ -618,12 +811,110 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OauthCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/zh/': {
+      id: '/zh/'
+      path: '/'
+      fullPath: '/zh/'
+      preLoaderRoute: typeof ZhIndexRouteImport
+      parentRoute: typeof ZhRoute
+    }
+    '/zh/conversion-funnel-calculator': {
+      id: '/zh/conversion-funnel-calculator'
+      path: '/conversion-funnel-calculator'
+      fullPath: '/zh/conversion-funnel-calculator'
+      preLoaderRoute: typeof ZhConversionFunnelCalculatorRouteImport
+      parentRoute: typeof ZhRoute
+    }
+    '/zh/conversion-rate-calculator': {
+      id: '/zh/conversion-rate-calculator'
+      path: '/conversion-rate-calculator'
+      fullPath: '/zh/conversion-rate-calculator'
+      preLoaderRoute: typeof ZhConversionRateCalculatorRouteImport
+      parentRoute: typeof ZhRoute
+    }
+    '/zh/crawler-user-agents': {
+      id: '/zh/crawler-user-agents'
+      path: '/crawler-user-agents'
+      fullPath: '/zh/crawler-user-agents'
+      preLoaderRoute: typeof ZhCrawlerUserAgentsRouteImport
+      parentRoute: typeof ZhRoute
+    }
+    '/zh/pricing': {
+      id: '/zh/pricing'
+      path: '/pricing'
+      fullPath: '/zh/pricing'
+      preLoaderRoute: typeof ZhPricingRouteImport
+      parentRoute: typeof ZhRoute
+    }
+    '/zh/privacy': {
+      id: '/zh/privacy'
+      path: '/privacy'
+      fullPath: '/zh/privacy'
+      preLoaderRoute: typeof ZhPrivacyRouteImport
+      parentRoute: typeof ZhRoute
+    }
+    '/zh/terms': {
+      id: '/zh/terms'
+      path: '/terms'
+      fullPath: '/zh/terms'
+      preLoaderRoute: typeof ZhTermsRouteImport
+      parentRoute: typeof ZhRoute
+    }
+    '/zh/utm-builder': {
+      id: '/zh/utm-builder'
+      path: '/utm-builder'
+      fullPath: '/zh/utm-builder'
+      preLoaderRoute: typeof ZhUtmBuilderRouteImport
+      parentRoute: typeof ZhRoute
+    }
     '/_console/sites/': {
       id: '/_console/sites/'
       path: '/sites'
       fullPath: '/sites/'
       preLoaderRoute: typeof ConsoleSitesIndexRouteImport
       parentRoute: typeof ConsoleRoute
+    }
+    '/zh/docs/': {
+      id: '/zh/docs/'
+      path: '/docs'
+      fullPath: '/zh/docs/'
+      preLoaderRoute: typeof ZhDocsIndexRouteImport
+      parentRoute: typeof ZhRoute
+    }
+    '/zh/docs/install-analytics-script': {
+      id: '/zh/docs/install-analytics-script'
+      path: '/docs/install-analytics-script'
+      fullPath: '/zh/docs/install-analytics-script'
+      preLoaderRoute: typeof ZhDocsInstallAnalyticsScriptRouteImport
+      parentRoute: typeof ZhRoute
+    }
+    '/zh/docs/set-up-conversion-funnel': {
+      id: '/zh/docs/set-up-conversion-funnel'
+      path: '/docs/set-up-conversion-funnel'
+      fullPath: '/zh/docs/set-up-conversion-funnel'
+      preLoaderRoute: typeof ZhDocsSetUpConversionFunnelRouteImport
+      parentRoute: typeof ZhRoute
+    }
+    '/zh/docs/track-conversion-goals': {
+      id: '/zh/docs/track-conversion-goals'
+      path: '/docs/track-conversion-goals'
+      fullPath: '/zh/docs/track-conversion-goals'
+      preLoaderRoute: typeof ZhDocsTrackConversionGoalsRouteImport
+      parentRoute: typeof ZhRoute
+    }
+    '/zh/docs/track-logged-in-users': {
+      id: '/zh/docs/track-logged-in-users'
+      path: '/docs/track-logged-in-users'
+      fullPath: '/zh/docs/track-logged-in-users'
+      preLoaderRoute: typeof ZhDocsTrackLoggedInUsersRouteImport
+      parentRoute: typeof ZhRoute
+    }
+    '/zh/docs/traffic-sources-report': {
+      id: '/zh/docs/traffic-sources-report'
+      path: '/docs/traffic-sources-report'
+      fullPath: '/zh/docs/traffic-sources-report'
+      preLoaderRoute: typeof ZhDocsTrafficSourcesReportRouteImport
+      parentRoute: typeof ZhRoute
     }
     '/_console/sites/$siteId/': {
       id: '/_console/sites/$siteId/'
@@ -722,6 +1013,42 @@ const ConsoleRouteChildren: ConsoleRouteChildren = {
 const ConsoleRouteWithChildren =
   ConsoleRoute._addFileChildren(ConsoleRouteChildren)
 
+interface ZhRouteChildren {
+  ZhConversionFunnelCalculatorRoute: typeof ZhConversionFunnelCalculatorRoute
+  ZhConversionRateCalculatorRoute: typeof ZhConversionRateCalculatorRoute
+  ZhCrawlerUserAgentsRoute: typeof ZhCrawlerUserAgentsRoute
+  ZhPricingRoute: typeof ZhPricingRoute
+  ZhPrivacyRoute: typeof ZhPrivacyRoute
+  ZhTermsRoute: typeof ZhTermsRoute
+  ZhUtmBuilderRoute: typeof ZhUtmBuilderRoute
+  ZhIndexRoute: typeof ZhIndexRoute
+  ZhDocsInstallAnalyticsScriptRoute: typeof ZhDocsInstallAnalyticsScriptRoute
+  ZhDocsSetUpConversionFunnelRoute: typeof ZhDocsSetUpConversionFunnelRoute
+  ZhDocsTrackConversionGoalsRoute: typeof ZhDocsTrackConversionGoalsRoute
+  ZhDocsTrackLoggedInUsersRoute: typeof ZhDocsTrackLoggedInUsersRoute
+  ZhDocsTrafficSourcesReportRoute: typeof ZhDocsTrafficSourcesReportRoute
+  ZhDocsIndexRoute: typeof ZhDocsIndexRoute
+}
+
+const ZhRouteChildren: ZhRouteChildren = {
+  ZhConversionFunnelCalculatorRoute: ZhConversionFunnelCalculatorRoute,
+  ZhConversionRateCalculatorRoute: ZhConversionRateCalculatorRoute,
+  ZhCrawlerUserAgentsRoute: ZhCrawlerUserAgentsRoute,
+  ZhPricingRoute: ZhPricingRoute,
+  ZhPrivacyRoute: ZhPrivacyRoute,
+  ZhTermsRoute: ZhTermsRoute,
+  ZhUtmBuilderRoute: ZhUtmBuilderRoute,
+  ZhIndexRoute: ZhIndexRoute,
+  ZhDocsInstallAnalyticsScriptRoute: ZhDocsInstallAnalyticsScriptRoute,
+  ZhDocsSetUpConversionFunnelRoute: ZhDocsSetUpConversionFunnelRoute,
+  ZhDocsTrackConversionGoalsRoute: ZhDocsTrackConversionGoalsRoute,
+  ZhDocsTrackLoggedInUsersRoute: ZhDocsTrackLoggedInUsersRoute,
+  ZhDocsTrafficSourcesReportRoute: ZhDocsTrafficSourcesReportRoute,
+  ZhDocsIndexRoute: ZhDocsIndexRoute,
+}
+
+const ZhRouteWithChildren = ZhRoute._addFileChildren(ZhRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SplatRoute: SplatRoute,
@@ -738,6 +1065,7 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   UtmBuilderRoute: UtmBuilderRoute,
   VerifyEmailRoute: VerifyEmailRoute,
+  ZhRoute: ZhRouteWithChildren,
   DocsInstallAnalyticsScriptRoute: DocsInstallAnalyticsScriptRoute,
   DocsSetUpConversionFunnelRoute: DocsSetUpConversionFunnelRoute,
   DocsTrackConversionGoalsRoute: DocsTrackConversionGoalsRoute,

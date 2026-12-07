@@ -25,7 +25,7 @@ const GroupTable = ({ group }: { group: CrawlerGroup }) => {
           {group.rows.map((row) => (
             <tr key={row.needle} className="border-t border-line">
               <td className="px-3.5 py-2 font-semibold whitespace-nowrap text-ink">{row.name}</td>
-              <td className="px-3.5 py-2">{ToolCrawlerAgentsContent.operator(row)}</td>
+              <td className="px-3.5 py-2">{ToolCrawlerAgentsContent.operator(intl, row)}</td>
               <td className="px-3.5 py-2 font-mono whitespace-nowrap text-muted">{row.needle}</td>
             </tr>
           ))}

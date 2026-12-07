@@ -1,4 +1,6 @@
 import { AppLocale } from '@/core/locale';
+import type { ContentLanguage } from '@/core/locale/domain';
+import { PageLanguage } from '@/core/locale/page-language';
 import { SiteConfig } from '@/core/site/config';
 import { PublicHead } from '@/core/site/public-head';
 import { StructuredData } from '@/core/site/structured-data';
@@ -10,15 +12,19 @@ import { LegalContent, type LegalDoc } from '@/pages/Legal/content';
  * `head()` 里读不到 `IntlProvider`，按地址取语言（`AppLocale.forPage`，2026-12-07 i18n 第 1 期）。
  */
 export class LegalSeo {
-  /** @param doc 哪一份文件 */
-  static head(doc: LegalDoc) {
-    const intl = AppLocale.forPage(LegalContent.path(doc));
+  /**
+   * @param doc 哪一份文件
+   * @param language 这一页的语言（由路由文件给）
+   */
+  static head(doc: LegalDoc, language: ContentLanguage = PageLanguage.DEFAULT) {
+    const path = PageLanguage.pathIn(language, LegalContent.path(doc));
+    const intl = AppLocale.forPage(path);
     const legal = LegalContent.of(intl, doc);
     return PublicHead.of({
-      path: legal.path,
+      path,
       title: intl.formatMessage({ id: 'legal.seo.title' }, { doc: legal.title, brand: SiteConfig.NAME }),
       description: legal.intro,
-      jsonLd: [StructuredData.breadcrumb([{ name: legal.title, path: legal.path }])],
+      jsonLd: [StructuredData.breadcrumb([{ name: legal.title, path }])],
     });
   }
 }

@@ -27,6 +27,8 @@ export default {
   'shell.footer.terms': 'Terms of Service',
   'shell.footer.privacy': 'Privacy Policy',
   'shell.footer.contact': 'Contact',
+  // 页脚语言切换的名字（2026-12-07 i18n 第 2 期，设计稿 W1）；各语言的名字本身不进语言包（`LocaleTags.autonym`）
+  'shell.footer.language': 'Language',
 
   // ---- 主题切换（设计稿 W2 ThemeToggle）：`{choice}` 是当前选项名；`{mode}` 是 System 此刻解析成的 light / dark ----
   'shell.theme.button': 'Theme: {choice}',

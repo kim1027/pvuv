@@ -53,7 +53,7 @@ const Hero = () => {
         </div>
         {/* v2：不做自托管（2026-12-03），v1 这句「数据在你自己的 Cloudflare 账号和数据库」作废，改报免费额度 */}
         <p className="m-0 text-[13px] text-muted">
-          {intl.formatMessage({ id: 'home.hero.note' }, { pageviews: PlanCatalog.pageviewsText(PlanCatalog.free()) })}
+          {intl.formatMessage({ id: 'home.hero.note' }, { pageviews: PlanCatalog.pageviewsText(intl, PlanCatalog.free()) })}
         </p>
       </div>
 

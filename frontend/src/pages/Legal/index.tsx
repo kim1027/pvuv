@@ -4,6 +4,8 @@ import { Link } from '@/core/router';
 import { Kicker } from '@/components/Card';
 import { ContentsList } from '@/components/ContentsList';
 import { DateFormat } from '@/core/format/number-format';
+import { LocaleTags } from '@/core/locale/locale-tags';
+import { PageLanguage } from '@/core/locale/page-language';
 import { SiteConfig } from '@/core/site/config';
 import { Cx } from '@/core/ui/cx';
 import PublicLayout from '@/layouts/PublicLayout';
@@ -61,11 +63,15 @@ const Legal = ({ doc }: { doc: LegalDoc }) => {
               {intl.formatMessage(
                 { id: 'legal.updated' },
                 {
-                  date: DateFormat.calendarDayLong(legal.updated),
+                  date: DateFormat.calendarDayLong(legal.updated, intl.locale),
                   time: (chunks: React.ReactNode[]) => <time dateTime={legal.updated}>{chunks}</time>,
                 },
               )}
             </p>
+            {/* 译本页顶写明以英文版为准（用户 2026-12-07「出中文版，以英文为准」）；英文原文页不显示 */}
+            {LocaleTags.normalize(intl.locale) !== PageLanguage.DEFAULT && (
+              <p className="m-0 text-sm text-muted">{intl.formatMessage({ id: 'legal.translationNotice' })}</p>
+            )}
             <p className="m-0 text-base leading-[1.65]">{legal.intro}</p>
           </header>
           {legal.sections.map((section, i) => (

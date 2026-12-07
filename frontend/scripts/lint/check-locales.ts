@@ -1,5 +1,6 @@
 import { readdir, readFile } from 'node:fs/promises';
 import en from '@/locales/en';
+import { messages as zh } from '@/locales/zh';
 
 /**
  * 语言包检查，`bun run locales:check`（在 `bun run lint` 里）。照 meme 的 `scripts/lint/check-locales.ts` 移植（2026-12-07 i18n 第 1 期，
@@ -11,7 +12,7 @@ import en from '@/locales/en';
  *    拼出来的（模板字符串，如 `report.signal.${key}`）查不了，调用方自己保证。
  * 4. **译文对英文**（第 2 期起有 `src/locales/zh`）：译文里每条的占位参数、`select` 分支名、富文本标签与英文相同，不为空。
  *    key 一条不少由各模块的 `satisfies Record<keyof typeof en, string>` 在 typecheck 时保证，这里不重复。
- *    第 1 期还没有译文，{@link TRANSLATIONS} 是空的（骨架照 meme 留着，加中文时只登记一行）。
+ *    第 1 期还没有译文；2026-12-07 第 2 期在 {@link TRANSLATIONS} 登记了中文。
  *
  * 与 meme 的出入：meme 的译文检查同时拦「译文里有中文」（它的译文是西语等），本仓的译文就是中文，那一条只对英文查。
  *
@@ -23,8 +24,8 @@ class LocaleCheck {
 
   private static readonly CJK = /\p{Script=Han}/u;
 
-  /** 各译文（语言代码 → 已合成的文案表）。第 2 期加 `['zh', zh]`。 */
-  private static readonly TRANSLATIONS: ReadonlyArray<readonly [string, Record<string, string>]> = [];
+  /** 各译文（语言代码 → 已合成的文案表）。2026-12-07 第 2 期登记中文。 */
+  private static readonly TRANSLATIONS: ReadonlyArray<readonly [string, Readonly<Record<string, string>>]> = [['zh', zh]];
 
   static async run(): Promise<number> {
     const source = en as Record<string, string>;

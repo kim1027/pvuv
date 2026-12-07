@@ -73,28 +73,43 @@ class RouteCheck {
       }
     }
 
-    // 有各语言版本的公开页（`PageLanguage.PUBLIC`，2026-12-07 i18n 第 1 期）必须就是 PrerenderRoutes：漏了的页在中文页上链过去不加 `/zh`
+    // 有各语言版本的公开页（`PageLanguage.PUBLIC`，2026-12-07 i18n 第 1 期）必须就是 PrerenderRoutes 的英文那一组：漏了的页在中文页上链过去不加 `/zh`
     const multilingual = new Set(PageLanguage.PUBLIC);
-    for (const path of listed) {
+    const english = [...listed].filter((path) => PageLanguage.ofPath(path) === PageLanguage.DEFAULT);
+    for (const path of english) {
       if (!multilingual.has(path)) this.errors.push(`${path} is in PrerenderRoutes but not in PageLanguage.PUBLIC (src/core/locale/page-language.ts)`);
     }
     for (const path of multilingual) {
       if (!listed.has(path)) this.errors.push(`PageLanguage.PUBLIC lists ${path} but it is not in PrerenderRoutes`);
     }
+    // 第 2 期起：每种已发布语言的每张公开页都要有路由文件（`src/routes/zh/*`）、预渲染与 Worker 地址——三处都由 `PageLanguage.published()`
+    // 推出（`PrerenderRoutes.ALL`、`config/routes.ts`），这里从同一个出处再推一遍，对上面三处逐一核对
+    for (const language of PageLanguage.published()) {
+      for (const path of PageLanguage.PUBLIC.map((one) => PageLanguage.pathIn(language, one))) {
+        if (!publicPaths.has(path)) this.errors.push(`${path} (${language}) has no public route file (src/routes/${language}/…)`);
+        if (!listed.has(path)) this.errors.push(`${path} (${language}) is not in PrerenderRoutes`);
+        if (!known.has(path)) this.errors.push(`${path} (${language}) is missing from config/routes.ts`);
+      }
+    }
   }
 
   /** 路由 id → 文件信息（是不是布局、是不是 splat、写没写 `ssr: false`）。 */
   private routeIds(): Map<string, { name: string; spaOnly: boolean; layout: boolean; splat: boolean }> {
-    const found = new Map<string, { name: string; spaOnly: boolean; layout: boolean; splat: boolean }>();
-    for (const name of this.routeFiles(RouteCheck.ROUTES_DIR)) {
+    const sources = this.routeFiles(RouteCheck.ROUTES_DIR).flatMap((name) => {
       const source = readFileSync(name, 'utf-8');
       const id = source.match(RouteCheck.FILE_ROUTE)?.[1];
-      if (!id) continue;
+      return id ? [{ name, source, id }] : [];
+    });
+    const ids = sources.map((one) => one.id);
+    const found = new Map<string, { name: string; spaOnly: boolean; layout: boolean; splat: boolean }>();
+    for (const { name, source, id } of sources) {
       const last = id.split('/').filter(Boolean).at(-1) ?? '';
+      // 布局：`_x` 段（不占地址），或下面还有子路由的那层（`/zh` 外壳下有 `/zh/`、`/zh/pricing`…，2026-12-07 i18n 第 2 期）
+      const parent = !id.endsWith('/') && ids.some((other) => other.startsWith(`${id}/`));
       found.set(id, {
         name,
         spaOnly: RouteCheck.SPA_ONLY.test(source),
-        layout: RouteCheck.LAYOUT_SEGMENT.test(last),
+        layout: RouteCheck.LAYOUT_SEGMENT.test(last) || parent,
         splat: last === '$',
       });
     }

@@ -27,8 +27,10 @@ class IntlFormats {
     return format;
   }
 
-  static date(key: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
-    const locale = IntlFormats.locale();
+  /**
+   * @param locale 指定 locale（公开页传这一页的 `intl.locale`）；不给就用当前界面语言
+   */
+  static date(key: string, options: Intl.DateTimeFormatOptions, locale: string = IntlFormats.locale()): Intl.DateTimeFormat {
     const id = `${locale}|${key}`;
     const existing = IntlFormats.dates.get(id);
     if (existing) return existing;
@@ -161,15 +163,19 @@ export class DateFormat {
 
   /**
    * 日历日 → `Dec 3, 2026`（公开页的「Updated」）。按 UTC 格式化：预渲染机器与读者的时区不同，按本地时区会差一天、水合时还会对不上。
+   *
+   * **公开页一定传 `locale`**（这一页的 `useIntl().locale`）：公开页的语言跟着地址走，界面语言（`AppLocale`）在公开页上
+   * 永远是英文（2026-12-07 第 2 期：不传时中文页上会写成 `Dec 3, 2026`）。控制台不传，跟界面语言。
    * @param isoDate `YYYY-MM-DD`
+   * @param locale 这一页的 react-intl locale（`en-US` / `zh-CN`）；不给按界面语言
    */
-  static calendarDay(isoDate: string): string {
-    return IntlFormats.date('calendar', DateFormat.CALENDAR).format(new Date(`${isoDate}T00:00:00Z`));
+  static calendarDay(isoDate: string, locale?: string): string {
+    return IntlFormats.date('calendar', DateFormat.CALENDAR, locale).format(new Date(`${isoDate}T00:00:00Z`));
   }
 
-  /** 同上，月份写全：`December 3, 2026`（条款与隐私的「Last updated」）。 */
-  static calendarDayLong(isoDate: string): string {
-    return IntlFormats.date('calendarLong', DateFormat.CALENDAR_LONG).format(new Date(`${isoDate}T00:00:00Z`));
+  /** 同上，月份写全：`December 3, 2026`（条款与隐私的「Last updated」；中文 `2026年12月3日`）。公开页同样传 `locale`。 */
+  static calendarDayLong(isoDate: string, locale?: string): string {
+    return IntlFormats.date('calendarLong', DateFormat.CALENDAR_LONG, locale).format(new Date(`${isoDate}T00:00:00Z`));
   }
 
   /**

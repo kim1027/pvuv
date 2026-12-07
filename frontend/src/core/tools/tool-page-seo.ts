@@ -1,5 +1,7 @@
 import type { IntlShape } from 'react-intl';
 import { AppLocale } from '@/core/locale';
+import type { ContentLanguage } from '@/core/locale/domain';
+import { PageLanguage } from '@/core/locale/page-language';
 import { SiteConfig } from '@/core/site/config';
 import { PublicHead } from '@/core/site/public-head';
 import { type FaqItem, StructuredData } from '@/core/site/structured-data';
@@ -42,8 +44,9 @@ export class ToolPageSeo {
     return intl.formatMessage(this.entry.nav);
   }
 
-  head() {
-    const path = this.path;
+  /** @param language 这一页的语言（`/utm-builder` 英文、`/zh/utm-builder` 中文，由路由文件给） */
+  head(language: ContentLanguage = PageLanguage.DEFAULT) {
+    const path = PageLanguage.pathIn(language, this.path);
     const intl = AppLocale.forPage(path);
     const brand = { brand: SiteConfig.NAME };
     const name = this.navName(intl);

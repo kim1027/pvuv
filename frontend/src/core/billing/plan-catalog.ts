@@ -1,5 +1,5 @@
 import type { IntlShape } from 'react-intl';
-import { NumberFormat } from '@/core/format/number-format';
+import { LocaleTags } from '@/core/locale/locale-tags';
 
 /** 套餐 id：与后端（Phase 3 的 t_plan）同名，线上字段用它。 */
 export type PlanId = 'free' | 'starter' | 'growth' | 'business';
@@ -77,9 +77,16 @@ export class PlanCatalog {
     return PlanCatalog.PLANS.find((plan) => plan.pageviews >= pageviews) ?? PlanCatalog.top();
   }
 
-  /** `10,000` 这类千分位写法。 */
-  static pageviewsText(plan: Plan): string {
-    return NumberFormat.int(plan.pageviews);
+  /**
+   * 额度的写法，按这一页的语言（`intl` 由组件 / `head()` 传进来：公开页的语言跟着地址走，不取界面语言）：
+   * 英文是千分位 `10,000`（与抽语言包之前逐字相同）；中文用「万」的写法 `1万`、`200万`（2026-12-07 第 2 期，设计稿 01 中文样张
+   * 「每月真人浏览量 1 万以内免费」——中文读者按万数，`10,000` 要换算一下）。
+   * @param intl 这一页的 react-intl 实例
+   * @param plan 套餐
+   */
+  static pageviewsText(intl: IntlShape, plan: Plan): string {
+    const compact = LocaleTags.normalize(intl.locale) === 'zh';
+    return intl.formatNumber(plan.pageviews, compact ? { notation: 'compact' } : {});
   }
 
   /**

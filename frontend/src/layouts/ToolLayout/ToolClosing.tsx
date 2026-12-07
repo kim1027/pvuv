@@ -17,7 +17,7 @@ const ToolClosing: React.FC<{ title: MessageDescriptor; text: MessageDescriptor 
   return (
     <ClosingBand
       title={intl.formatMessage(title, brand)}
-      text={intl.formatMessage(text, { ...brand, pageviews: PlanCatalog.pageviewsText(PlanCatalog.free()) })}
+      text={intl.formatMessage(text, { ...brand, pageviews: PlanCatalog.pageviewsText(intl, PlanCatalog.free()) })}
       action={intl.formatMessage({ id: 'tools.common.closingAction' })}
     />
   );

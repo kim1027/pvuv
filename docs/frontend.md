@@ -12,7 +12,8 @@
 
 ## 多语言（i18n）
 
-方案与分期：`docs/design/2026-12-07-i18n-zh.md`（照 meme 的 react-intl 做法）。2026-12-07 第 1 期只搭底座、把英文抽进语言包；中文页与中文控制台是第 2 / 3 期。
+方案与分期：`docs/design/2026-12-07-i18n-zh.md`（照 meme 的 react-intl 做法）。2026-12-07 第 1 期只搭底座、把英文抽进语言包；第 2 期（同日）出了
+14 张中文公开页；中文控制台是第 3 期。
 
 - **语言包**：英文是唯一的原文，在 `frontend/src/locales/en/<模块>.ts`，`src/locales/en.ts` 合成一张表（模块清单与写法见那个文件的文件头）。
   key 写 `<模块>.<页面或块>.<名字>`，模块 = 文件名第一段（`docs-goals.ts` 的 key 是 `docs.goals.*`）。讲文案出处的注释（设计稿编号、用户原话）写在 key 上方。
@@ -33,4 +34,18 @@
   ast-grep `no-hardcoded-jsx-text`（在 `make lint` 的 `sg scan` 里：pages / layouts / components 里 JSX 的英文文本节点与 aria-label / placeholder / title / alt / label 等文案类属性的字面量）。
   品牌、代码、路径、事件名等不译的字走常量或参数，不写成 JSX 字面量。
 - `routes:check` 另核对 `PageLanguage.PUBLIC` 与 `PrerenderRoutes.ALL` 一致（公开页加一页时两处一起改）。
+- **中文公开页（第 2 期）**：`src/routes/zh.tsx` 是外壳（`layouts/LanguageLayout`：打开就记下 `uvmeter-locale`），下面
+  `src/routes/zh/*` 每页一个薄文件，复用英文的页面组件、`head()` 传 `'zh'`（各 `*Seo.head(language)` / `ToolPageSeo.head` /
+  `DocsArticleSeo.head` 按 `PageLanguage.pathIn` 推出自己的地址）。`PrerenderRoutes.ALL` 与 `config/routes.ts` 的中文地址都由
+  `PageLanguage.published()` × `PageLanguage.PUBLIC` 推出，`routes:check` 再推一遍核对三处（路由文件、预渲染、Worker 地址）。
+  **公开页加一页 = 英文路由 + `src/routes/zh/` 一个薄文件 + `PageLanguage.PUBLIC` + `PrerenderRoutes` 英文那条**，中文的预渲染与 Worker 地址自动有。
+- **中文语言包按需下载**：`LocaleBundles` 的 `LOADERS`（`import('@/locales/zh')`，单独一块），在 `/zh` 外壳的 `head()` 里 `await`——
+  TanStack 在服务端渲染、浏览器接管、站内跳转时都先按父 → 子跑完 `head()` 再渲染。别把中文包静态 import 进根路由或通用组件（会进英文访客的入口）。
+- **`<html lang>`、hreflang、`og:locale`**：`<html lang>` 在 `routes/__root.tsx` 按地址给（公开页是那一页的语言，应用页与外壳 `en`）。
+  hreflang 一页 4 条（en、zh-CN、zh 同指中文页、x-default → 英文），出处只有 `PageLanguage.hreflangs`：`PublicHead`（页面 `<head>`）、
+  `scripts/prerender/sitemap.ts`（`xhtml:link`）、`SnapshotCheck`（逐条核对 + 跨页双向）都用它。`og:locale` 是这一页的语言，其余写 alternate。
+  结构化数据只在译本加 `inLanguage`。`.md` 的 YAML 头译本多 `lang`；`llms.txt` 在英文「Pages」后按语言分组。
+- **控制台仍只有英文**：`AppLocale.APP_LANGUAGES = ['en']`；访客选的语言照记（页脚语言切换、打开中文页），第 3 期把 zh 加进这张表才切。
+- **页面语言相关的格式**：公开页的数字与日期按 `intl.locale`（`PlanCatalog.pageviewsText(intl, plan)` 中文紧凑写法、`DateFormat.calendarDay(date, intl.locale)`），
+  不按界面语言；中文句子拼接用 `LocaleTags.sentenceGap`。中文排版（字体栈、`:lang(zh)` 的小标题 / 标题字距、行高）在 `tailwind.css`，组件不分语言。
 - `frontend/wrangler.json` 不写注释，各配置项的解释在 `DEPLOY.md`「6. 前端 Worker 的配置项」。

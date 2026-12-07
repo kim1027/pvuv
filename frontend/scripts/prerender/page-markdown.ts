@@ -1,3 +1,5 @@
+import { LocaleTags } from '@/core/locale/locale-tags';
+import { PageLanguage } from '@/core/locale/page-language';
 import { LlmsMarkup } from '@/core/prerender/domain';
 import { SiteDomain } from '@/core/site/domain';
 import { SiteUrl } from '@/core/site/site-url';
@@ -222,11 +224,14 @@ export class PageMarkdown {
    * 值一律写成 JSON 字符串：JSON 字符串是合法的 YAML 双引号标量，标题里的冒号、引号不会把头部弄坏。
    */
   static document(page: CapturedPage): string {
+    const language = PageLanguage.ofPath(page.path);
     const front = [
       '---',
       `title: ${JSON.stringify(page.title.trim())}`,
       `url: ${JSON.stringify(SiteUrl.canonical(page.path))}`,
       `description: ${JSON.stringify(page.description.trim())}`,
+      // 译本标出语言（2026-12-07 i18n 第 2 期，与 `<html lang>` 同一个写法）；英文是原文、不写——英文 `.md` 与改前逐字相同
+      ...(language === PageLanguage.DEFAULT ? [] : [`lang: ${JSON.stringify(LocaleTags.html(language))}`]),
       '---',
     ];
     return `${front.join('\n')}\n\n${page.markdown}\n`;

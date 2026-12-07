@@ -1,3 +1,5 @@
+import { LocaleTags } from '@/core/locale/locale-tags';
+import { PageLanguage } from '@/core/locale/page-language';
 import { SiteConfig } from '@/core/site/config';
 import { SiteUrl } from '@/core/site/site-url';
 import type { ToolPath } from '@/core/tools/tool-catalog';
@@ -22,6 +24,17 @@ export class StructuredData {
   private static readonly CONTEXT = 'https://schema.org';
 
   /**
+   * 页面级类型（SoftwareApplication、WebApplication、CollectionPage、TechArticle）的 `inLanguage`，按这一页的地址推
+   * （系统设计 `docs/design/2026-12-07-i18n-zh.md` §4「中文 inLanguage: zh-CN」，2026-12-07 第 2 期）。
+   * **英文页不写**：英文页的结构化数据与第 1 期逐字一致（第 2 期的验收是英文产物只多 hreflang 一类），没有这一项时
+   * 搜索引擎按页面语言判断，英文页本来就判得对。
+   */
+  private static inLanguage(path: string): { inLanguage?: string } {
+    const language = PageLanguage.ofPath(path);
+    return language === PageLanguage.DEFAULT ? {} : { inLanguage: LocaleTags.html(language) };
+  }
+
+  /**
    * FAQPage。同一组问答全站只标一处：首页标首页的、定价页标计费的、工具页标各自工具的，互不重叠。
    * @param items 页面上画的那一份问答
    */
@@ -38,11 +51,12 @@ export class StructuredData {
   }
 
   /**
-   * BreadcrumbList（内页加，`docs/standards/seo-geo.md` 第 5 条）。第一项总是首页。
-   * @param trail 首页之后的各级：名字与站内路径
+   * BreadcrumbList（内页加，`docs/standards/seo-geo.md` 第 5 条）。第一项总是首页——同一种语言的首页（中文页是 `/zh`，按最后一级的地址推）。
+   * @param trail 首页之后的各级：名字与站内路径（中文页传带 `/zh` 的地址）
    */
   static breadcrumb(trail: ReadonlyArray<{ name: string; path: string }>) {
-    const items = [{ name: SiteConfig.NAME, path: '/' }, ...trail];
+    const language = PageLanguage.ofPath(trail.at(-1)?.path ?? '/');
+    const items = [{ name: SiteConfig.NAME, path: PageLanguage.pathIn(language, '/') }, ...trail];
     return {
       '@context': StructuredData.CONTEXT,
       '@type': 'BreadcrumbList',
@@ -73,6 +87,7 @@ export class StructuredData {
       ...(offers
         ? { offers: offers.map((offer) => ({ '@type': 'Offer', name: offer.name, price: offer.priceUsd.toFixed(2), priceCurrency: 'USD' })) }
         : {}),
+      ...StructuredData.inLanguage(path),
     };
   }
 
@@ -95,6 +110,7 @@ export class StructuredData {
       isAccessibleForFree: true,
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
       publisher: { '@type': 'Organization', name: SiteConfig.NAME, url: SiteUrl.canonical('/') },
+      ...StructuredData.inLanguage(path),
     };
   }
 
@@ -121,6 +137,7 @@ export class StructuredData {
           url: SiteUrl.canonical(item.path),
         })),
       },
+      ...StructuredData.inLanguage(path),
     };
   }
 
@@ -142,6 +159,7 @@ export class StructuredData {
       ...(image ? { image: SiteUrl.absolute(image) } : {}),
       dateModified,
       publisher: { '@type': 'Organization', name: SiteConfig.NAME, url: SiteUrl.canonical('/') },
+      ...StructuredData.inLanguage(path),
     };
   }
 }

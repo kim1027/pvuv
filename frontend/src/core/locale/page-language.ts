@@ -20,18 +20,20 @@ import { LocaleTags } from './locale-tags';
  * locale，那一步在 `core/router` 的 `Link` 里（`LocaleTags.normalize(useIntl().locale)`），不在这里。
  * meme 在非正式主机名上能看到草稿语言（`DraftGate.visible`）；本仓没有这套开关，草稿就是哪里都看不到。
  *
- * 第 1 期（2026-12-07）：中文是草稿、还没有 `/zh` 路由，所以这里的规则对英文页全是原样返回。
+ * 第 1 期（2026-12-07）中文是草稿、这里的规则对英文页全是原样返回；同日第 2 期中文公开页发布（{@link STATUS}），`/zh` 路由是
+ * `src/routes/zh/*` 一组薄文件，复用英文的页面组件。
  */
 export class PageLanguage {
   static readonly DEFAULT: ContentLanguage = LocaleTags.FALLBACK;
 
   /**
-   * 各语言的发布状态。zh 2026-12-07 第 1 期只搭底座：没有中文语言包与 `/zh` 路由，保持 `draft`；第 2 期中文公开页上线时改成 `published`
-   * （同时加 `src/routes/zh/*`、`src/locales/zh`，`routes:check` 会核对）。
+   * 各语言的发布状态。zh 2026-12-07 第 1 期只搭底座时是 `draft`；同日第 2 期中文公开页（`src/routes/zh/*`、`src/locales/zh`）做完，
+   * 改成 `published`：预渲染、sitemap、hreflang、页脚的语言切换、链接加前缀都从这里推出（`routes:check` 核对 `/zh` 路由一页不少）。
+   * 中文**控制台**是第 3 期，不看这里，看 `AppLocale.APP_LANGUAGES`。
    */
   private static readonly STATUS: Readonly<Record<ContentLanguage, 'draft' | 'published'>> = {
     en: 'published',
-    zh: 'draft',
+    zh: 'published',
   };
 
   /** 各语言的地址前缀（英文没有）。 */
@@ -92,6 +94,33 @@ export class PageLanguage {
     const prefix = PageLanguage.PREFIX[language];
     if (!prefix) return englishPath;
     return englishPath === '/' ? prefix : `${prefix}${englishPath}`;
+  }
+
+  /**
+   * 一张公开页在各个**已发布**语言下的地址（hreflang、sitemap 的 `xhtml:link`、页脚的语言切换都用这一份）。不是公开页的给空表。
+   * @param pathname 这一页任一语言的地址（`/pricing` 或 `/zh/pricing` 结果相同）
+   */
+  static alternates(pathname: string): ReadonlyArray<{ readonly language: ContentLanguage; readonly path: string }> {
+    if (!PageLanguage.isPublic(pathname)) return [];
+    const english = PageLanguage.englishPathOf(pathname);
+    return PageLanguage.published().map((language) => ({ language, path: PageLanguage.pathIn(language, english) }));
+  }
+
+  /**
+   * 一张公开页的全部 hreflang（第 2 期，2026-12-07）：每种已发布语言的每个写法一条（含自己；中文 `zh-CN` + `zh`，`LocaleTags.hreflangs`），
+   * 再加 `x-default` → 英文。页面 `<head>`（`PublicHead`）、sitemap 的 `xhtml:link`、构建检查（`SnapshotCheck`）都用这一份，三处不各拼一遍。
+   * 只有一种语言已发布、或不是公开页时给空表（自己指自己没有意义，照 meme 的 `Seo`）。
+   * @param pathname 这一页任一语言的地址
+   * @returns `hreflang` 值与站内路径（调用方各自换成绝对地址）
+   */
+  static hreflangs(pathname: string): ReadonlyArray<{ readonly hreflang: string; readonly path: string }> {
+    const alternates = PageLanguage.alternates(pathname);
+    if (alternates.length < 2) return [];
+    const english = PageLanguage.pathIn(PageLanguage.DEFAULT, PageLanguage.englishPathOf(pathname));
+    return [
+      ...alternates.flatMap((one) => LocaleTags.hreflangs(one.language).map((hreflang) => ({ hreflang, path: one.path }))),
+      { hreflang: LocaleTags.X_DEFAULT, path: english },
+    ];
   }
 
   /** 这个（英文或带前缀的）路径是不是有各语言版本的公开页。 */

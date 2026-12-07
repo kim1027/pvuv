@@ -17,8 +17,12 @@
 @import '@fontsource/jetbrains-mono/500.css';
 
 @theme {
-  --font-sans: 'Inter Variable', system-ui, sans-serif;
-  --font-display: 'Space Grotesk', system-ui, sans-serif;
+  /*
+   * 中文字体栈（KitV2 07，2026-12-07 i18n 第 2 期）：拉丁字母仍由 Inter / Space Grotesk 画，汉字落到这几款系统字体（苹方 → 冬青 →
+   * 微软雅黑 → 思源黑体）。不自托管中文字体：一套简体中文字体动辄数 MB，系统自带的足够；英文页的字形不受影响（Inter 覆盖全部拉丁字母）。
+   */
+  --font-sans: 'Inter Variable', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', system-ui, sans-serif;
+  --font-display: 'Space Grotesk', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
   /* 圆角阶梯：输入 10 · 按钮 12 · 卡片 16 · 弹窗 22 */
@@ -211,6 +215,34 @@
   :not(pre) > code {
     @apply rounded-md bg-line2 px-1.5 py-px font-mono text-[0.9em] text-ink;
   }
+  /*
+   * 中文页正文行高 1.75（KitV2 07）：汉字方块字比拉丁字母「满」，英文的 1.5 左右在中文段落里显得挤。放在 base 层：写了字号 / 行高类
+   * （`text-sm`、`leading-relaxed`…）的元素照类走，只有继承行高的正文吃到这条。
+   */
+  html:lang(zh) body {
+    line-height: 1.75;
+  }
+}
+
+/*
+ * 中文页的小标题与标题（KitV2 07，2026-12-07 i18n 第 2 期）。英文的等宽大写小标题（`Kicker`、页脚栏目名、卡片上的 `font-mono tracking-[0.1em]`
+ * 小字）换成中文后：汉字没有大小写，等宽字体里也没有汉字（落到系统字体），再加 0.1em 字距只会显得松散——所以中文改用正文字体、不加字距、
+ * 不转大写，10 / 11px 的提到 12px、600 字重（汉字在 10px 下笔画糊成一团）。标题的负字距（`tracking-[-0.02em]`）在汉字上会挤在一起，归零。
+ *
+ * 按 `:lang(zh)` 判断（`<html lang="zh-CN">` 与语言切换里带 `lang` 的那一项都命中），组件本身不分语言。**不放进 @layer**：要压过
+ * Tailwind 的 utilities 层（未分层的样式优先于任何层）。输入框除外：转化率计算器的币种框是 `font-mono uppercase`，那是在提示「填三个大写字母」。
+ */
+:is(.uppercase, .font-mono[class*='tracking-[0.']):lang(zh):not(input, textarea) {
+  font-family: var(--font-sans);
+  letter-spacing: 0;
+  text-transform: none;
+}
+:is(.uppercase, .font-mono[class*='tracking-[0.']):is(.text-\[10px\], .text-\[11px\]):lang(zh):not(input, textarea) {
+  font-size: 12px;
+  font-weight: 600;
+}
+:is(h1, h2, h3, h4):lang(zh) {
+  letter-spacing: 0;
 }
 
 /* 页面底纹：细点阵（Kit 视觉语言的一部分） */

@@ -51,7 +51,7 @@ export class CrawlerReading {
         this.verdict = CrawlerReading.crawlerChip(intl, known.name);
         this.who = intl.formatMessage(
           { id: 'tools.crawlers.who.named' },
-          { operator: ToolCrawlerAgentsContent.operator(known), category: intl.formatMessage(ToolCrawlerAgentsContent.CATEGORY[known.category]) },
+          { operator: ToolCrawlerAgentsContent.operator(intl, known), category: intl.formatMessage(ToolCrawlerAgentsContent.CATEGORY[known.category]) },
         );
         this.matchLabel = intl.formatMessage({ id: 'tools.crawlers.match.named' }, { needle });
         this.lines = [intl.formatMessage({ id: 'tools.crawlers.in.crawler' }, brand), intl.formatMessage({ id: 'tools.crawlers.in.named' })];

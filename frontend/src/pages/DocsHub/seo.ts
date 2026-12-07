@@ -1,6 +1,8 @@
 import type { IntlShape } from 'react-intl';
 import { DocsCatalog } from '@/core/docs/docs-catalog';
 import { AppLocale } from '@/core/locale';
+import type { ContentLanguage } from '@/core/locale/domain';
+import { PageLanguage } from '@/core/locale/page-language';
 import { SiteConfig } from '@/core/site/config';
 import { PublicHead } from '@/core/site/public-head';
 import { StructuredData } from '@/core/site/structured-data';
@@ -23,8 +25,9 @@ export class DocsHubSeo {
     return intl.formatMessage({ id: 'docs.hub.h1' }, { brand: SiteConfig.NAME });
   }
 
-  static head() {
-    const path = DocsHubSeo.PATH;
+  /** @param language 这一页的语言（由路由文件给）；各篇与面包屑的地址跟着换成同一种语言的 */
+  static head(language: ContentLanguage = PageLanguage.DEFAULT) {
+    const path = PageLanguage.pathIn(language, DocsHubSeo.PATH);
     const intl = AppLocale.forPage(path);
     const description = intl.formatMessage({ id: 'docs.hub.description' }, { brand: SiteConfig.NAME });
     return PublicHead.of({
@@ -36,7 +39,7 @@ export class DocsHubSeo {
           path,
           DocsHubSeo.h1(intl),
           description,
-          DocsCatalog.ARTICLES.map((entry) => ({ name: intl.formatMessage(entry.nav), path: entry.path })),
+          DocsCatalog.ARTICLES.map((entry) => ({ name: intl.formatMessage(entry.nav), path: PageLanguage.pathIn(language, entry.path) })),
         ),
         StructuredData.breadcrumb([{ name: intl.formatMessage({ id: 'docs.layout.breadcrumb' }), path }]),
       ],

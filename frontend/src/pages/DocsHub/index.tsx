@@ -30,7 +30,7 @@ const DocsHub = () => {
             <FormattedMessage
               id="docs.hub.updated"
               values={{
-                date: DateFormat.calendarDay(DocsHubSeo.UPDATED),
+                date: DateFormat.calendarDay(DocsHubSeo.UPDATED, intl.locale),
                 count: DocsCatalog.ARTICLES.length,
                 time: (chunks: React.ReactNode[]) => <time dateTime={DocsHubSeo.UPDATED}>{chunks}</time>,
               }}

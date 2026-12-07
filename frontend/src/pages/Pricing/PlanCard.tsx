@@ -34,7 +34,7 @@ const PlanCard = ({ plan, period, beta }: { plan: Plan; period: BillingPeriod; b
           <span aria-hidden="true" className="text-brand-text">
             ✓
           </span>
-          <span>{intl.formatMessage({ id: 'pricing.card.pageviews' }, { pageviews: PlanCatalog.pageviewsText(plan) })}</span>
+          <span>{intl.formatMessage({ id: 'pricing.card.pageviews' }, { pageviews: PlanCatalog.pageviewsText(intl, plan) })}</span>
         </li>
         <li className="flex gap-2">
           <span aria-hidden="true" className="text-brand-text">

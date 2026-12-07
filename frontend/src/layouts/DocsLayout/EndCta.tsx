@@ -19,7 +19,7 @@ const EndCta = observer(() => {
           {intl.formatMessage({ id: auth.isLoggedIn ? 'docs.endCta.titleSignedIn' : 'docs.endCta.title' })}
         </span>
         <span className="text-sm text-muted">
-          <FormattedMessage id="docs.endCta.text" values={{ pageviews: PlanCatalog.pageviewsText(PlanCatalog.free()) }} />
+          <FormattedMessage id="docs.endCta.text" values={{ pageviews: PlanCatalog.pageviewsText(intl, PlanCatalog.free()) }} />
         </span>
       </div>
       <EntryLink

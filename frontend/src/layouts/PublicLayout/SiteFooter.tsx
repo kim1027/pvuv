@@ -6,6 +6,7 @@ import { DocsCatalog } from '@/core/docs/docs-catalog';
 import { SiteConfig } from '@/core/site/config';
 import { ToolCatalog } from '@/core/tools/tool-catalog';
 import EntryLink from '@/layouts/PublicLayout/EntryLink';
+import LanguageSwitch from '@/layouts/PublicLayout/LanguageSwitch';
 
 /** 页脚的一栏：等宽小标题 + 一列链接。 */
 const FooterColumn: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
@@ -33,6 +34,8 @@ class FooterLink {
  * 同日 T2–T4 上线后四张全列（设计稿 `1796634678-b5fd`）：短名不含主词的两张（Funnel calculator、Crawler user agents）用 `title` 补上主词。
  * 同日一句话改成新的首页定位（设计稿原文），去掉「keeps invalid traffic away from your ads」：广告防护上线前公开页不提（用户「AdSense 先不提，
  * 等我们把功能上了」，`docs/product.md`）。
+ * 同日 i18n 第 2 期：底部一行右侧加语言切换（`LanguageSwitch`，设计稿 W1「W1 Language switch」），那一行的上边距照设计稿 18 → 14px；
+ * 中文页上栏目小标题改用正文字体、不加字距（KitV2 07，规则在 `tailwind.css` 的 `:lang(zh)` 一节，`Kicker` 本身不分语言）。
  */
 const SiteFooter = () => {
   const intl = useIntl();
@@ -95,9 +98,12 @@ const SiteFooter = () => {
             </FooterColumn>
           </div>
         </div>
-        {/* 年份与品牌都不是要译的字：照原样拼，各语言同一行 */}
-        <div className="border-t border-line pt-[18px] text-xs text-muted">
-          © {new Date().getFullYear()} {SiteConfig.NAME}
+        {/* 年份与品牌都不是要译的字：照原样拼，各语言同一行；右侧语言切换（2026-12-07 i18n 第 2 期，设计稿 W1） */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3.5 text-xs text-muted">
+          <span>
+            © {new Date().getFullYear()} {SiteConfig.NAME}
+          </span>
+          <LanguageSwitch />
         </div>
       </div>
     </footer>

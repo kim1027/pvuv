@@ -1,3 +1,5 @@
+import type { ContentLanguage } from '../../src/core/locale/domain';
+import { PageLanguage } from '../../src/core/locale/page-language';
 import type { PrerenderRoute } from './domain';
 
 /**
@@ -22,7 +24,7 @@ export class PrerenderRoutes {
    * （各页 `seo.ts` / 各文件的 `updated`，改文时一起改），条款 2026-12-07 又改了一次（去掉广告防护的两句、Eligibility 补上邮箱 + 密码）；
    * 工具页 `/utm-builder` 2026-12-07 上线，同日另三张（漏斗计算器、转化率计算器、爬虫 UA）同批上线；首页文案常随版本小改，不写。
    */
-  static readonly ALL: readonly PrerenderRoute[] = [
+  private static readonly ENGLISH: readonly PrerenderRoute[] = [
     { path: '/', h1: 'required' },
     { path: '/docs', h1: 'required', lastmod: '2026-12-07' },
     { path: '/docs/install-analytics-script', h1: 'required', lastmod: '2026-12-07' },
@@ -40,6 +42,32 @@ export class PrerenderRoutes {
     { path: '/terms', h1: 'required', lastmod: '2026-12-07' },
     { path: '/privacy', h1: 'required', lastmod: '2026-12-06' },
   ];
+
+  /**
+   * 各语言译本第一次上线的日子（sitemap 的 lastmod 不早于它：译本是那天才有的内容）。中文公开页 2026-12-07 第 2 期。
+   * 英文页之后改了文、译本跟着改时，英文那条的 lastmod 更晚，取两者里晚的那个（{@link translated}）。
+   */
+  private static readonly TRANSLATED_ON: Readonly<Partial<Record<ContentLanguage, string>>> = { zh: '2026-12-07' };
+
+  /**
+   * 全部要收录的页，顺序就是 sitemap / `llms-full.txt` 的顺序：英文一组（{@link ENGLISH}），然后每种**已发布**的别的语言一组
+   * （照英文那份加前缀，`PageLanguage.published`；2026-12-07 i18n 第 2 期起有中文）。排在英文之后：加一种语言不打乱英文页的顺序
+   * （英文的 sitemap 与 `llms.txt` 只在末尾多出中文，照 meme 的 `PrerenderRoutes`）。
+   * `PageLanguage.PUBLIC` 与 {@link ENGLISH} 由 `routes:check` 核对一致；`src/routes/zh/*` 同样由它核对。
+   */
+  static readonly ALL: readonly PrerenderRoute[] = [
+    ...PrerenderRoutes.ENGLISH,
+    ...PageLanguage.published()
+      .filter((language) => language !== PageLanguage.DEFAULT)
+      .flatMap((language) => PrerenderRoutes.ENGLISH.map((route) => PrerenderRoutes.translated(route, language))),
+  ];
+
+  /** 英文的一条在某种语言下的那条：地址加前缀；lastmod 取英文那条与译本上线日里晚的（首页英文就不写，译本也不写）。 */
+  private static translated(route: PrerenderRoute, language: ContentLanguage): PrerenderRoute {
+    const since = PrerenderRoutes.TRANSLATED_ON[language];
+    const lastmod = route.lastmod && since && since > route.lastmod ? since : route.lastmod;
+    return { ...route, path: PageLanguage.pathIn(language, route.path), ...(lastmod ? { lastmod } : {}) };
+  }
 
   /** 给 `vite.config.ts` 的 `pages`。 */
   static paths(): string[] {

@@ -57,7 +57,7 @@ const Pricing = observer(() => {
           <p className="m-0 max-w-[640px] text-[17px] leading-[1.65]">
             {intl.formatMessage(
               { id: 'pricing.lead' },
-              { pageviews: PlanCatalog.pageviewsText(free), price: PlanCatalog.usd(intl, PlanCatalog.cheapestPaid().monthUsd) },
+              { pageviews: PlanCatalog.pageviewsText(intl, free), price: PlanCatalog.usd(intl, PlanCatalog.cheapestPaid().monthUsd) },
             )}
           </p>
           <div className="mt-1.5">
@@ -78,7 +78,7 @@ const Pricing = observer(() => {
             ))}
           </div>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[18px] border border-line bg-surface px-[22px] py-[18px]">
-            <span className="text-[15px]">{intl.formatMessage({ id: 'pricing.larger' }, { pageviews: PlanCatalog.pageviewsText(top) })}</span>
+            <span className="text-[15px]">{intl.formatMessage({ id: 'pricing.larger' }, { pageviews: PlanCatalog.pageviewsText(intl, top) })}</span>
             <a href={`mailto:${SiteConfig.SUPPORT_EMAIL}?subject=Larger%20plan`} className="text-sm font-semibold">
               {SiteConfig.SUPPORT_EMAIL}
             </a>

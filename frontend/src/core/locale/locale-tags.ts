@@ -30,6 +30,22 @@ export class LocaleTags {
   /** `og:locale`（Open Graph 用下划线）。 */
   private static readonly OG: Readonly<Record<ContentLanguage, string>> = { en: 'en_US', zh: 'zh_CN' };
 
+  /**
+   * 一种语言的页在 hreflang 里挂哪几个值（第 2 期，2026-12-07）。中文挂两条指向同一页：`zh-CN`（用户定的写法）与 `zh`——
+   * 只写 `zh-CN` 时，浏览器语言是 `zh-SG`、`zh-TW` 这类的中文用户匹配不上，会落到 x-default 的英文页（系统设计 §2）。
+   * Google 允许同一地址挂多个 hreflang 值；sitemap 的 `xhtml:link` 与页面 `<head>` 用同一份（{@link hreflangs}）。
+   */
+  private static readonly HREFLANG: Readonly<Record<ContentLanguage, readonly string[]>> = { en: ['en'], zh: ['zh-CN', 'zh'] };
+
+  /**
+   * 各语言用自己的文字写的名字（页脚语言切换，设计稿 W1「语言名各用自己的文字写（English、简体中文），不翻译」）：
+   * 不进语言包——它在任何语言的页上都是同一个写法，读者靠它找到自己的语言。
+   */
+  private static readonly AUTONYM: Readonly<Record<ContentLanguage, string>> = { en: 'English', zh: '简体中文' };
+
+  /** hreflang 里没有明确语言偏好时给的那一份（x-default → 英文，系统设计 §2）。 */
+  static readonly X_DEFAULT = 'x-default';
+
   /** react-intl / `Intl` 的 locale。 */
   static intl(language: ContentLanguage): string {
     return LocaleTags.INTL[language];
@@ -43,6 +59,25 @@ export class LocaleTags {
   /** `og:locale` 的写法。 */
   static og(language: ContentLanguage): string {
     return LocaleTags.OG[language];
+  }
+
+  /**
+   * 把几句话拼成一段时句与句之间的空白：英文一个空格，中文没有（句号是全角的，后面再加空格会多出一格；
+   * 2026-12-07 第 2 期，条款里按套餐拼的那段最先遇到）。
+   * @param locale react-intl 的 locale（`intl.locale`）
+   */
+  static sentenceGap(locale: string): string {
+    return LocaleTags.normalize(locale) === 'zh' ? '' : ' ';
+  }
+
+  /** 这种语言自己的名字（见 {@link AUTONYM}）。 */
+  static autonym(language: ContentLanguage): string {
+    return LocaleTags.AUTONYM[language];
+  }
+
+  /** 这种语言的页在 hreflang 里挂的值（见 {@link HREFLANG}）。 */
+  static hreflangs(language: ContentLanguage): readonly string[] {
+    return LocaleTags.HREFLANG[language];
   }
 
   /**

@@ -1,4 +1,6 @@
 import { AppLocale } from '@/core/locale';
+import type { ContentLanguage } from '@/core/locale/domain';
+import { PageLanguage } from '@/core/locale/page-language';
 import { SiteConfig } from '@/core/site/config';
 import { SiteDomain } from '@/core/site/domain';
 import { SiteUrl } from '@/core/site/site-url';
@@ -28,14 +30,27 @@ export class LlmsTxt {
     'Installs with one script tag.',
   ];
 
+  /**
+   * 译本那一组的小标题（2026-12-07 i18n 第 2 期，照 meme 的 `llms.txt`「按语言分组」）：自己的文字 + 英文名，读英文的模型也知道这组是什么。
+   * 英文那一组仍叫「Pages」、一行不改（英文产物零差异）。
+   */
+  private static readonly GROUP_TITLES: Readonly<Partial<Record<ContentLanguage, string>>> = { zh: '简体中文 (Simplified Chinese)' };
+
   static render(pages: readonly CapturedPage[]): string {
-    const links = pages.map((page) => `- [${LlmsTxt.label(page)}](${SiteUrl.markdown(page.path)}): ${page.description.trim()}`);
+    const groups = PageLanguage.published()
+      .filter((language) => language !== PageLanguage.DEFAULT)
+      .flatMap((language) => {
+        const inLanguage = pages.filter((page) => PageLanguage.ofPath(page.path) === language);
+        if (inLanguage.length === 0) return [];
+        return [`## ${LlmsTxt.GROUP_TITLES[language] ?? language}`, '', ...inLanguage.map((page) => LlmsTxt.link(page)), ''];
+      });
     return [
       ...LlmsTxt.head(),
       '## Pages',
       '',
-      ...links,
+      ...pages.filter((page) => PageLanguage.ofPath(page.path) === PageLanguage.DEFAULT).map((page) => LlmsTxt.link(page)),
       '',
+      ...groups,
       '## Optional',
       '',
       `- [Full text of every page](${SiteUrl.absolute(SiteDomain.LLMS_FULL_PATH)}): all public pages above as one Markdown file`,
@@ -52,6 +67,11 @@ export class LlmsTxt {
   private static head(): string[] {
     const description = HomeSeo.description(AppLocale.forPage(HomeSeo.PATH));
     return [`# ${SiteConfig.NAME}`, '', `> ${description}`, '', ...LlmsTxt.FACTS.map((fact) => `- ${fact}`), ''];
+  }
+
+  /** 一页一行：链接到它的 `.md`，后面是 meta description。 */
+  private static link(page: CapturedPage): string {
+    return `- [${LlmsTxt.label(page)}](${SiteUrl.markdown(page.path)}): ${page.description.trim()}`;
   }
 
   /** 链接文字：`<title>` 去掉「— 站名」的尾巴。 */

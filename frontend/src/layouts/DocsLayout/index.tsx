@@ -69,7 +69,7 @@ const DocsLayout = ({
               <FormattedMessage
                 id="docs.layout.updated"
                 values={{
-                  date: DateFormat.calendarDay(updated),
+                  date: DateFormat.calendarDay(updated, intl.locale),
                   minutes: readMinutes,
                   time: (chunks: React.ReactNode[]) => <time dateTime={updated}>{chunks}</time>,
                 }}

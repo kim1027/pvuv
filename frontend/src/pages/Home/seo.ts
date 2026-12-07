@@ -1,5 +1,7 @@
 import type { IntlShape } from 'react-intl';
 import { AppLocale } from '@/core/locale';
+import type { ContentLanguage } from '@/core/locale/domain';
+import { PageLanguage } from '@/core/locale/page-language';
 import { SiteConfig } from '@/core/site/config';
 import { PublicHead } from '@/core/site/public-head';
 import { StructuredData } from '@/core/site/structured-data';
@@ -33,14 +35,16 @@ export class HomeSeo {
     return intl.formatMessage({ id: 'home.seo.description' }, { brand: SiteConfig.NAME });
   }
 
-  static head() {
-    const intl = AppLocale.forPage(HomeSeo.PATH);
+  /** @param language 这一页的语言（`/` 是英文、`/zh` 是中文，由路由文件给） */
+  static head(language: ContentLanguage = PageLanguage.DEFAULT) {
+    const path = PageLanguage.pathIn(language, HomeSeo.PATH);
+    const intl = AppLocale.forPage(path);
     const description = HomeSeo.description(intl);
     return PublicHead.of({
-      path: HomeSeo.PATH,
+      path,
       title: HomeSeo.title(intl),
       description,
-      jsonLd: [StructuredData.softwareApplication(HomeSeo.PATH, description), StructuredData.faqPage(HomeContent.faq(intl))],
+      jsonLd: [StructuredData.softwareApplication(path, description), StructuredData.faqPage(HomeContent.faq(intl))],
     });
   }
 }

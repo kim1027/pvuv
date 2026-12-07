@@ -2,6 +2,8 @@ import { DocsCatalog } from '@/core/docs/docs-catalog';
 import type { DocsArticleMeta, DocsEntry } from '@/core/docs/domain';
 import type { IntlShape } from 'react-intl';
 import { AppLocale } from '@/core/locale';
+import type { ContentLanguage } from '@/core/locale/domain';
+import { PageLanguage } from '@/core/locale/page-language';
 import { SiteConfig } from '@/core/site/config';
 import { PublicHead } from '@/core/site/public-head';
 import { StructuredData } from '@/core/site/structured-data';
@@ -34,8 +36,10 @@ export class DocsArticleSeo {
     return intl.formatMessage(this.meta.h1, { brand: SiteConfig.NAME });
   }
 
-  head() {
-    const { path, updated, image } = this.meta;
+  /** @param language 这一页的语言（由路由文件给）；面包屑的「文档」一级跟着换成同一种语言的总览 */
+  head(language: ContentLanguage = PageLanguage.DEFAULT) {
+    const { updated, image } = this.meta;
+    const path = PageLanguage.pathIn(language, this.meta.path);
     const intl = AppLocale.forPage(path);
     const title = intl.formatMessage(this.meta.title, { brand: SiteConfig.NAME });
     const description = intl.formatMessage(this.meta.description, { brand: SiteConfig.NAME });
@@ -46,7 +50,7 @@ export class DocsArticleSeo {
       jsonLd: [
         StructuredData.techArticle(path, this.h1(intl), description, updated, image),
         StructuredData.breadcrumb([
-          { name: intl.formatMessage({ id: 'docs.layout.breadcrumb' }), path: DocsCatalog.HUB.path },
+          { name: intl.formatMessage({ id: 'docs.layout.breadcrumb' }), path: PageLanguage.pathIn(language, DocsCatalog.HUB.path) },
           { name: intl.formatMessage(this.entry.nav), path },
         ]),
       ],

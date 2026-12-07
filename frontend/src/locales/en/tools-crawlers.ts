@@ -80,6 +80,8 @@ export default {
   'tools.crawlers.category.ai': 'AI',
   'tools.crawlers.category.seo_tool': 'SEO tool',
   'tools.crawlers.category.link_preview': 'Link preview',
+  // 链接预览类的运营方（core 名录写成「Meta link previews」，品牌原样、后半句经这里译；`ToolCrawlerAgentsContent.operator`，第 2 期）
+  'tools.crawlers.operator.linkPreview': '{brand} link previews',
   'tools.crawlers.category.other': 'Other',
   'tools.crawlers.group.search_engine': 'Search engines',
   'tools.crawlers.group.search_engine.note': 'many render pages, so they can run the script',

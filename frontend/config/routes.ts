@@ -1,11 +1,13 @@
+import { PageLanguage } from '../src/core/locale/page-language';
+
 /**
- * 应用的全部地址（纯数据，没有依赖；照 museify 的 `config/routes.ts`）。**路由本身在 `src/routes/` 的文件路由里**，这份清单只给
+ * 应用的全部地址（纯数据，只依赖无依赖的 `PageLanguage` 规则；照 museify 的 `config/routes.ts`）。**路由本身在 `src/routes/` 的文件路由里**，这份清单只给
  * `worker.ts` 用：不是静态文件的请求，地址在清单里就回 SPA 外壳（200），不在就回外壳但状态码 404（客户端画 404 页）。
  *
  * 新加 / 改一条路由时两处一起改（`src/routes/` 与这里），地址逐字一致；`bun run routes:check`（在 `bun run lint` 里）机械核对。
  * `:siteId` 是一段参数。公开页（`/`）也列在这里：它是文件，Worker 本来就直出，列上是为了这份清单就是「全部地址」。
  */
-const routes: readonly string[] = [
+const english: readonly string[] = [
   '/',
   '/docs/install-analytics-script',
   // 文档总览与四篇功能文档（2026-12-07，选词见 docs/seo/2026-12-07-docs-guides-serp.md）
@@ -46,5 +48,15 @@ const routes: readonly string[] = [
   '/sites/:siteId/settings',
   '/billing',
 ];
+
+/**
+ * 别的语言的公开页（2026-12-07 i18n 第 2 期起 `/zh/…`）：由 `PageLanguage` 推出（每种已发布语言 × `PageLanguage.PUBLIC`），不手抄；
+ * 应用页没有语言前缀。`routes:check` 核对 `src/routes/zh/*` 与这里一一对应。`page-language.ts` 是无依赖的纯规则文件，相对路径引。
+ */
+const translated: readonly string[] = PageLanguage.published()
+  .filter((language) => language !== PageLanguage.DEFAULT)
+  .flatMap((language) => PageLanguage.PUBLIC.map((path) => PageLanguage.pathIn(language, path)));
+
+const routes: readonly string[] = [...english, ...translated];
 
 export default routes;

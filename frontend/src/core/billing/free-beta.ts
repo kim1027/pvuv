@@ -1,6 +1,6 @@
 import type { IntlShape } from 'react-intl';
 import { type Plan, PlanCatalog } from '@/core/billing/plan-catalog';
-import { DateFormat, NumberFormat } from '@/core/format/number-format';
+import { DateFormat } from '@/core/format/number-format';
 import { SiteConfig } from '@/core/site/config';
 import type { FaqItem } from '@/core/site/structured-data';
 
@@ -38,12 +38,20 @@ export class FreeBeta {
 
   /** 结束日，如 `Feb 1, 2027`（按 UTC：结束时刻是 UTC 零点，按本地时区西半球的人会看到前一天）。没有日期时为空串。 */
   get endsText(): string {
-    return this.endsAt ? DateFormat.calendarDay(this.endsAt.slice(0, 10)) : '';
+    return this.endsOn();
+  }
+
+  /**
+   * 结束日按某种语言写（定价页是公开页、语言跟着地址走，传这一页的 `intl.locale`；控制台经 {@link endsText} 跟界面语言）。
+   * @param locale react-intl 的 locale；不给按界面语言
+   */
+  private endsOn(locale?: string): string {
+    return this.endsAt ? DateFormat.calendarDay(this.endsAt.slice(0, 10), locale) : '';
   }
 
   /** 横幅标题（定价页 07d–07f；Plan & usage 10j 也用它）。 */
   title(intl: IntlShape): string {
-    if (this.phase === 'ending') return intl.formatMessage({ id: 'plans.beta.title.ending' }, { brand: SiteConfig.NAME, date: this.endsText });
+    if (this.phase === 'ending') return intl.formatMessage({ id: 'plans.beta.title.ending' }, { brand: SiteConfig.NAME, date: this.endsOn(intl.locale) });
     return intl.formatMessage({ id: 'plans.beta.title.open' }, { brand: SiteConfig.NAME });
   }
 
@@ -62,7 +70,7 @@ export class FreeBeta {
     if (this.phase === 'ending') {
       return {
         question,
-        answer: intl.formatMessage({ id: 'plans.beta.faq.answer.ending' }, { date: this.endsText, free: FreeBeta.freeTerms(intl) }),
+        answer: intl.formatMessage({ id: 'plans.beta.faq.answer.ending' }, { date: this.endsOn(intl.locale), free: FreeBeta.freeTerms(intl) }),
       };
     }
     return {
@@ -79,12 +87,12 @@ export class FreeBeta {
   static afterText(intl: IntlShape, plan: Plan | null): string {
     if (plan && plan.id !== 'free') return intl.formatMessage({ id: 'plans.beta.after.paid' }, { plan: plan.name });
     const free = PlanCatalog.free();
-    return intl.formatMessage({ id: 'plans.beta.after.free' }, { pageviews: NumberFormat.int(free.pageviews), sites: free.sites });
+    return intl.formatMessage({ id: 'plans.beta.after.free' }, { pageviews: PlanCatalog.pageviewsText(intl, free), sites: free.sites });
   }
 
   /** 「Free (10,000 human pageviews a month, up to 2 sites)」：数字取套餐目录。 */
   static freeTerms(intl: IntlShape): string {
     const free = PlanCatalog.free();
-    return intl.formatMessage({ id: 'plans.beta.freeTerms' }, { pageviews: NumberFormat.int(free.pageviews), sites: free.sites });
+    return intl.formatMessage({ id: 'plans.beta.freeTerms' }, { pageviews: PlanCatalog.pageviewsText(intl, free), sites: free.sites });
   }
 }

@@ -18,7 +18,7 @@ export default {
 
   // ---- 工具页共用的字（2026-12-07 T2 起；`layouts/ToolLayout` 与各计算器卡，设计稿 KitV2 09 / 10）----
   // 2026-12-07 T1 `/utm-builder` 也迁到 `layouts/ToolLayout`，改读这几条；T1 原来的同名几条（`tools.utm.intro.breadcrumbLabel` / `home` /
-  // `kicker`、`tools.utm.related.kicker`、`tools.utm.closing.action`，英文值与这里相同）已没有代码读，中文包同期在加 key、两边须一起删，故暂留
+  // `kicker`、`tools.utm.related.kicker`、`tools.utm.closing.action`）已没有代码读，同日 i18n 第 2 期中英两边一起删了
   'tools.common.breadcrumbLabel': 'Breadcrumb',
   'tools.common.home': 'Home',
   'tools.common.kicker': 'Free tool',
@@ -50,9 +50,6 @@ export default {
   'tools.utm.seo.appName': '{brand} {name}',
 
   // ---- 首屏（设计稿 T1 `#tool`）：面包屑 · FREE TOOL · H1 · 两句直接回答（GEO：AI 摘取与精选摘要都摘这一段）----
-  'tools.utm.intro.breadcrumbLabel': 'Breadcrumb',
-  'tools.utm.intro.home': 'Home',
-  'tools.utm.intro.kicker': 'Free tool',
   // 首段带同义词 UTM link generator（选词存档 §2.4）与渠道名单，`.md` 里靠这一段说清工具做什么（生成器本身不进 `.md`）
   'tools.utm.intro.lead':
     'This free UTM builder (a UTM link generator) adds <code>utm_source</code>, <code>utm_medium</code> and <code>utm_campaign</code> to any page address and gives you the tagged link to copy. It also shows which channel {brand} will count the visit in — Paid, Email, Social, AI, Search or Referral — with the same rules as the Sources report.',
@@ -244,7 +241,6 @@ export default {
   'tools.utm.faq.title': 'Questions about UTM links',
 
   // ---- 「Related」三张卡（`ToolRelated`，卡片数据在 `pages/ToolUtmBuilder/index.tsx`）：锚文本带对方的主词，不用 `DocsCatalog` 的短名 ----
-  'tools.utm.related.kicker': 'Related',
   'tools.utm.related.traffic.title': 'Read the traffic sources report',
   'tools.utm.related.traffic.text': 'Channels, UTM campaigns and how much of each source is human.',
   'tools.utm.related.install.title': 'Add the analytics script to your website',
@@ -255,7 +251,6 @@ export default {
   // ---- 收尾横幅（`ClosingBand`）；`{pageviews}` 是 `PlanCatalog.pageviewsText` 格式化好的额度 ----
   'tools.utm.closing.title': 'See which campaigns bring people, not bots',
   'tools.utm.closing.text': '{brand} counts only human visitors, by channel and campaign. Free up to {pageviews} human pageviews a month.',
-  'tools.utm.closing.action': 'Start free →',
 
   // ---- 工具结果框（`components/ResultBox`）：剪贴板不可用时提示手动复制，不假装成功 ----
   'tools.resultBox.copyFailed': 'Couldn’t copy automatically. Select the link and copy it',

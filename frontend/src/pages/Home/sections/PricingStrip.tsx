@@ -26,7 +26,7 @@ const PricingStrip = () => {
           <div className="flex flex-col gap-0.5">
             <span className="font-display text-[26px] font-bold text-ink">{free.name}</span>
             <span className="text-[13px] text-muted">
-              {intl.formatMessage({ id: 'home.pricing.freePageviews' }, { pageviews: PlanCatalog.pageviewsText(free) })}
+              {intl.formatMessage({ id: 'home.pricing.freePageviews' }, { pageviews: PlanCatalog.pageviewsText(intl, free) })}
             </span>
           </div>
           <div className="flex flex-col gap-0.5">

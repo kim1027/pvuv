@@ -1,5 +1,7 @@
 import { PlanCatalog } from '@/core/billing/plan-catalog';
 import { AppLocale } from '@/core/locale';
+import type { ContentLanguage } from '@/core/locale/domain';
+import { PageLanguage } from '@/core/locale/page-language';
 import { SiteConfig } from '@/core/site/config';
 import { PublicHead } from '@/core/site/public-head';
 import { StructuredData } from '@/core/site/structured-data';
@@ -19,13 +21,15 @@ export class PricingSeo {
   /** 价格与规则最后一次改的日期（sitemap 的 lastmod）。 */
   static readonly UPDATED = '2026-12-03';
 
-  static head() {
-    const intl = AppLocale.forPage(PricingSeo.PATH);
+  /** @param language 这一页的语言（由路由文件给） */
+  static head(language: ContentLanguage = PageLanguage.DEFAULT) {
+    const path = PageLanguage.pathIn(language, PricingSeo.PATH);
+    const intl = AppLocale.forPage(path);
     const description = intl.formatMessage(
       { id: 'pricing.seo.description' },
       {
         brand: SiteConfig.NAME,
-        pageviews: PlanCatalog.pageviewsText(PlanCatalog.free()),
+        pageviews: PlanCatalog.pageviewsText(intl, PlanCatalog.free()),
         price: PlanCatalog.usd(intl, PlanCatalog.cheapestPaid().monthUsd),
       },
     );
@@ -34,13 +38,13 @@ export class PricingSeo {
       { name: intl.formatMessage({ id: 'pricing.seo.offer.yearly' }, { plan: plan.name }), priceUsd: plan.yearUsd },
     ]);
     return PublicHead.of({
-      path: PricingSeo.PATH,
+      path,
       title: intl.formatMessage({ id: 'pricing.seo.title' }, { brand: SiteConfig.NAME }),
       description,
       jsonLd: [
-        StructuredData.softwareApplication(PricingSeo.PATH, description, offers),
+        StructuredData.softwareApplication(path, description, offers),
         StructuredData.faqPage(PricingContent.faq(intl)),
-        StructuredData.breadcrumb([{ name: intl.formatMessage({ id: 'pricing.seo.breadcrumb' }), path: PricingSeo.PATH }]),
+        StructuredData.breadcrumb([{ name: intl.formatMessage({ id: 'pricing.seo.breadcrumb' }), path }]),
       ],
     });
   }
