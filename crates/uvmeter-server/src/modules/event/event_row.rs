@@ -43,6 +43,8 @@ pub struct EventRow {
     pub lang: Option<String>,
     pub duration_ms: Option<i64>,
     pub props: Option<Value>,
+    /// 上报字段 `key`（去重键），见 `t_events::Model::dedupe_key`。
+    pub dedupe_key: Option<String>,
     pub bot_score: i16,
     pub verdict: &'static str,
     pub bot_flags: i64,
@@ -94,6 +96,7 @@ impl EventRow {
             lang: event.lang,
             duration_ms: event.duration_ms.and_then(|d| i64::try_from(d).ok()),
             props: event.props.map(Value::Object),
+            dedupe_key: event.key,
             bot_score: i16::from(score.bot_score),
             verdict: score.verdict.as_str(),
             bot_flags: i64::from(score.bot_flags.bits()),

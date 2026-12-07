@@ -63,6 +63,7 @@ impl PgEventStore {
             lang: ActiveValue::Set(row.lang.clone()),
             duration_ms: ActiveValue::Set(row.duration_ms),
             props: ActiveValue::Set(row.props.clone()),
+            dedupe_key: ActiveValue::Set(row.dedupe_key.clone()),
             referrer_host: ActiveValue::Set(row.referrer_host.clone()),
             browser: ActiveValue::Set(row.browser_os.browser.clone()),
             browser_version: ActiveValue::Set(row.browser_os.browser_version.clone()),
@@ -83,7 +84,7 @@ impl EventStore for PgEventStore {
         if rows.is_empty() {
             return Ok(0);
         }
-        // 单条 INSERT 多 VALUES：46 列 × 100 行 = 4600 个绑定参数，远低于 PG 的 65535 上限。
+        // 单条 INSERT 多 VALUES：47 列 × 100 行 = 4700 个绑定参数，远低于 PG 的 65535 上限。
         // 冲突目标是 (event_id, ts) 而不是主键：雪花 id 每次重投都是新的，去重只能靠消息 ID。
         let result = t_events::Entity::insert_many(rows.iter().map(|row| self.active_model(row)))
             .on_conflict_do_nothing_on([t_events::Column::EventId, t_events::Column::Ts])

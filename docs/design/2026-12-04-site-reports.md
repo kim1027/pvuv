@@ -210,6 +210,7 @@ SDK 的会话在 30 分钟无操作、跨 UTC 自然日、或带新 UTM 时结�
 - **转化** = 区间内满足规则的 clean 事件：`event` 类型 `event = match`；`page` 类型 `event = 'pageview' AND path LIKE <glob→LIKE>`
   （`*` → `%`，`%`、`_` 转义）。转化数 = 事件数；转化率 = 有转化的真人访客 ÷ 区间真人访客（设计稿 15 页头注释的口径）。
 - **收入**：`SUM((props->>'revenue')::numeric)`，只取 `props->>'currency' = goal.currency`；解析失败的值不计（`jsonb_typeof = 'number'`）。
+- **去重键**（2026-12-07 补，见 §17）：带 `dedupe_key` 的事件，同站点、同事件名、同键只算最早落库的一条（转化、收入、15.4 都按去重后的数）。
 - **15.3 归因**：Converting visit = 转化事件所在的访问（按 `(site_id, day, session_id)` ⨝ `t_visits`）；First visit = ⨝ `t_visitor_firsts`。
 - **15.4 Not counted**：同一规则但 `verdict IN ('bot','suspect')`，按目标给条数、占比、最常见的 `bot_flags` 位与 `asn`。
 - **15c / M4 用的「站点发过的事件」**：近 7 天 `event NOT IN (pageview, page_leave, outbound_click)` 的名字与条数（只数 clean，§14）。
@@ -437,3 +438,20 @@ SEO 再改，并且与 Goals 同版上线；其它公开页零差异。
     17a 直接链到 `/docs/install-analytics-script#users`；锚点挪成 `DocsContent.USERS_ID` 常量与 15a 的同一个做法。公开产物零差异（14 个文件逐个比对）。
 11. **接口** `GET reports/retention?who=&period_days=&filter=` 一次回齐（§7 同）：`has_identify`、`history_from`、`ready_on`、`enough_history`、
     `this_week`、同期群（每行 `week` / `size` / `returned[]`，`returned` 只到已开始的周）、`safari_share`、17.3、按天。`who` 不认识回 400。
+
+## 17. 事件去重键（2026-12-07，上线后补）
+
+起因：meme 接入转化事件时发现 `purchase` 会在结账弹窗与付款回跳的账号页各发一次（GA4 靠 `transaction_id` 去重，我们原来不去重，收入会翻倍）。
+用户「Uvmeter 是不是也可以去重」→「transaction_id 还不如有 key，采用更通用的写法」。
+
+1. **写法**：`uvmeter.track(name, props, { key })`，第三个参数，不占 `props.key`（站长的属性里很可能本来就有叫 key 的东西）。任何事件都能带，
+   不限购买。SDK 截在 64 字、空串当没传（`Tracker.cleanKey`）；边缘 `IngestEvent::validate` 超长 / 空串丢整条。
+2. **契约**：`IngestEvent` 加可选 `key`，`QueuedEvent::SCHEMA_VERSION` 1 → 2（v1 消息反序列化成 `None`，源站兼容新旧）；落库列 `t_events.dedupe_key`
+   （迁移 `m20261207_000001_event_dedupe_key`，可空、只改目录），部分索引 `t_events_site_event_dedupe_key_idx (site_id, event, dedupe_key, id) WHERE dedupe_key IS NOT NULL`。
+   发版顺序照旧 backend → edge（边缘先发会写出 v2，旧源站不认、不 ack）。
+3. **规则**：同站点、同事件名、同键只算最早落库的那条（比雪花 `id`）。不限时间窗：上一周期记过的，这一周期的重复也不算；不看判定：
+   第一条被判 bot 的，后来的 clean 重复不顶上来。同一笔订单的 `begin_checkout` 与 `purchase` 用同一个键不会互相吞（事件名不同）。
+4. **在出报表时去重，不在入库时挡**：分区表的唯一约束必须带 `ts`，跨月挡不住；原始事件全留，15.4 和排查都看得到每一条；规则以后要改不用回填。
+   实现是 `GoalReportRepository::matching` 里一个 `NOT EXISTS`（`first_of_key`），目标的每条查询都从它出发。
+5. **只作用于目标（15）**：漏斗按访客 / 访问每步只算一次，留存按人，重复事件本来就不影响；11–14 不数自定义事件。
+6. **界面没改**：控制台 M4 / 15 空状态的示例代码仍是不带键的写法（改要先过设计稿）；文档「Goals & revenue」#counting 讲了 `key`。

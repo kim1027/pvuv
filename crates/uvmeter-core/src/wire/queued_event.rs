@@ -21,7 +21,11 @@ pub struct QueuedEvent {
 
 impl QueuedEvent {
     /// 当前写入的消息版本。
-    pub const SCHEMA_VERSION: u16 = 1;
+    ///
+    /// - 1：初版；
+    /// - 2（2026-12-07）：`IngestEvent` 加可选的 `key`（去重键）。v1 消息里没有它，反序列化成 `None`，源站照常消费，
+    ///   所以源站只要认得 2 就同时兼容新旧版本。
+    pub const SCHEMA_VERSION: u16 = 2;
 
     /// 组装一条当前版本的队列消息。
     pub fn new(event: IngestEvent, edge: EdgeContext, score: Score) -> Self {

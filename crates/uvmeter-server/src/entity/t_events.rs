@@ -58,6 +58,9 @@ pub struct Model {
     pub duration_ms: Option<i64>,
     #[sea_orm(column_type = "JsonBinary", nullable)]
     pub props: Option<Json>,
+    /// 站长 `track(name, props, { key })` 传的去重键（上报字段 `key`，迁移 `m20261207_000001_event_dedupe_key`）。
+    /// 同站点、同事件名、同键只算最早的一条（`GoalReportRepository::first_of_key`）；没传为 NULL，每条都算。
+    pub dedupe_key: Option<String>,
 
     /// 以下五列是报表维度，消费端写入时算好（`EventRow`），存量由 `uvmeter rebuild-derived` 补（迁移 `m20261204_000002_visits`）。
     /// 外部来源主机（小写、去 `www.`），站内跳转为 NULL。

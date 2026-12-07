@@ -2,7 +2,7 @@ import type { SdkConfig } from './config';
 import type { IdentityStore } from './identity';
 import type { SignalCollector } from './signals';
 import type { Transport } from './transport';
-import type { EventProps, IngestEvent } from './wire';
+import type { EventProps, IngestEvent, TrackOptions } from './wire';
 
 /**
  * 自动采集与事件组装。
@@ -43,12 +43,25 @@ export class Tracker {
   }
 
   /** 自定义事件（公开 API `track`）。 */
-  track(name: string, props?: EventProps): void {
+  track(name: string, props?: EventProps, options?: TrackOptions): void {
     const event = name.trim().slice(0, Tracker.MAX_EVENT_LEN);
     if (event === '') {
       return;
     }
-    this.send(this.build(event, { props: Tracker.cleanProps(props) }));
+    this.send(this.build(event, { props: Tracker.cleanProps(props), key: Tracker.cleanKey(options?.key) }));
+  }
+
+  /**
+   * 去重键：截在 64 字（与事件名、各 ID 同一个上限，边缘 `IngestEvent::validate` 超长或空串会丢掉整条事件）；
+   * 不是字符串或去掉空白后为空就当没传 —— 写错的键不该让整条事件丢掉。数字订单号常见，转成字符串收下。
+   */
+  private static cleanKey(key: unknown): string | undefined {
+    const text = typeof key === 'number' && Number.isFinite(key) ? String(key) : key;
+    if (typeof text !== 'string') {
+      return undefined;
+    }
+    const trimmed = text.trim().slice(0, Tracker.MAX_EVENT_LEN);
+    return trimmed === '' ? undefined : trimmed;
   }
 
   identify(userId: string): void {

@@ -3,13 +3,14 @@ import { IdentityStore } from './identity';
 import { SignalCollector } from './signals';
 import { Tracker } from './tracker';
 import { Transport } from './transport';
-import type { EventProps } from './wire';
+import type { EventProps, TrackOptions } from './wire';
 
 /**
  * 挂在 `window.uvmeter` 上的公开 API：
  *
  * ```js
  * uvmeter.track('signup', { plan: 'free' });
+ * uvmeter.track('purchase', { revenue: 29, currency: 'USD' }, { key: 'order_1042' });
  * uvmeter.identify('user_123');
  * uvmeter.reset();
  * ```
@@ -35,8 +36,15 @@ export class Uvmeter {
     tracker.start();
   }
 
-  track(name: string, props?: EventProps): void {
-    this.tracker.track(name, props);
+  /**
+   * 记一个自定义事件。
+   *
+   * @param name - 事件名，最长 64 字
+   * @param props - 属性，只收标量
+   * @param options - `{ key }`：去重键（如订单号），同名同键的事件在报表里只算一次（2026-12-07）
+   */
+  track(name: string, props?: EventProps, options?: TrackOptions): void {
+    this.tracker.track(name, props, options);
   }
 
   identify(userId: string): void {

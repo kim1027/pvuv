@@ -80,7 +80,7 @@ impl GoalReportRepository {
                 )
                 .expr_as(SqlQuery::count_all().filter(current()), "all_events")
                 .from(Events)
-                .cond_where(Condition::all().add(both.events()).add(goal.rule().condition()))
+                .cond_where(Self::matching(&both, &goal.rule()))
                 .to_owned()
         });
         let Some(query) = SqlQuery::union_all(branches) else {
@@ -361,12 +361,37 @@ impl GoalReportRepository {
 
     /// 转化：时间窗里命中规则的 clean 事件。
     fn conversions(window: &EventWindow, rule: &GoalRule) -> Condition {
-        Condition::all().add(window.events()).add(rule.condition()).add(Self::is_clean())
+        Self::matching(window, rule).add(Self::is_clean())
     }
 
     /// 15.4：时间窗里命中规则的 bot / suspect 事件（爬虫不算：它们不会填表，算进来只会稀释真正的假注册）。
     fn excluded(window: &EventWindow, rule: &GoalRule) -> Condition {
-        Condition::all().add(window.events()).add(rule.condition()).add(Self::is_bot_or_suspect())
+        Self::matching(window, rule).add(Self::is_bot_or_suspect())
+    }
+
+    /// 时间窗里命中规则、且不是同键重复的事件。目标的每条查询都从这里出发，去重只写这一次。
+    fn matching(window: &EventWindow, rule: &GoalRule) -> Condition {
+        Condition::all().add(window.events()).add(rule.condition()).add(Self::first_of_key())
+    }
+
+    /// 去重（2026-12-07，`IngestEvent::key`）：没带键的事件每条都算；带键的，只有「同站点、同事件名、同键里最早落库的那条」算
+    /// （`id` 是落库时发的雪花 id，先到先得）。
+    ///
+    /// - 不限时间窗、不看判定：上一周期已经记过的订单，这一周期再来一次也不算；最早那条被判成 bot 的，后来的 clean 重复也不顶上来
+    ///   —— 同一个键就是同一件事，只记一次，记在第一次的判定下。
+    /// - 外层是不带别名的 `t_events`（这个仓储的查询都 `.from(Events)`），子查询用别名 `dup`，靠部分索引
+    ///   `t_events_site_event_dedupe_key_idx` 找；`IS NULL` 在前，绝大多数没带键的事件不进子查询。
+    fn first_of_key() -> Condition {
+        let earlier = Query::select()
+            .expr(Expr::val(1))
+            .from_as(Events, "dup")
+            .and_where(Expr::col(("dup", Ev::SiteId)).equals((Events, Ev::SiteId)))
+            .and_where(Expr::col(("dup", Ev::Event)).equals((Events, Ev::Event)))
+            .and_where(Expr::col(("dup", Ev::DedupeKey)).equals((Events, Ev::DedupeKey)))
+            .and_where(Expr::col(("dup", Ev::Id)).lt(Expr::col((Events, Ev::Id))))
+            .and_where(Expr::col(("dup", Ev::DeletedAt)).eq(0i64))
+            .to_owned();
+        Condition::any().add(Expr::col(Ev::DedupeKey).is_null()).add(Expr::exists(earlier).not())
     }
 
     /// 一条事件可计入的收入金额（系统设计 §6.3）：`props.revenue` 是 JSON 数字、且 `props.currency` 等于目标的币种时

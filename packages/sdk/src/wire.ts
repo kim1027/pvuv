@@ -29,9 +29,21 @@ export interface IngestEvent {
   lang?: string;
   duration_ms?: number;
   props?: EventProps;
+  /** 去重键（`track` 的第三个参数 `{ key }`，2026-12-07）：同站点、同事件名、同键在报表里只算最早的一条。 */
+  key?: string;
   signals: ClientSignals;
   client_ts: number;
 }
 
 /** 自定义事件属性：只收标量，嵌套对象在边缘与库里都不好用。 */
 export type EventProps = Record<string, string | number | boolean | null>;
+
+/**
+ * `track` 的第三个参数：不进 `props` 的选项。
+ *
+ * `key` 单独放这里而不是占用 `props.key`：站长的属性里很可能已经有叫 `key` 的东西，占用了会把别人的数据误当成去重键。
+ */
+export interface TrackOptions {
+  /** 去重键，例如订单号：同一件事发了几次（成功页刷新、两个标签页）都只算一次。 */
+  key?: string;
+}

@@ -33,6 +33,11 @@ pub struct IngestEvent {
     /// 自定义属性，原样落库。
     #[serde(default)]
     pub props: Option<Map<String, Value>>,
+    /// 去重键：`uvmeter.track(name, props, { key })` 传的（2026-12-07，`QueuedEvent` 版本 2 起）。同站点、同事件名、同键
+    /// 在报表里只算最早的一条 —— 付款成功页被刷新、两个标签页各发一次时，订单不重复计数、收入不重复加。
+    /// 不放进 `props`：站长的属性里很可能已经有叫 `key` 的东西，占用它会把别人的数据误当成去重键。
+    #[serde(default)]
+    pub key: Option<String>,
     #[serde(default)]
     pub signals: ClientSignals,
     /// 客户端时间戳（毫秒）。只做参考，落库以边缘接收时间为准。
@@ -122,6 +127,10 @@ impl IngestEvent {
         }
         if !Self::is_http_url(&self.url) {
             return Err(IngestError::InvalidField("url"));
+        }
+        // 键与各 ID 同一个上限（SDK 截在 64 字，`Tracker.MAX_EVENT_LEN`）；空串不是「没传」，说明调用方写错了，同样丢
+        if self.key.as_deref().is_some_and(|key| !Self::is_bounded(key, Self::MAX_ID_LEN)) {
+            return Err(IngestError::InvalidField("key"));
         }
         Ok(())
     }
