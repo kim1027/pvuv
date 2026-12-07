@@ -6,12 +6,13 @@ import { PlanCatalog } from '@/core/billing/plan-catalog';
 /**
  * 首页价格栏（设计稿 01 Home，Flow v2 新加，在 FAQ 之前）：免费额度、「from $9」、机器人不计费，链去定价页。
  * 计费问答只放定价页自己的 FAQ，不进首页的 FAQPage（同一组问答全站只标一处）。数字取 `PlanCatalog`。
+ * 2026-12-07 改版：上面紧挨着 UTM 一节（同样的圆角整块），上边距从 64 收到 32（设计稿 01 #pricing）。
  */
 const PricingStrip = () => {
   const free = PlanCatalog.free();
   const starter = PlanCatalog.cheapestPaid();
   return (
-    <section id="pricing" className="mx-auto max-w-[1200px] px-6 pt-16">
+    <section id="pricing" className="mx-auto max-w-[1200px] px-6 pt-8">
       <div className="flex flex-wrap items-center justify-between gap-7 rounded-modal border border-line bg-surface p-8">
         <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-2.5">
           <Kicker>Pricing</Kicker>

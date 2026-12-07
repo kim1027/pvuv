@@ -44,6 +44,8 @@ class PostBuild {
     }
     const { pages, issues } = await this.capture();
     issues.push(...SnapshotCheck.orphans(pages));
+    // llms.txt 的开头（一句话 + 要点）是手写的，不在任何页面里，单独查一遍作废说法
+    issues.push(...SnapshotCheck.retracted('/llms.txt', LlmsTxt.render(pages)));
     for (const issue of issues) {
       const log = issue.level === 'error' ? console.error : console.warn;
       log(`[postbuild] ${issue.level.toUpperCase()} ${issue.path}: ${issue.message}`);

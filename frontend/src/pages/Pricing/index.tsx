@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { Kicker } from '@/components/Card';
 import { FaqList } from '@/components/FaqList';
 import { Segmented } from '@/components/Segmented';
-import { Tag } from '@/components/Tag';
 import { type BillingPeriod, PlanCatalog } from '@/core/billing/plan-catalog';
 import { SiteConfig } from '@/core/site/config';
 import PublicLayout from '@/layouts/PublicLayout';
@@ -80,10 +79,7 @@ const Pricing = observer(() => {
             <h2 className="m-0 font-display text-[22px] font-bold text-ink">Every plan includes</h2>
             <ul className="m-0 flex list-none flex-col gap-2 p-0 text-sm leading-normal">
               {PricingContent.INCLUDES.map((item) => (
-                <li key={item.text} className="flex flex-wrap items-center gap-2">
-                  {item.text}
-                  {item.soon ? <Tag>Soon</Tag> : null}
-                </li>
+                <li key={item}>{item}</li>
               ))}
             </ul>
           </div>

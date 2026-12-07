@@ -26,11 +26,14 @@ export interface ReportView {
   empty?: { label: string; title: string; text: string; code?: string };
 }
 
-/** 报表页的一个区块（设计稿 `REPORTS` 的一项）。 */
+/**
+ * 报表页的一个区块（设计稿 `REPORTS` 的一项）。
+ * 原来还有一种 `soon`（14.5 Ad protection · SOON）：2026-12-07 用户「AdSense 先不提，等我们把功能上了」，那张卡删了，
+ * 这一种画法没人用了也一起删（设计稿留着它的渲染分支备用；代码不留死代码，广告防护上线时照新设计稿再加）。
+ */
 export type ReportSection =
   | { kind: 'table'; id: string; title: string; wide: boolean; views: ReportView[] }
-  | { kind: 'verdicts'; id: string; title: string; wide: true; verdicts: QualityRow[]; daily: DailyPoint[] }
-  | { kind: 'soon'; id: string; title: string; wide: true; text: string };
+  | { kind: 'verdicts'; id: string; title: string; wide: true; verdicts: QualityRow[]; daily: DailyPoint[] };
 
 /**
  * 报表数据 → 区块（设计稿 AnalyticsReport 的 `REPORTS`：每页的区块、列、筛选、脚注照它）。页面只按这里给的画，
@@ -162,7 +165,12 @@ export class ReportSections {
             ReportSections.ratio(row.visitors, row.all_visitors),
           ],
         })),
-        foot: 'Search, Social, Email and Paid are worked out from the referrer, UTM tags and ad click ids; Direct = no referrer. Change: against the same number of days just before. Human share = human visitors ÷ all visitors from that channel.',
+        // AI 渠道（2026-12-07，系统设计 site-reports §18；设计稿 AnalyticsReport 12.1 同日的底注）：渠道判定只在 uvmeter-core 的
+        // `ChannelClassifier`，前端不枚举渠道，这里只解释 AI 怎么认出来，以及 AI 爬虫不执行脚本、本来就不在报表里（§18 第 5 条）。
+        // 设计稿底注没有「Change: …」那句，这里保留：CHANGE 列只在这张表有，说明它比的是什么仍有用。
+        // 设计稿写「AI crawlers don’t run the script, so they’re never here」：「never」太满——`CrawlerCatalog` 认得 GPTBot 等，
+        // 个别执行了脚本的会以爬虫身份进 14 的 Crawlers（不算访客、不进这张表），所以改成「多数不执行、执行了的算爬虫」
+        foot: 'Search, Social, Email, Paid and AI are worked out from the referrer, UTM tags and ad click ids; AI = links clicked in AI assistants (ChatGPT, Perplexity, Gemini…), known by their address or the utm_source they add. AI crawlers aren’t here: most don’t run the script, and those that do are listed as crawlers in Traffic quality. Direct = no referrer. Change: against the same number of days just before. Human share = human visitors ÷ all visitors from that channel.',
       }),
       ReportSections.table('12.2', 'Referring sites', false, [
         ReportSections.humanView(
@@ -363,13 +371,6 @@ export class ReportSections {
           empty: clean,
         },
       ]),
-      {
-        kind: 'soon',
-        id: '14.5',
-        title: 'Ad protection',
-        wide: true,
-        text: 'Keep your ad tags away from bot and suspect visits, to protect an AdSense account from invalid traffic. Not built yet; no date promised. Until then, the numbers above are what you can show your ad network.',
-      },
     ];
   }
 

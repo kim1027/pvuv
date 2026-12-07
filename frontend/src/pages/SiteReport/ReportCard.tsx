@@ -3,14 +3,13 @@ import { useState } from 'react';
 import { Card, CardTitle } from '@/components/Card';
 import { CodeSnippet } from '@/components/CodeSnippet';
 import { ReportTable } from '@/components/ReportTable';
-import { Tag } from '@/components/Tag';
 import { Cx } from '@/core/ui/cx';
 import type { ReportSection, ReportView } from '@/pages/SiteReport/report-sections';
 import VerdictsCard from '@/pages/SiteReport/VerdictsCard';
 
 /**
  * 报表页的一个区块（设计稿 AnalyticsReport 的 section）：标题 + tab（有多个 view 时）· 表格或空状态 · 脚注。
- * 宽区块占两列（`wide`）。14.1 判定与 14.5 SOON 是另外两种画法。
+ * 宽区块占两列（`wide`）。14.1 判定是另一种画法。
  */
 const ReportCard: React.FC<{ section: ReportSection; onFilter: (term: string) => void }> = ({ section, onFilter }) => (
   <Card
@@ -24,15 +23,6 @@ const ReportCard: React.FC<{ section: ReportSection; onFilter: (term: string) =>
       <>
         <CardTitle>{section.title}</CardTitle>
         <VerdictsCard verdicts={section.verdicts} daily={section.daily} />
-      </>
-    ) : null}
-    {section.kind === 'soon' ? (
-      <>
-        <div className="flex items-center gap-2.5">
-          <CardTitle>{section.title}</CardTitle>
-          <Tag>SOON</Tag>
-        </div>
-        <span className="text-[13px] leading-relaxed">{section.text}</span>
       </>
     ) : null}
   </Card>

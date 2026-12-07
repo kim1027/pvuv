@@ -55,7 +55,7 @@ const Legal = ({ doc }: { doc: LegalDoc }) => {
             <Kicker>Legal</Kicker>
             <h1 className="m-0 font-display text-[44px] font-bold tracking-[-0.03em] text-ink max-md:text-[34px]">{legal.title}</h1>
             <p className="m-0 text-sm text-muted">
-              Last updated <time dateTime={LegalContent.UPDATED}>{DateFormat.calendarDayLong(LegalContent.UPDATED)}</time>
+              Last updated <time dateTime={legal.updated}>{DateFormat.calendarDayLong(legal.updated)}</time>
             </p>
             <p className="m-0 text-base leading-[1.65]">{legal.intro}</p>
           </header>

@@ -18,7 +18,7 @@ export class StructuredData {
   private static readonly CONTEXT = 'https://schema.org';
 
   /**
-   * FAQPage。同一组问答全站只标一处：首页标首页的、定价页标计费的，两组不重叠。
+   * FAQPage。同一组问答全站只标一处：首页标首页的、定价页标计费的、工具页标各自工具的，互不重叠。
    * @param items 页面上画的那一份问答
    */
   static faqPage(items: readonly FaqItem[]) {
@@ -69,6 +69,28 @@ export class StructuredData {
       ...(offers
         ? { offers: offers.map((offer) => ({ '@type': 'Offer', name: offer.name, price: offer.priceUsd.toFixed(2), priceCurrency: 'USD' })) }
         : {}),
+    };
+  }
+
+  /**
+   * WebApplication（免费工具页，2026-12-07 `/utm-builder` 起，设计稿 T1 文件头）：工具本身免费是定了的事，所以写一条 0 美元的 Offer
+   * 与 `isAccessibleForFree`；这里不写任何套餐价格（价格只在定价页的结构化数据里）。
+   * @param path 这一页的站内路径
+   * @param name 工具名（如「Uvmeter UTM builder」）
+   * @param description 与 meta description 同一句
+   */
+  static webApplication(path: string, name: string, description: string) {
+    return {
+      '@context': StructuredData.CONTEXT,
+      '@type': 'WebApplication',
+      name,
+      url: SiteUrl.canonical(path),
+      description,
+      applicationCategory: 'BusinessApplication',
+      operatingSystem: 'Any',
+      isAccessibleForFree: true,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      publisher: { '@type': 'Organization', name: SiteConfig.NAME, url: SiteUrl.canonical('/') },
     };
   }
 

@@ -6,27 +6,30 @@ import type { FaqItem } from '@/core/site/structured-data';
  * FAQ 同时画在页面上、写进 FAQPage 结构化数据，必须是同一份，否则搜索引擎看到的问答与页面不一致。
  * 计费问答不在这里：它们只在定价页（`PricingContent.FAQ`），两组不重叠。
  *
- * 诚实规则（设计稿保留的）：不写 guaranteed、不点名竞品、广告防护标 SOON、写明出错时照常出广告。
+ * 诚实规则（设计稿保留的）：不写 guaranteed、不点名竞品、不说 cookieless、不写自托管。
  *
- * Flow v2（2026-12-03）：「Is it a self-hosted analytics tool?」换成「Where is my data kept?」（不做自托管）。
- * 「Will ad blockers stop it?」的答案**偏离设计稿**：设计稿沿用了 v1「可以经自己域名的小代理转发」的说法，但同一版的安装指南
- * （06 #domain）写明代理会让网络层检测失效、暂不推荐（SOON）。两页不能互相矛盾，以指南的诚实说法为准。
+ * 2026-12-07 改版（用户「AdSense 先不提，等我们把功能上了」，设计稿 01 同日）：去掉 AdSense 的两问与「What counts as invalid traffic?」，
+ * 换成统计 + 转化的三问（会不会算进机器人、转化率怎么算、单页应用）；口径与文档「Goals & revenue」「Install guide」一致。
+ * 「Will ad blockers stop it?」的答案**仍偏离设计稿**：设计稿写「可以经自己域名的小代理转发」，但安装指南（06 #domain）写明代理会让
+ * 网络层检测失效、暂不推荐（SOON）。两页不能互相矛盾，以指南的诚实说法为准（2026-12-03 起就是这样）。
  */
 export class HomeContent {
   static readonly FAQ: readonly FaqItem[] = [
     {
-      question: `Can ${SiteConfig.NAME} guarantee my AdSense account won’t be suspended?`,
-      answer: `No. Google makes that decision with its own systems, and publishers stay responsible for their traffic. ${SiteConfig.NAME} helps you see invalid traffic early, find where it comes from and keep ads away from it.`,
+      question: `Does ${SiteConfig.NAME} count bots in my visitors or conversions?`,
+      answer:
+        'No. Every number — visitors, pageviews, goals, revenue, funnels, retention — counts only visits judged clean. Suspect visits, bots and crawlers are shown separately in Traffic quality, so you can see what was left out and why.',
     },
     {
-      question: 'Does it change the AdSense code?',
+      question: 'How is a conversion rate worked out?',
       answer:
-        'No. The ad guard only decides whether to add Google’s ad script to the page. It never edits, wraps or delays the script itself. If anything goes wrong it loads your ads as usual.',
+        'Human visitors who reached the goal ÷ all human visitors in the same period. A visitor who converts twice counts once in the rate; the conversion count shows both.',
     },
     {
-      question: 'What counts as invalid traffic?',
+      question: 'Does it work with single-page apps?',
       answer:
-        'Visits that aren’t real people reading your pages: automated browsers, scripts on datacenter networks, click farms and accidental self-traffic. Self-declared crawlers like search engines are counted separately, not as bots.',
+        'Yes. Page changes made with the browser’s history API are counted as pageviews by default, so React, Vue and similar apps need no extra code. The install guide shows how to turn it off.',
+      link: { text: 'install guide', to: '/docs/install-analytics-script' },
     },
     {
       question: 'Where is my data kept?',

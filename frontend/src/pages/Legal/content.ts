@@ -15,6 +15,12 @@ export interface LegalSection {
 export interface LegalDocument {
   readonly path: '/terms' | '/privacy';
   readonly title: string;
+  /**
+   * 这份文件最后一次改正文的日期（ISO `YYYY-MM-DD`，页面上的「Last updated」）。改正文时一起改，
+   * 并同步 `scripts/prerender/routes.ts` 里这一页的 lastmod。
+   * 两份各记各的（2026-12-07 起）：那天只改了条款，隐私政策没动，共用一个日期会让隐私政策谎报「更新过」。
+   */
+  readonly updated: string;
   /** 第一段，兼作 meta description（≤ 160）：一句话说清这份文件管什么。 */
   readonly intro: string;
   readonly sections: readonly LegalSection[];
@@ -46,12 +52,11 @@ export interface LegalDocument {
  * 6. 计费本身（套餐、Waffo 结账与 webhook、用量计数）。
  */
 export class LegalContent {
-  /** 两份文件的最后更新日期（页面上的「Last updated」与 sitemap 的 lastmod）。改正文时一起改。 */
-  static readonly UPDATED = '2026-12-06';
-
   static readonly TERMS: LegalDocument = {
     path: '/terms',
     title: 'Terms of Service',
+    // 2026-12-07：「The service」两句去掉 AdSense 品牌与 ad guard（设计稿 08 同日）
+    updated: '2026-12-07',
     intro: `The rules for using ${SiteConfig.NAME}: plans and billing, your websites and their visitors, acceptable use, and what happens if something goes wrong.`,
     sections: [
       {
@@ -74,8 +79,10 @@ export class LegalContent {
         title: 'The service',
         paragraphs: [
           'Reading our public pages is free. Adding sites and seeing reports requires signing in.',
-          'Verdicts are automated estimates. Some bots will look human and, rarely, a person will look like a bot. We do not guarantee any particular result, and we cannot guarantee that Google AdSense or any other ad network will agree with our verdicts or will not act on your account. Those decisions are theirs.',
-          'The ad guard and other features marked "Soon" are not available yet. Features may change over time.',
+          // 2026-12-07 用户「AdSense 先不提，等我们把功能上了」：免责本身保留，只去掉品牌名（设计稿 08 LegalScreen 同日的两句）。
+          // 广告防护上线时，写到它的条款要与它同版上线
+          'Verdicts are automated estimates. Some bots will look human and, rarely, a person will look like a bot. We do not guarantee any particular result, and we cannot guarantee that any ad network will agree with our verdicts or will not act on your account. Those decisions are theirs.',
+          'Features marked "Soon" are not available yet. Features may change over time.',
         ],
       },
       {
@@ -193,6 +200,8 @@ export class LegalContent {
   static readonly PRIVACY: LegalDocument = {
     path: '/privacy',
     title: 'Privacy Policy',
+    // 2026-12-06 补上邮箱 + 密码登录与 Turnstile；2026-12-07 去 AdSense 时没动（隐私政策从没提过 AdSense）
+    updated: '2026-12-06',
     intro: `What ${SiteConfig.NAME} collects from customers and from visitors to their websites, how long we keep it, who we share it with, and your rights.`,
     sections: [
       {

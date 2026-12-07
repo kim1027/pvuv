@@ -1,6 +1,7 @@
 import { observer } from 'mobx-react';
 import type React from 'react';
 import { Button } from '@/components/Button';
+import { Clipboard } from '@/core/ui/clipboard';
 import { useStores } from '@/stores';
 
 interface CodeSnippetProps {
@@ -44,12 +45,8 @@ class SnippetParts {
 export const CodeSnippet: React.FC<CodeSnippetProps> = observer(({ code, showCopy = true, label, copiedMessage, mark }) => {
   const { ui } = useStores();
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(code);
-      ui.toast(copiedMessage ?? 'Copied. Paste it into your site’s <head>');
-    } catch {
-      ui.toast('Couldn’t copy automatically. Select the code and copy it');
-    }
+    const copied = await Clipboard.write(code);
+    ui.toast(copied ? (copiedMessage ?? 'Copied. Paste it into your site’s <head>') : 'Couldn’t copy automatically. Select the code and copy it');
   };
 
   if (label) {

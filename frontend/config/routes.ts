@@ -15,6 +15,8 @@ const routes: readonly string[] = [
   '/docs/track-logged-in-users',
   '/docs/traffic-sources-report',
   '/pricing',
+  // 免费工具页（2026-12-07，选词见 docs/seo/2026-12-07-en-home-longtail-serp.md）
+  '/utm-builder',
   '/terms',
   '/privacy',
   '/login',

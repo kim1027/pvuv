@@ -1,7 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { DocsCatalog } from '@/core/docs/docs-catalog';
 import { SiteConfig } from '@/core/site/config';
-import DocNote from '@/layouts/DocsLayout/DocNote';
 import DocSection from '@/layouts/DocsLayout/DocSection';
 import DocsTable from '@/layouts/DocsLayout/DocsTable';
 import { DocsTrafficContent } from '@/pages/DocsTraffic/content';
@@ -12,10 +11,11 @@ import { DocsTrafficContent } from '@/pages/DocsTraffic/content';
  * 分工（`docs/seo/2026-12-07-docs-guides-serp.md` §2）：「识别 / 排除机器人流量」是首页与安装指南的词，这里只作定义，
  * 怎么判的链到首页一次、蜜罐链到安装指南的 #honeypot。
  * 异常日规则取自 `modules/stats` 的 `UnusualDayRule`（≥ 中位数 2 倍、且高 ≥ 5 个百分点、且当天 ≥ 50 pageview），与看板 14.2 的脚注同一说法。
- * 14.5 广告防护还没做：只在 DocNote 里标 SOON，整节不挂 SOON（其余内容都已上线）。
+ * 原来末尾有一条 DocNote 说「14.5 Ad protection 卡标 Soon」：2026-12-07 用户「AdSense 先不提，等我们把功能上了」，
+ * 控制台删了那张卡，这里一起删（`docs/product.md`）。
  *
  * 首句不写「as it arrives」也不写「之后会改判」（2026-12-07 评审）：`uvmeter-core/src/score/outcome.rs` 的 `ScoreStage` 预留了
- * Session / Batch 两审，但现在只有边缘的 Realtime 一审在写（`score/scorer.rs`），每日群体改判也还没做（项目 CLAUDE.md「尚未实现」）；
+ * Session / Batch 两审，但现在只有边缘的 Realtime 一审在写（`score/scorer.rs`），每日群体改判也还没做（`docs/product.md`「尚未实现」）；
  * 写「到达时定」将来会过时，写「会改判」现在不真，所以只说「给每个 pageview 一个判定」。
  */
 export const QualitySection = () => (
@@ -51,9 +51,5 @@ export const QualitySection = () => (
         marked.
       </li>
     </ul>
-    <DocNote>
-      The <strong className="text-ink">Ad protection</strong> card on the same report is marked Soon: keeping ad tags away from bot and suspect
-      visits isn’t built yet.
-    </DocNote>
   </DocSection>
 );

@@ -1,13 +1,18 @@
+import { Link } from '@tanstack/react-router';
 import { CodeSnippet } from '@/components/CodeSnippet';
+import { ToolCatalog } from '@/core/tools/tool-catalog';
 import DocNote from '@/layouts/DocsLayout/DocNote';
 import DocSection from '@/layouts/DocsLayout/DocSection';
 import DocsTable from '@/layouts/DocsLayout/DocsTable';
 import { DocsTrafficContent } from '@/pages/DocsTraffic/content';
 
 /**
- * 「How are visits grouped into channels?」（#channels，设计稿 12 Sources · Channels）：六个渠道按判定顺序列表。
+ * 「How are visits grouped into channels?」（#channels，设计稿 12 Sources · Channels）：七个渠道按判定顺序列表。
  * 渠道只看访问的第一条事件（`ChannelInput` 的文件头）；fbclid 单独不算 Paid 是 `ChannelClassifier` 文件头写明的取舍，照实写出来，
  * 免得有人以为 Facebook 广告漏算。
+ * 表后一段 AI 的诚实边界（2026-12-07，系统设计 site-reports §18 第 5 条「文档照实写」）：只认得出点了 AI 助手里的链接来的访问；
+ * 被去掉 referrer 又没带 UTM 的点击仍是 Direct；AI 爬虫多数不执行脚本、不进报表。不写成「从不出现」：`CrawlerCatalog` 认得
+ * GPTBot / ClaudeBot / PerplexityBot 等，万一执行了脚本，会以爬虫身份列在 14 的 Crawlers 里。
  */
 export const ChannelsSection = () => (
   <DocSection id={DocsTrafficContent.CHANNELS_ID} title="How are visits grouped into channels?">
@@ -16,6 +21,11 @@ export const ChannelsSection = () => (
       checked in this order, and the first match wins:
     </p>
     <DocsTable head={['CHANNEL', 'WHEN A VISIT LANDS HERE']} rows={DocsTrafficContent.CHANNELS} />
+    <p>
+      <strong className="text-ink">AI</strong> counts people who clicked a link in an AI assistant’s answer. When the assistant’s app drops
+      the referrer and adds no UTM tag, the visit counts as Direct. AI crawlers that fetch your pages are not AI visits: most don’t run
+      the script, so they never reach your reports, and the few that do are listed by name under Crawlers on Traffic quality.
+    </p>
     <p>
       The <strong className="text-ink">Sources</strong> report lists the channels with visitors, share, change against the previous period
       and human share. <strong className="text-ink">Referring sites</strong> lists the sites behind them, lowercased and without{' '}
@@ -44,6 +54,11 @@ export const CampaignsSection = () => (
       Campaign, Source and Medium. This link, for example, is counted under the Email channel:
     </p>
     <CodeSnippet code={DocsTrafficContent.UTM_LINK} showCopy={false} />
+    {/* 设计稿 T1：文档的 UTM 一节用「UTM builder」锚文本链到工具页（工具页的入链之一，2026-12-07） */}
+    <p>
+      To tag a link and see which channel it lands in before you share it, use the free{' '}
+      <Link to={ToolCatalog.UTM_BUILDER.path}>UTM builder</Link>.
+    </p>
     <p>
       Tags are read from the first event of the visit, so moving to another page doesn’t change its campaign. When someone comes back with a
       different source, medium or campaign, a new session starts, and each click is credited to its own campaign.

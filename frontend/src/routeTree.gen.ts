@@ -19,6 +19,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as UtmBuilderRouteImport } from './routes/utm-builder'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as ConsoleBillingRouteImport } from './routes/_console/billing'
 import { Route as DocsIndexRouteImport } from './routes/docs.index'
@@ -86,6 +87,11 @@ const SignupRoute = SignupRouteImport.update({
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UtmBuilderRoute = UtmBuilderRouteImport.update({
+  id: '/utm-builder',
+  path: '/utm-builder',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VerifyEmailRoute = VerifyEmailRouteImport.update({
@@ -204,6 +210,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
   '/terms': typeof TermsRoute
+  '/utm-builder': typeof UtmBuilderRoute
   '/verify-email': typeof VerifyEmailRoute
   '/billing': typeof ConsoleBillingRoute
   '/docs/install-analytics-script': typeof DocsInstallAnalyticsScriptRoute
@@ -234,6 +241,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
   '/terms': typeof TermsRoute
+  '/utm-builder': typeof UtmBuilderRoute
   '/verify-email': typeof VerifyEmailRoute
   '/billing': typeof ConsoleBillingRoute
   '/docs/install-analytics-script': typeof DocsInstallAnalyticsScriptRoute
@@ -266,6 +274,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
   '/terms': typeof TermsRoute
+  '/utm-builder': typeof UtmBuilderRoute
   '/verify-email': typeof VerifyEmailRoute
   '/_console/billing': typeof ConsoleBillingRoute
   '/docs/install-analytics-script': typeof DocsInstallAnalyticsScriptRoute
@@ -298,6 +307,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/signup'
     | '/terms'
+    | '/utm-builder'
     | '/verify-email'
     | '/billing'
     | '/docs/install-analytics-script'
@@ -328,6 +338,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/signup'
     | '/terms'
+    | '/utm-builder'
     | '/verify-email'
     | '/billing'
     | '/docs/install-analytics-script'
@@ -359,6 +370,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/signup'
     | '/terms'
+    | '/utm-builder'
     | '/verify-email'
     | '/_console/billing'
     | '/docs/install-analytics-script'
@@ -391,6 +403,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   SignupRoute: typeof SignupRoute
   TermsRoute: typeof TermsRoute
+  UtmBuilderRoute: typeof UtmBuilderRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
   DocsInstallAnalyticsScriptRoute: typeof DocsInstallAnalyticsScriptRoute
   DocsSetUpConversionFunnelRoute: typeof DocsSetUpConversionFunnelRoute
@@ -471,6 +484,13 @@ declare module '@tanstack/react-router' {
       path: '/terms'
       fullPath: '/terms'
       preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/utm-builder': {
+      id: '/utm-builder'
+      path: '/utm-builder'
+      fullPath: '/utm-builder'
+      preLoaderRoute: typeof UtmBuilderRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/verify-email': {
@@ -651,6 +671,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   SignupRoute: SignupRoute,
   TermsRoute: TermsRoute,
+  UtmBuilderRoute: UtmBuilderRoute,
   VerifyEmailRoute: VerifyEmailRoute,
   DocsInstallAnalyticsScriptRoute: DocsInstallAnalyticsScriptRoute,
   DocsSetUpConversionFunnelRoute: DocsSetUpConversionFunnelRoute,

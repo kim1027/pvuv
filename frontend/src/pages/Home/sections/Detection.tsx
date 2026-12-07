@@ -1,5 +1,6 @@
 import { Card } from '@/components/Card';
 import { Tag } from '@/components/Tag';
+import { SiteConfig } from '@/core/site/config';
 import SectionHeading from '@/pages/Home/sections/SectionHeading';
 
 /** 三层识别。第三层（跨访问的每日分析）还没做，标 SOON。 */
@@ -23,10 +24,11 @@ class DetectionLayers {
 
 const Detection = () => (
   <section id="detection" className="mx-auto flex max-w-[1200px] flex-col gap-8 px-6 py-16">
+    {/* 2026-12-07 改版：H2 写成人会问的问题；次词 website analytics with bot detection 放在导语里（设计稿 01 文件头） */}
     <SectionHeading
-      kicker="Detection"
-      title="Three layers, one score"
-      lead="Some bots give themselves away on a single request. Others only show up when you look at thousands of visits together."
+      kicker="Bot detection"
+      title="How are bots kept out of my numbers?"
+      lead={`${SiteConfig.NAME} is website analytics with bot detection built in: some bots give themselves away on a single request, others only when you look at many visits together. Search engines and other crawlers that say who they are are counted apart, by name.`}
     />
     <div className="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-5">
       {DetectionLayers.LAYERS.map((layer) => (

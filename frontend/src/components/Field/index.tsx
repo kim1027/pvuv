@@ -3,10 +3,13 @@ import { useId, useState } from 'react';
 import { Cx } from '@/core/ui/cx';
 
 interface FieldMeta {
-  label: string;
+  /** 标签。多数是一句纯文字；UTM 生成器的 `utm_source · required` 要等宽参数名 + muted 的「required」，所以收 ReactNode。 */
+  label: React.ReactNode;
   hint?: string;
   /** 就地错误（后端 400 的那句话），挂在输入框下面，并把边框变红。 */
   error?: string | null;
+  /** 不是错误、但值得留意（UTM 生成器 T1b「doesn’t know the medium」）：边框变琥珀色，说明由调用方画在框外。错误优先。 */
+  warn?: boolean;
 }
 
 /** 输入框的共用样式与无障碍关联（设计稿 Kit 04 · Field）。 */
@@ -15,8 +18,8 @@ export class FieldStyle {
   private static readonly BASE =
     'rounded-input border bg-ground text-ink placeholder:text-placeholder focus:outline-none focus:ring-2 focus:ring-brand/40';
 
-  static control(error?: string | null): string {
-    return Cx.join(FieldStyle.BASE, 'w-full px-3 py-[11px] text-sm', error ? 'border-red' : 'border-field');
+  static control(error?: string | null, warn?: boolean): string {
+    return Cx.join(FieldStyle.BASE, 'w-full px-3 py-[11px] text-sm', error ? 'border-red' : warn ? 'border-amber' : 'border-field');
   }
 
   /** 一行里并排的小输入框（M5 每一步的路径 / 事件名）：没有可见标签（用 `aria-label`），等宽字、矮一档。 */
@@ -69,7 +72,7 @@ const FieldShell: React.FC<FieldMeta & { id: string; aside?: React.ReactNode; ch
   </div>
 );
 
-export const TextField: React.FC<FieldMeta & React.InputHTMLAttributes<HTMLInputElement>> = ({ label, hint, error, className, ...input }) => {
+export const TextField: React.FC<FieldMeta & React.InputHTMLAttributes<HTMLInputElement>> = ({ label, hint, error, warn, className, ...input }) => {
   const id = useId();
   return (
     <FieldShell id={id} label={label} hint={hint} error={error}>
@@ -78,7 +81,7 @@ export const TextField: React.FC<FieldMeta & React.InputHTMLAttributes<HTMLInput
         type="text"
         aria-invalid={error ? true : undefined}
         aria-describedby={FieldStyle.describedBy(id, { label, hint, error })}
-        className={Cx.join(FieldStyle.control(error), 'min-h-11', className)}
+        className={Cx.join(FieldStyle.control(error, warn), 'min-h-11', className)}
         {...input}
       />
     </FieldShell>

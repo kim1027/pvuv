@@ -13,13 +13,18 @@ import type { CapturedPage } from './domain';
  * 要点只写页面上已经说过的事实，诚实规则同首页（`HomeContent` 的文件头）：不承诺、不点名竞品、还没做的标出来。
  */
 export class LlmsTxt {
-  /** 每条都是首页上已经写着的话；改首页的这些说法时这里一起改。 */
+  /**
+   * 每条都是公开页上已经写着的话（首页，或某篇文档的首段）；改那些说法时这里一起改。
+   * 2026-12-07：删掉 v1 留下的「Self-hosted…」一条（2026-12-03 已定不做自托管，`docs/product.md`；首页早改了，这里漏了四天还在线上），
+   * 换成首页常见问题里的数据去向；补上已上线的转化分析（目标与收入、漏斗、留存，各文档首段的说法），原来的要点只讲了机器人与 AdSense。
+   * 作废说法由 `SnapshotCheck.retracted` 机械拦截。
+   * 同日去掉两条 AdSense（广告防护还没做；用户「AdSense 先不提，等我们把功能上了」，公开页与控制台都不提，`docs/product.md`）。
+   */
   private static readonly FACTS: readonly string[] = [
     'Scores every visit as clean, suspect, bot or crawler; all numbers count clean pageviews only, and excluded traffic is shown separately.',
-    'Self-hosted: runs on your own Cloudflare account and PostgreSQL database; visits are collected at the edge and stored only where you run it.',
+    'Custom conversion analysis on the same human-only numbers: turn any event or page into a goal with optional revenue, line up two to eight steps as a funnel to see where visitors drop off, and follow signed-in users in weekly retention cohorts.',
+    'Visits are collected on Cloudflare’s network and stored in Uvmeter’s database. IP addresses are hashed at the edge and never stored, and raw visits are deleted after 24 months.',
     'Installs with one script tag.',
-    'Loading AdSense only for trusted visitors (the ad guard) is not available yet and is marked “Soon” on the site. It never edits the AdSense code, and loads ads as usual if anything goes wrong.',
-    `${SiteConfig.NAME} cannot guarantee an AdSense account won’t be suspended; Google makes that decision.`,
   ];
 
   static render(pages: readonly CapturedPage[]): string {

@@ -24,7 +24,9 @@ export class DocsTrafficContent {
   ];
 
   /**
-   * 渠道规则，按判定顺序（`crates/uvmeter-core/src/classify/channel.rs` 的 `ChannelClassifier`：Paid → Email → Social → Search → Referral → Direct，取第一个命中）。
+   * 渠道规则，按判定顺序（`crates/uvmeter-core/src/classify/channel.rs` 的 `ChannelClassifier`：Paid → Email → Social → AI → Search → Referral → Direct，取第一个命中）。
+   * AI 一行（2026-12-07，系统设计 site-reports §18）：来源主机在 `AI_HOSTS` 里，或 `utm_source` 正好等于其中一个域名（ChatGPT 给外链加
+   * `utm_source=chatgpt.com`）；Perplexity 从 Search 的站点名里挪到了这里（它在 `AI_HOSTS`，不在 `SEARCH_HOSTS`）。
    * Paid 的点击 ID 只写「such as gclid」：渠道规则只认 gclid / msclkid / ttclid（`PAID_CLICK_IDS`），fbclid 单独不算（见 Channels 一节的小注）。
    * utm_medium 照 `PAID_MEDIUMS` 原样写取值：只认 `paid_search` / `paidsearch` / `paid-search` 这类连写，「paid search」带空格的不认，
    * 所以写成代码的样子、并说明连字符与不分隔也行（2026-12-07 评审）。
@@ -43,8 +45,12 @@ export class DocsTrafficContent {
       'utm_medium of social, a utm_source naming a social platform, or a link from one: Facebook, Instagram, X, Reddit, LinkedIn, YouTube, TikTok, Bluesky, Hacker News, Medium and others.',
     ],
     [
+      'AI',
+      'A link clicked in an AI assistant: ChatGPT, Perplexity, Gemini, Copilot, Claude, DeepSeek, Mistral, Grok and others, or a utm_source that is one of their addresses, such as chatgpt.com.',
+    ],
+    [
       'Search',
-      'utm_medium of organic, or a search engine: Google, Bing, DuckDuckGo, Yahoo, Yandex, Brave, Ecosia, Baidu, Perplexity, Kagi and others.',
+      'utm_medium of organic, or a search engine: Google, Bing, DuckDuckGo, Yahoo, Yandex, Brave, Ecosia, Baidu, Kagi and others.',
     ],
     ['Referral', 'Any other site linking to you, or a utm_source or utm_medium that matched none of the rules above.'],
     [

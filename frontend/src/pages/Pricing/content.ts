@@ -8,14 +8,17 @@ import type { FaqItem } from '@/core/site/structured-data';
  * 连续两个月超额请升级 · 扣款失败邮件 + Waffo 重试、仍失败回免费档 · 取消与降级当期结束生效。
  */
 export class PricingContent {
-  /** 「Every plan includes」：所有档位功能一样，只差量与站点数（按功能分档就得藏起机器人数据，那是产品的核心）。 */
-  static readonly INCLUDES: ReadonlyArray<{ text: string; soon?: boolean }> = [
-    { text: 'A verdict on every pageview: clean, suspect, bot or crawler' },
-    { text: 'Crawlers by name, why visits were flagged, and the networks they came from' },
-    { text: 'Visitors, pageviews, sources, UTM tags and ad click IDs, time on page' },
-    { text: 'Custom events and signed-in users recorded' },
-    { text: 'IP addresses hashed at the edge, never stored; raw visits kept 24 months' },
-    { text: 'Ad guard for AdSense', soon: true },
+  /**
+   * 「Every plan includes」：所有档位功能一样，只差量与站点数（按功能分档就得藏起机器人数据，那是产品的核心）。
+   * 2026-12-07 去掉了「Ad guard for AdSense · Soon」一行（用户「AdSense 先不提，等我们把功能上了」，设计稿 07 同日）：
+   * 功能上线时再加回来、不带 SOON。这里只剩已上线的，所以不再有 `soon` 标记。
+   */
+  static readonly INCLUDES: readonly string[] = [
+    'A verdict on every pageview: clean, suspect, bot or crawler',
+    'Crawlers by name, why visits were flagged, and the networks they came from',
+    'Visitors, pageviews, sources, UTM tags and ad click IDs, time on page',
+    'Custom events and signed-in users recorded',
+    'IP addresses hashed at the edge, never stored; raw visits kept 24 months',
   ];
 
   /** 「How usage is counted」。 */
