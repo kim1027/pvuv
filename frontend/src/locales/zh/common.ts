@@ -28,7 +28,7 @@ export default {
   'common.verdict.suspect': 'Suspect',
   'common.verdict.suspect.help': '触发了部分信号，但还不足以判定为 bot。',
   'common.verdict.bot': 'Bot',
-  'common.verdict.bot.help': '自动化程序或数据中心流量，不要向它展示广告。',
+  'common.verdict.bot.help': '自动化程序或数据中心流量。',
   'common.verdict.crawler': 'Crawler',
   'common.verdict.crawler.help': '搜索引擎和其他自报身份的爬虫。',
 

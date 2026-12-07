@@ -87,6 +87,7 @@
 | revenue per visitor / average order | 每访客收入 / 客单价 | 2026-12-07 MKT 审校 |
 | drop-off rate / went on / overall conversion | 流失率 / 继续率 / 总转化率 | 2026-12-07 MKT 审校 |
 | previous period of the same length | 上一个等长时间段 | 2026-12-07 MKT 审校 |
+| period（用户在选择器里选的 7 / 30 / 90 天） | 时间范围（泛指「同一段时间」时仍可写「同一时间段」） | 2026-12-07 用户「继续」（按建议统一） |
 | a visit ends after 30 minutes without activity | 30 分钟没有活动，这次访问就结束 | 2026-12-07 MKT 审校：不写「没有任何操作」 |
 
 ## 控制台的页名与按钮（公开页正文引用时用这些名字）

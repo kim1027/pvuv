@@ -29,8 +29,8 @@ export default {
   'docs.funnels.howTo.label': '用 {brand} 设置转化漏斗的步骤',
   'docs.funnels.howTo.open': '打开站点的「<b>漏斗</b>」页，点击「<b>+ 新建漏斗</b>」。',
   'docs.funnels.howTo.open.strip': '「漏斗」页',
-  'docs.funnels.howTo.open.alt': '示例站点的「漏斗」页，已有一个漏斗 Blog to newsletter。「+ 新建漏斗」按钮在右上角，紧挨着时间段。',
-  'docs.funnels.howTo.open.caption': '这个站点已经有一个漏斗。「<bc>+ 新建漏斗</bc>」在右上角，紧挨着时间段。',
+  'docs.funnels.howTo.open.alt': '示例站点的「漏斗」页，已有一个漏斗 Blog to newsletter。「+ 新建漏斗」按钮在右上角，紧挨着时间范围。',
+  'docs.funnels.howTo.open.caption': '这个站点已经有一个漏斗。「<bc>+ 新建漏斗</bc>」在右上角，紧挨着时间范围。',
   'docs.funnels.howTo.steps':
     '给漏斗起个名字，然后按顺序添加步骤：<b>页面</b> <code>/pricing</code>、<b>事件</b> <code>signup_started</code>、<b>页面</b> <code>/welcome</code>。每加一步，点一次「<b>+ 添加步骤</b>」。',
   'docs.funnels.howTo.steps.strip': '新建漏斗 · 名称与步骤',
@@ -110,7 +110,7 @@ export default {
   'docs.funnels.calculation.humans':
     '<b>只算真人。</b>只有自身判定为 clean 的匹配浏览或事件，这一步才算完成。如果访客开始或「走完」漏斗时用的浏览或事件判定为 bot 或 suspect，就单独列在「<b>未计入</b>」一行，不进入任何数字。',
   'docs.funnels.calculation.period':
-    '<b>时间段决定谁进入漏斗。</b>第 1 步必须发生在你选的时间段内，后面的步骤必须在这个时间段结束前完成，所以临近结束才开始的人可能还在半路上。',
+    '<b>时间范围决定谁进入漏斗。</b>第 1 步必须发生在你选的时间范围内，后面的步骤必须在这个时间范围结束前完成，所以临近结束才开始的人可能还在半路上。',
   'docs.funnels.calculation.filters':
     '<b>筛选只作用于第 1 步。</b>报表顶部的筛选（例如某个渠道或国家）决定谁进入漏斗；后面的步骤不论在哪里发生都算数。',
 

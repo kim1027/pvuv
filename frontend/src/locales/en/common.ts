@@ -27,7 +27,8 @@ export default {
   'common.verdict.suspect': 'Suspect',
   'common.verdict.suspect.help': 'Some signals fired, not enough to call it a bot.',
   'common.verdict.bot': 'Bot',
-  'common.verdict.bot.help': 'Automation or datacenter traffic. Keep ads away.',
+  // 原有「Keep ads away.」：2026-12-07 用户「AdSense 先不提，等我们把功能上了」，广告用途上线前不暗示（docs/product.md）
+  'common.verdict.bot.help': 'Automation or datacenter traffic.',
   'common.verdict.crawler': 'Crawler',
   'common.verdict.crawler.help': 'Search engines and other self-declared crawlers.',
 
