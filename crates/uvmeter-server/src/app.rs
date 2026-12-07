@@ -70,6 +70,7 @@ use crate::modules::report::report_repository::ReportRepository;
 use crate::modules::report::service::ReportService;
 use crate::modules::stats::service::StatsService;
 use crate::modules::stats::stats_repository::StatsRepository;
+use crate::modules::tool::service::ToolService;
 
 /// 组装根：读配置、建连接、按子命令启动对应角色。所有依赖在这里手动注入，不用容器。
 pub struct App {
@@ -256,6 +257,7 @@ impl App {
             ),
             usage: UsageService::new(sites, stats_repository),
             payment_events: PaymentEventService::new(waffo, subscriptions, checkouts, payments),
+            tools: ToolService::new(),
         })
     }
 

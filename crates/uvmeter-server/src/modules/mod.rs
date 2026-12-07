@@ -11,4 +11,5 @@ pub mod goal;
 pub mod report;
 pub mod site;
 pub mod stats;
+pub mod tool;
 pub mod visit;

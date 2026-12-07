@@ -16,6 +16,7 @@ use crate::modules::goal::GoalModule;
 use crate::modules::report::ReportModule;
 use crate::modules::site::SiteModule;
 use crate::modules::stats::StatsModule;
+use crate::modules::tool::ToolModule;
 
 /// HTTP 服务：装配各业务模块的路由并监听。
 ///
@@ -33,7 +34,8 @@ impl HttpServer {
             .merge(StatsModule::router())
             .merge(ReportModule::router())
             .merge(GoalModule::router())
-            .merge(FunnelModule::router());
+            .merge(FunnelModule::router())
+            .merge(ToolModule::router());
         Router::new()
             .nest("/api", api)
             .fallback(Self::not_found)

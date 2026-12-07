@@ -305,7 +305,7 @@ SDK 的会话在 30 分钟无操作、跨 UTC 自然日、或带新 UTM 时结�
   - `cli.rs`：`rebuild-derived`。
 - 依赖：新增 `uaparser`（ADR 0001 已列为「后续再接」）；`params_hash` 用 workspace 已有的 `sha2`。
 
-**前端**（照 meme 与项目 CLAUDE.md：routes 只做路由，pages 入口，repositories → stores）
+**前端**（照 meme 与 `docs/standards/coding.md`「前端」：routes 只做路由，pages 入口，repositories → stores）
 
 - 路由：`_console/sites/$siteId/{pages,sources,audience,quality,goals,funnels,retention}`，search 用 zod 校验 `period_days` 与 `filter[]`。
 - `src/pages/SiteReport/`（11–14 一个页面、数据驱动，和设计稿同构）、`SiteGoals/`、`SiteFunnels/`、`SiteRetention/`。
@@ -333,7 +333,7 @@ SEO 再改，并且与 Goals 同版上线；其它公开页零差异。
 ## 11. 分期
 
 每期都是「后端 + 前端 + 设计稿对应屏」一起交付；门禁：typecheck、生产构建、`make lint`；建表与接口类改动在本地 compose 上跑一遍真实请求
-（项目 CLAUDE.md：不做 TDD，但落库 / 接口保留运行时验证）。
+（AGENTS.md「硬约束」：不做 TDD，但落库 / 接口保留运行时验证）。
 
 1. **底座**（2026-12-04 完成，本地验证见 §4）：`t_events` 加列、`t_visits`、`t_visitor_firsts`、渠道规则、UA 解析、消费端投影、回填命令。
    （没有界面变化。`ReportFilter` 挪到第 2 期，跟第一个用它的报表接口一起写，免得先写出没人用的代码。）
@@ -455,3 +455,33 @@ SEO 再改，并且与 Goals 同版上线；其它公开页零差异。
    实现是 `GoalReportRepository::matching` 里一个 `NOT EXISTS`（`first_of_key`），目标的每条查询都从它出发。
 5. **只作用于目标（15）**：漏斗按访客 / 访问每步只算一次，留存按人，重复事件本来就不影响；11–14 不数自定义事件。
 6. **界面没改**：控制台 M4 / 15 空状态的示例代码仍是不带键的写法（改要先过设计稿）；文档「Goals & revenue」#counting 讲了 `key`。
+
+## 18. AI 渠道（2026-12-07，待设计稿确认）
+
+起因：英文长尾调研（`docs/seo/2026-12-07-en-home-longtail-serp.md`）里「track ChatGPT / AI referral traffic」有中等需求、第一页能进中小厂，
+但现在 `chatgpt.com` 落 Referral、`perplexity.ai` 落 Search，报表回答不了「AI 带来了多少人」。用户「4 做」。
+
+1. **新渠道 `AI`**（`Channel::Ai`，线上值 `"AI"`，界面同名；中文也叫「AI」）。判定顺序 Paid → Email → Social → **AI** → Search → Referral → Direct：
+   AI 广告带 `utm_medium=cpc` 仍算 Paid；放在 Search 前面，`perplexity.ai` 从搜索表挪过来。
+2. **怎么认**：来源主机后缀匹配一张 AI 助手表（`chatgpt.com`、`chat.openai.com`、`perplexity.ai`、`gemini.google.com`、`copilot.microsoft.com`、
+   `claude.ai`、`chat.deepseek.com`、`chat.mistral.ai`、`grok.com`、`meta.ai`、`you.com`、`phind.com`、`poe.com`、`kimi.com`、`doubao.com` 等，
+   写码时逐个核对这些产品外链实际带出的 referrer）；或 `utm_source` 是 AI 助手自己加的值（ChatGPT 外链会带 `utm_source=chatgpt.com`，
+   只看 referrer 会漏掉被浏览器去掉 referrer 的点击）。表与 `SEARCH_HOSTS` 同样是静态数据、只做后缀与小写比较（core 编进 wasm）。
+   `gemini.google.com` 不会被 `SEARCH_BRANDS` 的 google 抢走（品牌前只允许 `www` / `m` / `l` / `lm`），AI 又排在 Search 前。
+3. **契约变更**：`t_visits.channel` 多一个取值。旧前端遇到 `AI` 只是多一行（值是后端给的字符串、前端不枚举渠道），所以顺序是 backend 先发；
+   前端改的只有文档「Traffic sources」的渠道表与 12 Channels 页脚的说明句（`report-sections.ts`）。
+4. **存量**：派生表要重算，旧访问才会从 Referral / Search 挪到 AI：发版后由用户跑 `uvmeter rebuild-derived`（写正式库，代理只给命令）；
+   不跑的话只有新访问进 AI，图表上会在发版日出现一个台阶。报表缓存（`ReportCache`）5 分钟内自然过期。
+5. **诚实边界**：只认得出「点了 AI 助手里的链接」带来的访问；AI 爬虫抓页面不执行脚本，本来就不进报表（爬虫识别工具页要写明，用户同日确认）。
+   被 AI 应用内置浏览器去掉 referrer、又没带 UTM 的点击仍是 Direct，文档照实写。
+6. **设计稿**：12 Sources 的 Channels 表加一行 AI、页脚说明句补上；文档 Traffic sources 的渠道表加一行（照 06 版式、不另画）。
+
+**实现**（2026-12-07）：
+- `uvmeter-core` 的 `ChannelClassifier::AI_HOSTS`（后缀匹配；`utm_source` 小写后等于其中某项也算 AI）：`chatgpt.com`、`chat.openai.com`、
+  `com.openai.chatgpt`（ChatGPT 安卓应用的 `android-app://` 来源）、`perplexity.ai`（已从 `SEARCH_HOSTS` 移出）、`gemini.google.com`、`copilot.microsoft.com`、
+  `claude.ai`、`chat.deepseek.com`、`chat.mistral.ai`、`grok.com`、`meta.ai`、`you.com`、`poe.com`、`kimi.com`、`kimi.moonshot.cn`（Kimi 旧地址）、`doubao.com`。
+  与上文的出入：`phind.com` 没放（Phind 2026-01 停服）；不放整个 `openai.com`（官网与开发者文档）。
+- 同处加了 `medium_known` / `closest_medium`（编辑距离 ≤ 2，且不超过候选长度的一半，免得短词乱给建议），给工具页用。
+- 公开接口 `GET /api/tools/channel?url=`（`modules/tool`，不要登录、不读库）：`PageUrl::parse` → `ChannelClassifier`（`referrer_host` 恒空），
+  回 `{ channel, medium_known, medium_suggestion }`；`url` 解析不出主机或超过 2048 字节回业务错误 `40051 ERR_TOOL_URL_INVALID`。
+- 单元测试：仓库禁自由函数（`#[test]` 函数也算），渠道用例写成 `ChannelClassifier` 方法上的文档测试，`cargo test -p uvmeter-core` 会跑。

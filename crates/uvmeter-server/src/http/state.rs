@@ -12,6 +12,7 @@ use crate::modules::report::retention_service::RetentionService;
 use crate::modules::report::service::ReportService;
 use crate::modules::site::service::SiteService;
 use crate::modules::stats::service::StatsService;
+use crate::modules::tool::service::ToolService;
 
 /// 注入给 handler 的共享状态。各服务内部只持有连接池与 HTTP 客户端（都是引用计数），整体 clone 很便宜。
 #[derive(Debug, Clone)]
@@ -37,4 +38,6 @@ pub struct AppState {
     /// 用量（Plan & usage 与侧栏套餐块的数字）。
     pub usage: UsageService,
     pub payment_events: PaymentEventService,
+    /// 公开工具页（`/utm-builder` 等）的纯计算，不要登录。
+    pub tools: ToolService,
 }
