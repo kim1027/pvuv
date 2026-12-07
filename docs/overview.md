@@ -21,6 +21,8 @@
 - `crates/uvmeter-infra`（与业务无关的基建：Cloudflare、Google、雪花 id、Waffo 协议；认识业务的封装留在 server）
 - `crates/uvmeter-server`（axum 源站，二进制 `uvmeter`；计费在 `modules/billing`，Waffo 准备步骤见 `DEPLOY.md` 4b；
   公开工具页的接口在 `modules/tool`（不要登录、不读库，如 `GET /api/tools/channel` 判 UTM 链接的渠道，规则取自 core 的 `ChannelClassifier`））
+- `crates/uvmeter-wasm`（浏览器里用的 core 薄绑定，wasm-bindgen：工具页 T4 的爬虫检查器调 core 的 `CrawlerMatcher` / `CrawlerCatalog`，
+  2026-12-07。`make wasm` 生成到 `frontend/src/core/wasm/` 并入库，前端经 `core/tools/crawler-check.ts` 懒加载；过期由 `make wasm-check` 拦）
 - `frontend/`（TanStack Start 控制台 + 落地页；见 `docs/frontend.md` 与 `docs/standards/coding.md`「前端」）
 - `packages/`（`@uvmeter/ioc`、`@uvmeter/http-client` 自 meme 仓移植；`@uvmeter/sdk` 是自研采集脚本 insight.js，由边缘 Worker 作静态资源托管，上报字段与 `uvmeter-core` 的 `IngestEvent` 一一对应）
 

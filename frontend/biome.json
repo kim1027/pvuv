@@ -15,6 +15,7 @@
       "!**/.output",
       "!**/dist",
       "!**/public",
+      "!src/core/wasm",
       "!**/node_modules",
       "!biome.json",
       "!tailwind.css"

@@ -45,6 +45,7 @@ lint: ## 全仓 lint 门禁（clippy + ast-grep + 前端/SDK lint）
 	cargo build -p uvmeter-core --target wasm32-unknown-unknown
 	sg scan
 	bun run lint
+	@$(MAKE) --no-print-directory wasm-check
 
 typecheck: ## JS workspace 类型检查
 	bun run typecheck
@@ -54,6 +55,36 @@ build: ## 生产构建：backend 二进制 + 边缘 wasm + SDK + 前端
 	bun run --filter @uvmeter/sdk build
 	cd crates/uvmeter-edge && worker-build --release
 	bun run --filter @uvmeter/frontend build
+
+# ---- 浏览器 wasm（crates/uvmeter-wasm → frontend/src/core/wasm/，工具页 T4 的爬虫检查器，2026-12-07）----
+# **产物入库**，不在前端构建时生成：前端 dev 容器（只挂了 frontend/）与 `make deploy-frontend` 的构建都没有、也不该要求
+# Rust + wasm32 目标 + wasm-bindgen CLI；判定规则改动很少，改了跑一次 `make wasm` 连产物一起提交。
+# 产物是否过期由 `make wasm-check`（`make lint` 的最后一步）机械检查：比对输入文件的指纹与产物旁的 SOURCE_HASH，
+# 不重新编译比对字节 —— 换了 rustc 版本，同样的源码也会编出不同字节，那样会误报。
+# ⚠️ crawler.rs / crawler_catalog.rs 将来若引用 core 的其它模块，把那些文件加进 WASM_INPUTS。
+# wasm-bindgen CLI 必须与 Cargo.lock 里的 wasm-bindgen 同一个版本（`cargo install wasm-bindgen-cli --version <版本> --locked`），
+# 不同版本生成的 JS 胶水与 wasm 对不上；可用 `make wasm WASM_BINDGEN=<路径>` 指定。
+.PHONY: wasm wasm-check
+WASM_BINDGEN ?= wasm-bindgen
+WASM_OUT := frontend/src/core/wasm
+WASM_INPUTS := crates/uvmeter-wasm/Cargo.toml crates/uvmeter-wasm/src/lib.rs \
+	crates/uvmeter-core/src/classify/crawler.rs crates/uvmeter-core/src/classify/crawler_catalog.rs
+# Cargo.lock 里锁定的 wasm-bindgen 版本（`name = "wasm-bindgen"` 的下一行）
+WASM_BINDGEN_LOCKED = $$(awk '/^name = "wasm-bindgen"$$/ { getline; gsub(/[^0-9.]/, ""); print; exit }' Cargo.lock)
+WASM_FINGERPRINT = { cat $(WASM_INPUTS); echo "wasm-bindgen $(WASM_BINDGEN_LOCKED)"; } | shasum -a 256 | cut -c1-64
+
+wasm: ## 编浏览器 wasm（core 的爬虫判定）到 frontend/src/core/wasm/，产物入库；要 wasm-bindgen CLI（版本同 Cargo.lock）
+	@want=$(WASM_BINDGEN_LOCKED); have=$$($(WASM_BINDGEN) --version 2>/dev/null | awk '{ print $$2 }'); \
+	  test "$$want" = "$$have" || { echo "需要 wasm-bindgen $${want}（当前：$${have:-没有}）：cargo install wasm-bindgen-cli --version $${want} --locked"; exit 1; }
+	cargo build -p uvmeter-wasm --target wasm32-unknown-unknown --release
+	$(WASM_BINDGEN) --target web --out-dir $(WASM_OUT) --out-name uvmeter_wasm target/wasm32-unknown-unknown/release/uvmeter_wasm.wasm
+	cd frontend && bun scripts/wasm/crawler-catalog.ts
+	@$(WASM_FINGERPRINT) > $(WASM_OUT)/SOURCE_HASH
+	@ls -l $(WASM_OUT)/uvmeter_wasm_bg.wasm
+
+wasm-check: ## 检查入库的浏览器 wasm 是否过期（make lint 会跑）
+	@test "$$($(WASM_FINGERPRINT))" = "$$(cat $(WASM_OUT)/SOURCE_HASH 2>/dev/null)" || \
+	  { echo "frontend/src/core/wasm/ 过期：$(WASM_INPUTS) 有改动，运行 make wasm 并连产物一起提交"; exit 1; }
 
 # ---- compose 全栈 dev ----
 # 约定：up/rebuild 前台运行（实时日志），Ctrl-C 停止；彻底清理容器/网络用 down。

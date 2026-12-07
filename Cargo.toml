@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/uvmeter-core", "crates/uvmeter-edge", "crates/uvmeter-infra", "crates/uvmeter-server"]
+members = ["crates/uvmeter-core", "crates/uvmeter-edge", "crates/uvmeter-infra", "crates/uvmeter-server", "crates/uvmeter-wasm"]
 
 [workspace.package]
 version = "0.1.3"
@@ -25,6 +25,9 @@ hex = "0.4"
 thiserror = "2"
 
 worker = { version = "0.9", features = ["queue"] }
+# 浏览器里用的 core 绑定（crates/uvmeter-wasm，工具页 T4，2026-12-07）。与 worker 用的是 Cargo.lock 里同一个版本；
+# `make wasm` 要求本机 wasm-bindgen CLI 与这里锁定的版本**完全相同**（不同版本生成的 JS 胶水与 wasm 对不上）。
+wasm-bindgen = "0.2"
 
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "fs", "io-util"] }
 axum = "0.8"
@@ -65,3 +68,7 @@ codegen-units = 1
 # 只剥调试信息：`strip = true` 会连 wasm 的 `target_features` 自定义段一起剥掉，wasm-bindgen 就判断不了
 # 启用了哪些 wasm 特性（worker-build 会报警告）；体积由 worker-build 自带的 wasm-opt 负责。
 strip = "debuginfo"
+
+# 浏览器 wasm（工具页 T4）按体积优化：要随页面下载，几十 KB 量级。lto / codegen-units 只能整个 profile 设，上面已经开了。
+[profile.release.package.uvmeter-wasm]
+opt-level = "z"

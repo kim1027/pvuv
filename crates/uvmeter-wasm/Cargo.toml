@@ -1,0 +1,16 @@
+[package]
+name = "uvmeter-wasm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# 浏览器里调用的 uvmeter-core 薄绑定（工具页 T4 `/crawler-user-agents` 的爬虫检查器，2026-12-07 用户定
+# 「把 core 的 CrawlerMatcher / CrawlerCatalog 编成 wasm 给页面用，只有一份名单」）。
+# 只做类型转换，判定逻辑全在 core。构建：`make wasm`，产物入库在 frontend/src/core/wasm/（理由见 Makefile 的 wasm 目标）。
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+uvmeter-core.workspace = true
+wasm-bindgen.workspace = true

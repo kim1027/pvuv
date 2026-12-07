@@ -44,6 +44,17 @@ make deploy-frontend-check  # 前端 Worker dry-run（不发布；先构建过�
 make deploy-edge-check      # 边缘 Worker dry-run（不发布）
 ```
 
+**浏览器 wasm**（`crates/uvmeter-wasm`，工具页 T4 的爬虫检查器，2026-12-07）：
+
+```bash
+make wasm         # 编 core 的爬虫判定到 frontend/src/core/wasm/（.wasm + JS 胶水 + .d.ts + 名录快照 crawler-catalog.json + SOURCE_HASH），产物入库
+make wasm-check   # 产物是否过期（比对输入文件指纹，make lint 的最后一步）
+```
+
+改了 `crates/uvmeter-wasm` 或 core 的 `classify/crawler.rs` / `crawler_catalog.rs` 就跑 `make wasm`，连产物一起提交（否则 `make lint` 失败）。
+要本机有 **wasm-bindgen CLI，版本与 `Cargo.lock` 里的 wasm-bindgen 相同**（`cargo install wasm-bindgen-cli --version 0.2.130 --locked`；
+版本不对 `make wasm` 会直接提示），也可 `make wasm WASM_BINDGEN=<路径>` 指定。入库而不是构建时生成的理由写在 `Makefile` 的 `wasm` 目标上。
+
 ⚠️ 前端生产构建要在**宿主**上跑：构建后一步用本机装的 Chrome（playwright-core 的 channel: chrome）转 Markdown。
 构建期变量在 `docker/.env.deploy`（模板 `docker/.env.deploy.example`）。
 
