@@ -37,7 +37,8 @@ export class HttpClientConfig {
    * 部署层转发),同源请求本来就会带 cookie,不需要这个开关。只有当哪天前端改成
    * 跨域直连后端时才需要置 true —— 但那时还得后端配 CORS 的
    * `Access-Control-Allow-Credentials`,且 cookie 的 `SameSite=Lax` 也会挡住,
-   * 不是改这一个开关就能通(见 CLAUDE.md 的登录态一节)。
+   * 不是改这一个开关就能通(本仓的会话 cookie 见 `crates/uvmeter-server/src/modules/auth/session_cookie.rs`,
+   * 登录方案见 `docs/overview.md`「登录」)。
    */
   readonly withCredentials: boolean = false;
 

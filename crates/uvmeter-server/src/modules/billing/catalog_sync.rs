@@ -25,7 +25,7 @@ use crate::modules::billing::price_repository::PriceRepository;
 /// - `--publish` 只发布正式环境**还没有的**商品（已发布的再发一次会拿测试那份盖掉正式那份），少一个商品或分组就整批不发（发布不能撤回），
 ///   发完读回核对 —— 发布接口回 200 不等于正式环境有了。
 ///
-/// **会写 Waffo 与库，属于发布动作，由用户执行**（见 CLAUDE.md「正式发布由用户执行」）。步骤见 `DEPLOY.md` 4b。
+/// **会写 Waffo 与库，属于发布动作，由用户执行**（见 AGENTS.md「硬约束」的「正式发布由用户执行」）。步骤见 `DEPLOY.md` 4b。
 pub struct WaffoCatalogSync {
     gateway: WaffoGateway,
     prices: PriceRepository,
