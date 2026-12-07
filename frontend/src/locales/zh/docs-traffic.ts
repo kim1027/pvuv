@@ -18,9 +18,9 @@ export default {
   'docs.traffic.seo.title': '流量来源报表：渠道、UTM 与机器人 — {brand}',
   'docs.traffic.seo.h1': '读懂 {brand} 的流量来源与流量质量报表',
   'docs.traffic.seo.description':
-    '{brand} 怎样把访问归入渠道、读取 UTM 参数，怎样展示进入页、离开页和受众，以及每次浏览的 clean、suspect、bot、crawler 判定。',
+    '用 {brand} 做流量来源分析：访问如何归入渠道、UTM 参数怎么读、进入页与离开页、受众，以及每次浏览的 clean、suspect、bot、crawler 判定。',
   'docs.traffic.lead':
-    '{brand} 为每个站点提供「<b>来源</b>」「<b>页面</b>」「<b>受众</b>」和「<b>流量质量</b>」四张报表：真人访客从哪里来、看了什么、是什么人，以及其余流量里有多少是机器人或爬虫。所有数字只算判定为 clean 的浏览，其余的单独列在「流量质量」里。',
+    '{brand} 为每个站点提供「<b>来源</b>」「<b>页面</b>」「<b>受众</b>」和「<b>流量质量</b>」四张报表，告诉你真人访客从哪里来、看了什么、是什么人，以及其余流量里有多少是机器人或爬虫。所有数字只算判定为 clean 的浏览，其余的单独列在「流量质量」里。',
 
   'docs.traffic.toc.channels': '渠道',
   'docs.traffic.toc.campaigns': 'UTM 活动',
@@ -50,7 +50,7 @@ export default {
   'docs.traffic.channel.search.rule':
     'utm_medium 是 organic，或者来自搜索引擎：Google、Bing、DuckDuckGo、Yahoo、Yandex、Brave、Ecosia、Baidu、Kagi 等。',
   'docs.traffic.channel.referral': 'Referral',
-  'docs.traffic.channel.referral.rule': '其他任何链到你网站的站点，或者 utm_source、utm_medium 不符合以上任何一条规则。',
+  'docs.traffic.channel.referral.rule': '其他链接到你网站的站点，或者 utm_source、utm_medium 不符合以上任何一条规则。',
   'docs.traffic.channel.direct': 'Direct',
   'docs.traffic.channel.direct.rule':
     '没有外部来源页，没有 utm_source 或 utm_medium，也没有 gclid、msclkid 或 ttclid：直接输入网址、书签，以及很多 App 里的链接。',
@@ -63,7 +63,7 @@ export default {
 
   'docs.traffic.campaigns.title': 'UTM 活动在哪里看？',
   'docs.traffic.campaigns.p1':
-    '给链接加上 <code>utm_source</code>、<code>utm_medium</code> 和 <code>utm_campaign</code>，「<b>来源</b>」报表的「<b>UTM 活动</b>」卡片就会按活动、来源、媒介三个标签页列出来。比如下面这个链接会算在 Email 渠道下：',
+    '给链接加上 <code>utm_source</code>、<code>utm_medium</code> 和 <code>utm_campaign</code>，「<b>来源</b>」报表的「<b>活动</b>」卡片就会按活动、来源、媒介三个标签页列出来。比如下面这个链接会算在 Email 渠道下：',
   'docs.traffic.campaigns.builder': '想在分享之前给链接加参数、并看看它会归到哪个渠道，可以用免费的 <link>UTM 链接生成器</link>。',
   'docs.traffic.campaigns.session':
     'UTM 参数从这次访问的第一个事件里读取，所以跳到别的页面不会改变它所属的活动。如果有人带着不同的来源、媒介或活动再次进来，就会开始一次新的访问，每次点击各自记在对应的活动下。',
@@ -101,13 +101,13 @@ export default {
 
   'docs.traffic.quality.title': 'clean、suspect、bot、crawler 分别是什么意思？',
   'docs.traffic.quality.p1':
-    '这是 {brand} 给每次浏览的四种判定，只有 clean 计入你的数据。一次访问只要有至少一次 clean 浏览，就算真人访问；访客按浏览器去重计数。',
+    '这是 {brand} 给每次浏览的四种判定，只有 clean 计入你的数据。一次访问只要有一次 clean 浏览，就算真人访问；访客按浏览器去重计数。',
   'docs.traffic.quality.headVerdict': '判定',
   'docs.traffic.quality.headMeans': '含义',
-  'docs.traffic.verdict.clean': '看起来是真人。这是唯一计入你数据的判定。',
+  'docs.traffic.verdict.clean': '看起来是真人。只有这种判定计入你的数据。',
   'docs.traffic.verdict.suspect': '出现了一些机器人信号，但还不足以确定。不计入，显示在「流量质量」里。',
   'docs.traffic.verdict.bot': '自动化流量，例如脚本和无头浏览器。不计入，显示在「流量质量」里并附上原因。',
-  'docs.traffic.verdict.crawler': '自报身份的已知爬虫，例如搜索引擎。不计入，按名称和所属公司列出。',
+  'docs.traffic.verdict.crawler': '自报身份的已知爬虫，例如搜索引擎。不计入，按名称和运营方列出。',
   'docs.traffic.quality.links':
     '首页介绍了<home>机器人识别的工作原理</home>。想自己再加一道陷阱，见安装指南里的<honeypot>蜜罐链接</honeypot>。想知道某个 User-Agent 是不是已知爬虫，把它粘贴到<crawlers>爬虫 User-Agent 检查工具</crawlers>里。',
   'docs.traffic.quality.report':
@@ -116,7 +116,7 @@ export default {
     '「<b>异常日</b>」：某一天的非真人占比达到这段时间中位数的两倍以上、比中位数高出至少 5 个百分点，且当天浏览量不少于 50，就算异常。每行显示非真人占比、平常（中位数）的占比、最主要的原因和最主要的网络，最多给出 7 天的明细。',
   'docs.traffic.quality.share': '「<b>真人占比</b>」，按来源、页面和国家分别列出，按非真人浏览量排序。',
   'docs.traffic.quality.rest':
-    '「<b>其余流量从哪来</b>」：「爬虫」按名称和所属公司列出；「标记原因」按信号列出及其含义，一出现就必定判为 bot 的信号会单独标出（一次访问可能同时触发好几个）；「网络」按组织和 ASN 列出，并标出数据中心。',
+    '「<b>其余来自哪里</b>」：「爬虫」按名称和运营方列出；「标记原因」列出各个信号及其含义，一出现就必定判为 bot 的信号会单独标出（一次访问可能同时触发好几个）；「网络」按组织和 ASN 列出，并标出数据中心。',
 
   'docs.traffic.live.title': '现在有谁在网站上？',
   'docs.traffic.live.p1':
@@ -125,11 +125,11 @@ export default {
     '没有人在的时候，卡片显示「<b>现在没有人</b>」，以及上一次真人访问是什么时候。它不受时间范围和筛选条件影响，标签页显示在屏幕上时每 15 秒刷新一次，新的访问大约一分钟内就会出现。',
 
   'docs.traffic.filters.title': '筛选条件会在各报表之间保留吗？',
-  'docs.traffic.filters.p1': '会。筛选条件和时间范围都记在页面地址里，所以在这个站点的各报表之间切换时会一直保留，<link>目标</link>也会跟着用。',
+  'docs.traffic.filters.p1': '会。筛选条件和时间范围都记在页面地址里，所以在这个站点的各报表之间切换时会一直保留，「<link>目标</link>」页也沿用这些筛选。',
   'docs.traffic.filters.period': '时间范围可选最近 7、30 或 90 天，按 UTC 日计算，包含今天。',
   'docs.traffic.filters.rows':
     '大多数表格（渠道、来源网站、UTM 活动、页面、位置、设备等）点击某一行，就会用它筛选所有报表。出站链接、异常日、爬虫、标记原因和网络这几张表的行不能点。筛选条件精确匹配，多个条件之间是「且」的关系，最多 10 个；点 ✕ 可以去掉一个。',
-  'docs.traffic.filters.change': '只有「<b>渠道</b>」表有「变化」一列，与上一个同样长度的周期相比。',
+  'docs.traffic.filters.change': '只有「<b>渠道</b>」表有「变化」一列，与上一个等长时间段比较。',
   'docs.traffic.filters.top':
     '每张表显示前 20 行。真人访客少于 30 的行标为「访问较少」，真人流量不到一半的行标为「多数非真人」。',
 } satisfies Record<keyof typeof en, string>;

@@ -79,6 +79,15 @@
 | snippet / script tag | 统计代码 / script 标签 | — |
 | single-page app | 单页应用（SPA） | — |
 | Terms of Service / Privacy Policy | 服务条款 / 隐私政策 | — |
+| tile（目标、漏斗的数字卡片） | 卡片 | 2026-12-07 MKT 审校：不用「磁贴」 |
+| dialog / modal | 弹窗 | 2026-12-07 MKT 审校：不用「对话框」 |
+| operator / run by（爬虫） | 运营方 | 2026-12-07 MKT 审校：不用「所属公司」 |
+| crawler keyword（判定爬虫的 bot / spider / crawl 等）/ needle（名录里每个爬虫的匹配串） | 关键词 / 匹配文字 | 2026-12-07 MKT 审校 |
+| conversions / converting visitors | 转化次数（计算器里叫「转化数」）/ 完成转化的访客 | 2026-12-07 MKT 审校 |
+| revenue per visitor / average order | 每访客收入 / 客单价 | 2026-12-07 MKT 审校 |
+| drop-off rate / went on / overall conversion | 流失率 / 继续率 / 总转化率 | 2026-12-07 MKT 审校 |
+| previous period of the same length | 上一个等长时间段 | 2026-12-07 MKT 审校 |
+| a visit ends after 30 minutes without activity | 30 分钟没有活动，这次访问就结束 | 2026-12-07 MKT 审校：不写「没有任何操作」 |
 
 ## 控制台的页名与按钮（公开页正文引用时用这些名字）
 
@@ -110,6 +119,15 @@
 | Attribution | 归因 |
 | Why flagged | 标记原因 |
 | ANALYTICS / CONVERSIONS（侧栏分组） | 分析 / 转化 |
+| Page visit（目标类型，与 Custom event 并列） | 页面访问 |
+| What brings …（选中目标后下方的来源块） | 带来转化的来源 |
+| Credit: Converting visit / First visit | 归因：转化所在的访问 / 首次访问 |
+| Where they drop（漏斗按渠道 / 设备 / 国家拆分） | 在哪里流失 |
+| New and returning / Not enough history yet（留存） | 新访客与回访访客 / 历史数据还不够 |
+| Which sources bring people who come back（留存） | 哪些来源带来回访的人 |
+| Reading now / Came from / Nobody right now（最近 30 分钟） | 正在看 / 来自 / 现在没有人 |
+| Human share by（流量质量） | 真人占比 |
+| New funnel / Add a goal 等弹窗 | 「新建漏斗」弹窗（统一叫「弹窗」，不用「对话框」） |
 
 ### 报表里的块名与列名（第 2 期译者在文档与工具页里已这样写，第 3 期照用）
 
@@ -136,3 +154,6 @@
 ## 改动记录
 
 - 2026-12-07 第 2 期：补上面「步骤发生在」以下几行与「报表里的块名与列名」「数字与价格的写法」两节（译者在公开页里已用到的名字，收进来供第 3 期照用）。
+- 2026-12-07 第 4 期 MKT 批审校：只追加。术语表末尾补「卡片 / 弹窗 / 运营方 / 关键词与匹配文字 / 转化次数 / 每访客收入与客单价 / 流失率等 / 等长时间段 / 30 分钟没有活动」；
+  控制台页名表补「页面访问」到「弹窗」几行。公开页里原先混用的「磁贴」「对话框」「所属公司」「其余流量从哪来 / 其余流量的来源」已按本表统一
+  （「Where the rest comes from」照已有条目写「其余来自哪里」）。

@@ -32,24 +32,24 @@ export default {
   'tools.common.copyResults': '复制结果',
   'tools.common.clear': '清空',
   'tools.common.inBrowser': '免费，无需注册，在你的浏览器里计算。',
-  'tools.common.copyFailed': '没能自动复制：浏览器禁止了剪贴板。',
+  'tools.common.copyFailed': '无法自动复制：浏览器禁止访问剪贴板。',
   'tools.common.closingAction': '免费开始 →',
 
   'tools.utm.seo.title': 'UTM 链接生成器：免费生成带参数的推广链接 — {brand}',
   'tools.utm.seo.h1': '用 Uvmeter 生成 UTM 链接，看它归到哪个渠道',
   'tools.utm.seo.description':
-    'UTM 链接生成器：给邮件、社交和广告链接加 UTM 参数并复制，还能看到 {brand} 会把访问归入 Paid、Email、Social、AI 等哪个渠道。',
+    'UTM 链接生成器：给邮件、社交媒体和广告链接加上 UTM 参数，一键复制，还能看到 {brand} 会把访问归入哪个渠道（Paid、Email、Social、AI 等）。',
   'tools.utm.seo.appName': '{brand} {name}',
 
   'tools.utm.intro.lead':
-    '填入任意页面地址，这个免费的 UTM 链接生成器（也叫 UTM 参数生成器）会加上 <code>utm_source</code>、<code>utm_medium</code> 和 <code>utm_campaign</code>，生成可以直接复制的链接。它还会按「来源」报表的同一套规则，告诉你 {brand} 会把这次访问归入哪个渠道：Paid、Email、Social、AI、Search 或 Referral。',
+    '这个免费的 UTM 链接生成器（也叫 UTM 参数生成器）会给任意页面地址加上 <code>utm_source</code>、<code>utm_medium</code> 和 <code>utm_campaign</code>，生成可以直接复制的链接。它还会按「来源」报表同样的规则，告诉你 {brand} 会把这次访问归入哪个渠道：Paid、Email、Social、AI、Search 或 Referral。',
 
   'tools.utm.form.required': '· 必填',
   'tools.utm.form.optional': '· 选填',
   'tools.utm.form.address': '页面地址',
   'tools.utm.form.addressHint': '访客点开链接后到达的页面。地址里原有的参数会保留。',
   'tools.utm.form.addressFormat': '请填写以 https:// 开头的完整页面地址，例如 https://example.com/pricing。',
-  'tools.utm.form.sourceHint': '链接放在哪里：newsletter、facebook、google。',
+  'tools.utm.form.sourceHint': '链接投放在哪里，例如 newsletter、facebook、google。',
   'tools.utm.form.mediumHint': '流量的类型，大多数渠道由它决定。',
   'tools.utm.form.campaignHint': '这是哪一次推广，会在「来源 › 活动」里显示为一行。',
   'tools.utm.form.optionalTitle': 'utm_term 和 utm_content',
@@ -57,10 +57,10 @@ export default {
   'tools.utm.form.contentHint': '同一次推广有多个链接或广告时，区分是哪一个。',
   'tools.utm.form.picksLabel': '媒介：',
   'tools.utm.form.picksGroup': '常用媒介',
-  'tools.utm.hint.title': 'Uvmeter 不认识媒介「{medium}」',
-  'tools.utm.hint.suggest': '，所以它不会决定渠道。你是不是想写 {suggestion}？',
+  'tools.utm.hint.title': 'Uvmeter 无法识别媒介「{medium}」',
+  'tools.utm.hint.suggest': '，所以不会用它判断渠道。你是不是想写 {suggestion}？',
   'tools.utm.hint.known':
-    '，所以它不会决定渠道。认识的媒介有：email、social、cpc、paid_social、affiliate、organic，写 referral 也可以。',
+    '，所以不会用它判断渠道。能识别的媒介有：email、social、cpc、paid_social、affiliate、organic，写 referral 也可以。',
   'tools.utm.hint.use': '改成 {suggestion}',
 
   'tools.utm.builder.label': 'UTM 链接生成器',
@@ -85,10 +85,10 @@ export default {
   'tools.utm.reason.paid': 'utm_medium 是付费媒介，或者地址里已经带有广告点击 ID，这次访问就算 Paid。',
   'tools.utm.reason.email': 'utm_medium 是邮件媒介，或者 utm_source 里含有 newsletter，就算 Email。',
   'tools.utm.reason.social': 'utm_medium 是社交媒介，或者 utm_source 是某个社交网络，就算 Social。',
-  'tools.utm.reason.ai': '这个 utm_source 是 AI 助手给自己的链接加上的取值，所以算 AI。',
+  'tools.utm.reason.ai': 'AI 助手会给它带出的链接加上这个 utm_source，所以算 AI。',
   'tools.utm.reason.search': 'utm_medium=organic 算 Search。',
-  'tools.utm.reason.referral': '链接带了参数，但两个参数都不在 Uvmeter 归入 Paid、Email、Social、AI 或 Search 的取值里。',
-  'tools.utm.reason.direct': '没有 Uvmeter 判断渠道时会看的参数，所以算 Direct。',
+  'tools.utm.reason.referral': '链接带了参数，但两个参数的取值都不属于 Paid、Email、Social、AI 或 Search。',
+  'tools.utm.reason.direct': '链接里没有 Uvmeter 用来判断渠道的参数，所以算 Direct。',
 
   'tools.utm.channels.title': '{brand} 怎么决定渠道？',
   'tools.utm.channels.order':
@@ -104,20 +104,20 @@ export default {
     'utm_medium 是 social（或 social_media、social-network、sm），或者 utm_source 是某个社交网络：facebook、instagram、x、linkedin、pinterest、reddit、youtube、tiktok……不带参数时：从社交网站上点进来。',
   'tools.utm.rule.ai': 'utm_source 是 AI 助手自己加上的取值，例如 chatgpt.com 或 perplexity.ai。不带参数时：从 AI 助手里点进来。',
   'tools.utm.rule.search': 'utm_medium 是 organic。不带参数时：从搜索引擎点进来。',
-  'tools.utm.rule.referral': '其他任何 utm_source 或 utm_medium，或者来自其他网站上的链接。',
+  'tools.utm.rule.referral': '其他任何 utm_source 或 utm_medium 取值，或者从其他网站上的链接点进来。',
   'tools.utm.rule.direct': '没有 utm_source 和 utm_medium，没有广告点击 ID，也看不出是从哪个网站点进来的。',
 
   'tools.utm.scenario.colParameter': '参数',
   'tools.utm.scenario.colValue': '取值',
-  'tools.utm.scenario.colWhy': '原因',
+  'tools.utm.scenario.colWhy': '说明',
   'tools.utm.scenario.link': '生成的链接',
   'tools.utm.scenario.in': '在 {brand} 里：',
   'tools.utm.scenario.try': '把这组取值填进上面的生成器 ↑',
 
   'tools.utm.scenario.email.h2': '邮件简报的链接该用哪些 UTM 参数？',
   'tools.utm.scenario.email.lead':
-    '邮件里的每个链接都用同一组参数，只按链接改 utm_content。很多邮件客户端打开链接时不会带上来源，所以没加参数的简报访问看起来就像 Direct。',
-  'tools.utm.scenario.email.source': '发送的邮件列表。',
+    '邮件里的每个链接都用同一组参数，不同链接只改 utm_content。很多邮件客户端打开链接时不会带上来源，所以没加参数的简报访问看起来就像 Direct。',
+  'tools.utm.scenario.email.source': '发给哪个邮件列表。',
   'tools.utm.scenario.email.medium': '让它算作 Email。',
   'tools.utm.scenario.email.campaign': '这一期简报。',
   'tools.utm.scenario.email.content': '邮件里的哪个链接。',
@@ -165,21 +165,21 @@ export default {
 
   'tools.utm.where.title': '在 {brand} 里哪里能看到 UTM 活动？',
   'tools.utm.where.text':
-    '在站点的<b>来源</b>报表里：<b>渠道</b>显示每次访问归入了哪个渠道，<b>活动</b>列出你的 <code>utm_campaign</code>、<code>utm_source</code> 和 <code>utm_medium</code> 取值，只统计真人访客。',
+    '在站点的「<b>来源</b>」报表里：「<b>渠道</b>」显示每次访问归入了哪个渠道，「<b>活动</b>」列出你的 <code>utm_campaign</code>、<code>utm_source</code> 和 <code>utm_medium</code> 取值，只统计真人访客。',
   'tools.utm.where.more': '更多说明见<link>如何读懂流量来源报表</link>。',
   'tools.utm.where.stepsLabel': '在 Uvmeter 里查看 UTM 活动的步骤',
-  'tools.utm.where.channels.text': '在侧栏的<b>分析</b>下打开<b>来源</b>，最上面就是<b>渠道</b>。',
+  'tools.utm.where.channels.text': '在侧栏的「<b>分析</b>」下打开「<b>来源</b>」，最上面就是「<b>渠道</b>」。',
   'tools.utm.where.channels.strip': '来源 · 渠道',
   'tools.utm.where.channels.alt': '示例站点的来源报表：渠道表列出每个渠道的真人访客数，以及各自的占比、变化和真人占比。',
   'tools.utm.where.channels.caption':
     '示例数据。每次真人访问只出现在一行里；带 <code>utm_medium=email</code> 的简报链接就在 <bc>Email</bc> 那一行。',
-  'tools.utm.where.campaigns.text': '往下滚到<b>活动</b>，在<b>活动</b>、<b>来源</b>和<b>媒介</b>之间切换。',
+  'tools.utm.where.campaigns.text': '往下滚到「<b>活动</b>」卡片，在「<b>活动</b>」「<b>来源</b>」「<b>媒介</b>」三个标签页之间切换。',
   'tools.utm.where.campaigns.strip': '来源 · 活动',
   'tools.utm.where.campaigns.alt': '示例站点「活动」卡片的「活动」标签页，列出 dec-newsletter 等 UTM 活动及各自的真人访客数。',
   'tools.utm.where.campaigns.caption':
     '示例数据：<code>dec-newsletter</code> 就是上面邮件示例里的活动。取值按收到的原样列出，所以 <code>Newsletter</code> 和 <code>newsletter</code> 会是两行。',
   'tools.utm.where.filtered.text':
-    '点一个活动，就按它筛选。打开<b>页面</b>、<b>目标</b>或<b>漏斗</b>时筛选条件仍然保留，可以看到这次活动带来的访客看了什么、有多少人完成了转化。',
+    '点击一个活动，即可按它筛选。之后打开「<b>页面</b>」「<b>目标</b>」或「<b>漏斗</b>」时筛选条件仍然保留，可以看到这次活动带来的访客看了什么、有多少人完成了转化。',
   'tools.utm.where.filtered.strip': '来源 · 按活动筛选',
   'tools.utm.where.filtered.alt': '来源报表顶部，标题下方有一个筛选标签：活动 dec-newsletter。',
   'tools.utm.where.filtered.caption': '标题下方是筛选标签 <bc>活动为 dec-newsletter</bc>，点 ✕ 取消。',
@@ -189,10 +189,10 @@ export default {
     '判断渠道时不区分：Uvmeter 会先把 utm_source 和 utm_medium 转成小写再判断。「活动」表里区分：每个取值按收到的原样列出，所以 Facebook 和 facebook 会是两行。建议统一用小写。',
   'tools.utm.faq.internal.q': '自己网站内部的链接要加 UTM 参数吗？',
   'tools.utm.faq.internal.a':
-    '不要。Uvmeter 只看一次访问第一个页面上的参数，所以站内带参数的链接不会改变已经开始的访问；但如果有人之后通过这个链接再回来，就会开始一次新的访问，算到你自己的参数头上。UTM 参数只用在其他网站上的链接、邮件和广告里。',
+    '不要。Uvmeter 只看一次访问第一个页面上的参数，所以站内带参数的链接不会改变已经开始的访问；但如果有人之后通过这个链接再回来，就会开始一次新的访问，归到你自己加的参数上。只在其他网站上的链接、邮件和广告里使用 UTM 参数。',
   'tools.utm.faq.ai.q': 'ChatGPT 或 Perplexity 带来的访问需要加 UTM 参数吗？',
   'tools.utm.faq.ai.a':
-    '不需要。在 AI 助手里点击你的链接，会根据点击来源的网站，或助手自己加上的 utm_source（ChatGPT 会加 utm_source=chatgpt.com），算作 AI。两样都没有的点击算 Direct。读取你页面的 AI 爬虫不会运行 Uvmeter 的脚本，所以不会出现在报表里。',
+    '不需要。访客在 AI 助手里点击你的链接时，Uvmeter 会根据来源网站，或助手自己加上的 utm_source（ChatGPT 会加 utm_source=chatgpt.com），把访问算作 AI。两者都没有的点击算 Direct。读取你网页的 AI 爬虫不运行 Uvmeter 的脚本，所以不会出现在报表里。',
   'tools.utm.faq.query.q': '页面地址里已经有 ? 怎么办？',
   'tools.utm.faq.query.a':
     '原样粘贴即可。生成器会保留你原有的参数，用 & 把 UTM 参数接在后面，# 之后的部分仍然放在最后。如果地址里已经有 UTM 参数，生成器会换成你在这里填写的值。',

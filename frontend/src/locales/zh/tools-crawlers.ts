@@ -16,7 +16,7 @@ export default {
   'tools.crawlers.seo.title': '爬虫 User-Agent 列表与在线检查（含 AI 爬虫） — {brand}',
   'tools.crawlers.seo.h1': '爬虫 User-Agent 列表：用 Uvmeter 检查是不是爬虫',
   'tools.crawlers.seo.description':
-    '爬虫 User-Agent 列表与检查：粘贴 UA，看是不是 Googlebot、GPTBot 等已知爬虫；列出 {brand} 认识的 {count} 个爬虫。',
+    '爬虫 User-Agent 列表与检查：粘贴 UA，看是不是 Googlebot、GPTBot 等已知爬虫；列出 {brand} 认识的 {count} 个爬虫，并说明统计脚本看不到哪些。',
   'tools.crawlers.seo.appName': '{brand} 爬虫 User-Agent 检查器',
 
   'tools.crawlers.intro.lead':
@@ -36,7 +36,7 @@ export default {
   'tools.crawlers.result.loading': '正在加载检查器…',
   'tools.crawlers.result.failed': '检查器没能加载，请刷新页面再试。',
   'tools.crawlers.verdict.named': '{verdict} · {name}',
-  'tools.crawlers.verdict.none': '名字上看不是爬虫',
+  'tools.crawlers.verdict.none': '从名字看不是爬虫',
   'tools.crawlers.who.named': '{operator} · {category}',
   'tools.crawlers.who.unnamed': '不在 {brand} 认识的 {count} 个名字里，但含有「{needle}」。',
   'tools.crawlers.who.script': '看起来是由脚本操控的浏览器，但没有自称爬虫。',
@@ -48,7 +48,7 @@ export default {
   'tools.crawlers.in.crawler':
     '如果它运行了 {brand} 的脚本，这次访问会判定为 Crawler，不计入你看到的任何数字，也不计入你的付费用量。',
   'tools.crawlers.in.named':
-    '它会按名字列在「流量质量 › 其余流量的来源 › 爬虫」里（访问最多的五个爬虫各占一行，其余归入「其他爬虫」）。',
+    '它会按名字列在「流量质量 › 其余来自哪里 › 爬虫」里（访问最多的五个爬虫各占一行，其余归入「其他爬虫」）。',
   'tools.crawlers.in.unnamed': '它会计入「流量质量 › 爬虫」里的「其他爬虫」。',
   'tools.crawlers.in.script':
     '{brand} 会根据其他信号判断这次访问，例如浏览器自己报告正受脚本控制。这类信号通常会让它判定为 Bot，原因列在「流量质量 › 标记原因」里。',
@@ -83,23 +83,23 @@ export default {
 
   'tools.crawlers.how.title': '{brand} 怎么判断一个 User-Agent 是爬虫？',
   'tools.crawlers.how.text':
-    '只要 User-Agent 里含有 {count} 段文字中的任意一段（不区分大小写），这次访问就算爬虫。守规矩的爬虫都会报上自己的身份，所以这一条几乎能把它们全部认出来；它也是最先检查的一条。',
+    '只要 User-Agent 里含有下面 {count} 个关键词中的任意一个（不区分大小写），这次访问就算爬虫。守规矩的爬虫都会报上自己的身份，所以这一条几乎能把它们全部认出来；它也是最先检查的一条。',
   'tools.crawlers.how.apart':
     '爬虫和机器人分开统计：搜索引擎读取你的页面不是攻击，混在一起会让机器人的数字显得比实际更糟。两者都不算访客，也都不计入你的套餐用量。',
-  'tools.crawlers.how.kicker': 'User-Agent 里含有以下文字即为爬虫',
+  'tools.crawlers.how.kicker': 'User-Agent 里含有以下关键词即为爬虫',
   'tools.crawlers.how.name':
     '至于叫什么名字，{brand} 会拿 User-Agent 去下面的列表里查，取第一个命中的。不在列表里的爬虫仍然是爬虫，显示为「其他爬虫」。',
 
-  'tools.crawlers.list.title': '{brand} 认识哪些爬虫？',
+  'tools.crawlers.list.title': '{brand} 能按名字识别哪些爬虫？',
   'tools.crawlers.list.text':
-    '一共 {count} 个。「查找的文字」是 {brand} 在 User-Agent 里找的那一段；版本号和其余部分不影响结果。',
+    '一共 {count} 个。「匹配文字」是 {brand} 在 User-Agent 里查找的那一段；版本号和其余部分不影响结果。',
   'tools.crawlers.list.colName': '名称',
   'tools.crawlers.list.colOperator': '运营方',
-  'tools.crawlers.list.colNeedle': '查找的文字',
+  'tools.crawlers.list.colNeedle': '匹配文字',
 
   'tools.crawlers.boundary.title': '在 {brand} 里能看到 GPTBot 这类 AI 爬虫吗？',
   'tools.crawlers.boundary.text':
-    '大多看不到。只有页面里的 JavaScript 运行并把访问发出来，{brand} 才会记下这次访问，而大多数 AI 爬虫抓取页面时不运行 JavaScript。它们读了你的内容，却从不加载脚本，{brand} 和任何统计脚本都无从统计。',
+    '大多看不到。只有页面里的 JavaScript 运行、把访问上报回来，{brand} 才会记下这次访问，而大多数 AI 爬虫抓取页面时不运行 JavaScript。它们读了你的内容，却从不加载脚本，{brand} 和任何统计脚本都无从统计。',
   'tools.crawlers.boundary.sees': '{brand} 能看到并单独列出',
   'tools.crawlers.boundary.sees.crawlers':
     '会运行页面 JavaScript、并报上自己身份的爬虫，例如会渲染页面的搜索引擎。它们判定为 Crawler，{brand} 认识的会写出名字。',
@@ -108,7 +108,7 @@ export default {
   'tools.crawlers.boundary.misses': '{brand} 看不到',
   'tools.crawlers.boundary.misses.noJs':
     '一切不运行 JavaScript 的访问：大多数 AI 爬虫、只下载 HTML 的 SEO 工具，以及 <code>curl</code>、<code>python-requests</code> 这类脚本。',
-  'tools.crawlers.boundary.misses.files': '只请求文件、图片或 API，没有打开带统计脚本的页面的请求。',
+  'tools.crawlers.boundary.misses.files': '只请求文件、图片或 API 的请求：它们不会打开装有统计脚本的页面。',
   'tools.crawlers.boundary.logs':
     '想看到每一个请求（包括 AI 爬虫），请查服务器或 CDN 日志。无论如何，它们都不会影响你在 {brand} 里的数字。',
 
@@ -134,7 +134,7 @@ export default {
   'tools.crawlers.case.ai.reason': '运行了脚本才会按名字列出，而大多数不运行。',
   'tools.crawlers.case.seo.h2': 'AhrefsBot 这类 SEO 工具为什么会访问我的网站？',
   'tools.crawlers.case.seo.lead':
-    'SEO 工具抓取整个网络来建立外链和排名数据，不管你用不用它们，都会来访问你的网站。它们来得可能很频繁，这也是原始浏览量偏高的原因之一。',
+    'SEO 工具抓取整个网络来建立外链和排名数据，不管你用不用它们，都会来访问你的网站。它们的访问可能很频繁，这也是原始浏览量偏高的原因之一。',
   'tools.crawlers.case.previews.h2': '链接预览为什么算爬虫？',
   'tools.crawlers.case.previews.lead':
     '有人把你的链接粘贴到 Slack、X、Facebook 或 Discord 时，App 会抓取页面来显示标题和图片。这次抓取不是有人在阅读（人要点开链接才会来），所以它是爬虫，不是访客。',
@@ -142,31 +142,31 @@ export default {
   'tools.crawlers.case.previews.reason': '预览不计入；之后有人点开链接，就是一次正常访问。',
   'tools.crawlers.case.disguised.h2': '机器人冒充浏览器怎么办？',
   'tools.crawlers.case.disguised.lead':
-    '那它的 User-Agent 里什么也看不出来，这个检查器也分辨不了，只会显示「名字上看不是爬虫」。对这类访问，{brand} 不靠名字判断，而是看脚本难以伪造的信号，例如缺少浏览器请求头、来自数据中心网络，或浏览器报告自己正被自动化控制。',
+    '那它的 User-Agent 里什么也看不出来，这个检查器也分辨不了，只会显示「从名字看不是爬虫」。对这类访问，{brand} 不靠名字判断，而是看脚本难以伪造的信号，例如缺少浏览器请求头、来自数据中心网络，或浏览器报告自己处于自动化控制之下。',
   'tools.crawlers.case.disguised.verdict': '{bot} 或 {suspect}',
   'tools.crawlers.case.disguised.reason': '按信号判断，没有名字；原因列在「标记原因」里。',
   'tools.crawlers.case.disguised.ua': '由脚本操控的 Chrome',
 
   'tools.crawlers.where.title': '在 {brand} 里哪里能看到爬虫？',
   'tools.crawlers.where.text':
-    '在站点的<b>流量质量</b>报表里：你的流量有多少是真人、哪些爬虫按名字来访过，以及机器人是因为什么被识别出来的。',
+    '在站点的「<b>流量质量</b>」报表里：你的流量有多少是真人、有哪些叫得出名字的爬虫来访过，以及机器人是靠什么识别出来的。',
   'tools.crawlers.where.more': '更多说明见<link>如何读懂流量质量报表</link>。',
   'tools.crawlers.where.stepsLabel': '在 {brand} 里查看爬虫的步骤',
   'tools.crawlers.where.verdicts.text':
-    '在侧栏的<b>分析</b>下打开<b>流量质量</b>。顶部的条形图把所有浏览量分成真人、suspect、bot 和 crawler 四部分。',
+    '在侧栏的「<b>分析</b>」下打开「<b>流量质量</b>」。顶部的条形图把所有浏览量分成真人、suspect、bot 和 crawler 四部分。',
   'tools.crawlers.where.verdicts.strip': '流量质量 · 判定',
   'tools.crawlers.where.verdicts.alt':
     '示例站点的流量质量报表：一根条形图把浏览量分成真人、suspect、bot 和 crawler，显示各自占比，下面是按天的折线。',
   'tools.crawlers.where.verdicts.caption': '示例数据。只有真人那部分会出现在其他报表里，并计入你的套餐用量。',
   'tools.crawlers.where.crawlers.text':
-    '往下滚到<b>其余流量的来源</b>，选<b>爬虫</b>：按名字列出每个爬虫、它的运营方和浏览量。',
-  'tools.crawlers.where.crawlers.strip': '其余流量的来源 · 爬虫',
+    '往下滚到「<b>其余来自哪里</b>」，选「<b>爬虫</b>」：按名字列出每个爬虫、它的运营方和浏览量。',
+  'tools.crawlers.where.crawlers.strip': '其余来自哪里 · 爬虫',
   'tools.crawlers.where.crawlers.alt':
     '示例站点的「爬虫」标签页：Googlebot、Bingbot、Applebot 和 AhrefsBot，各自显示运营方、浏览量和在爬虫浏览量里的占比。',
   'tools.crawlers.where.crawlers.caption': '访问最多的五个爬虫各占一行，其余归入<bc>其他爬虫</bc>。',
   'tools.crawlers.where.reasons.text':
-    '切换到<b>标记原因</b>，可以看到没有报上身份的机器人，以及每一个是靠哪个信号露出马脚的。',
-  'tools.crawlers.where.reasons.strip': '其余流量的来源 · 标记原因',
+    '切换到「<b>标记原因</b>」，可以看到没有报上身份的机器人，以及每一个是靠哪个信号露出马脚的。',
+  'tools.crawlers.where.reasons.strip': '其余来自哪里 · 标记原因',
   'tools.crawlers.where.reasons.alt':
     '示例站点的「标记原因」标签页：列出识别出 bot 或 suspect 访问的每个信号、它的含义，以及在多少次浏览中触发。',
   'tools.crawlers.where.reasons.caption': '冒充浏览器的机器人会出现在这里，而不是「爬虫」里。一次浏览可能触发多个信号。',

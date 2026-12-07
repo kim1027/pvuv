@@ -15,11 +15,11 @@ export default {
   'tools.funnel.seo.title': '转化漏斗计算器：算出每一步的流失率 — {brand}',
   'tools.funnel.seo.h1': '转化漏斗计算器：用 Uvmeter 看访客在哪一步流失',
   'tools.funnel.seo.description':
-    '转化漏斗计算器：填入 2–8 个步骤各有多少人，算出每一步的转化率与流失率，并附四个可直接在 {brand} 里建的漏斗。',
+    '转化漏斗计算器：填入 2–8 个步骤各自的人数，算出每一步的转化率与流失率，并附四个可以照着在 {brand} 里搭建的漏斗示例。',
   'tools.funnel.seo.appName': '{brand} 转化漏斗计算器',
 
   'tools.funnel.intro.lead':
-    '填入每一步（2 到 8 步）各有多少人，这个转化漏斗计算器就会算出每一步有多少人继续、多少人流失，以及整个漏斗的总转化率，并标出流失最多的那一步。它的口径与 {brand} 的漏斗报表相同，只是报表里的人数直接来自你网站的真人访客，不用手动填写。',
+    '这个转化漏斗计算器根据每一步（2 到 8 步）的人数，算出每一步有多少人继续、多少人流失，以及整个漏斗的总转化率，并标出流失最多的那一步。它的口径与 {brand} 的漏斗报表相同，只是报表里的人数直接来自你网站的真人访客，不用手动填写。',
 
   'tools.funnel.card.label': '转化漏斗计算器',
   'tools.funnel.card.steps': '你的步骤 · 按顺序',
@@ -40,7 +40,7 @@ export default {
   'tools.funnel.error.zeroStart': '第 1 步至少要有 1 人：所有比例都以它为分母。',
   'tools.funnel.grew.title': '第 {n} 步（{count}）比第 {previous} 步（{previousCount}）还多。',
   'tools.funnel.grew.text':
-    ' 漏斗的每一步只统计完成了上一步的人，所以人数不会变多。你可能统计的是浏览量或访问次数而不是人数，或者算进了跳过第 {previous} 步的人。下面的结果按你填的数字照算。',
+    '漏斗的每一步只统计完成了上一步的人，所以人数不可能增加。你可能统计的是浏览量或访问次数而不是人数，或者算进了跳过第 {previous} 步的人。下面的结果仍按你填写的数字计算。',
   'tools.funnel.example.checkout': '电商结账',
   'tools.funnel.example.saas': 'SaaS 注册',
   'tools.funnel.example.lead': '留资表单',
@@ -57,7 +57,7 @@ export default {
   'tools.funnel.result.dropped': '↓ 流失 {lost} 人 · {pct}',
   'tools.funnel.result.more': '↑ 下一步多出 {more} 人',
   'tools.funnel.result.went': '{pct} 继续',
-  'tools.funnel.result.nobody': '没有人可继续',
+  'tools.funnel.result.nobody': '无人继续',
   'tools.funnel.result.biggestTag': '流失最多',
   'tools.funnel.result.copied': '结果已复制为表格',
   'tools.funnel.result.foot':
@@ -107,7 +107,7 @@ export default {
   'tools.funnel.scenario.checkout.step2': '点击了「加入购物车」。',
   'tools.funnel.scenario.checkout.step3': '进入了结账页。',
   'tools.funnel.scenario.checkout.step4': '完成了付款。',
-  'tools.funnel.scenario.checkout.withinWhy': '结账通常一次完成；30 分钟没有任何操作，这次访问就结束。',
+  'tools.funnel.scenario.checkout.withinWhy': '结账通常一次完成；30 分钟没有活动，这次访问就结束。',
   'tools.funnel.scenario.checkout.tip':
     '把真实的订单金额作为 revenue 发送，订单号作为 key 发送：这样即使有人刷新了确认页，「目标」里也不会把同一笔订单算两次。',
 
@@ -141,7 +141,7 @@ export default {
   'tools.funnel.scenario.newsletter.step1': '读过任意一篇博客文章。',
   'tools.funnel.scenario.newsletter.step2': '打开了订阅页。',
   'tools.funnel.scenario.newsletter.step3': '完成了订阅。',
-  'tools.funnel.scenario.newsletter.withinWhy': '读者常常过几天再回来，才会订阅。',
+  'tools.funnel.scenario.newsletter.withinWhy': '读者往往过几天再回来才订阅。',
   'tools.funnel.scenario.newsletter.tip':
     '如果每篇文章底部都有订阅表单，可以去掉 /newsletter 这一步：从 /blog/* 到订阅事件的两步漏斗就够了。',
 
@@ -162,35 +162,35 @@ export default {
 
   'tools.funnel.build.title': '如何在 {brand} 里建这个漏斗？',
   'tools.funnel.build.text':
-    '下面是在一个示例站点的<b>漏斗</b>报表里，按同样的结账配方建好的漏斗，用的是这个站点自己的数据。{brand} 会用你的真人访客自动填入各步人数，不用每周手动填写。',
+    '下面用一个示例站点演示：在「<b>漏斗</b>」报表里按同样的结账配方建好漏斗，数字是这个站点自己的数据。{brand} 会用你的真人访客自动填入各步人数，不用每周手动填写。',
   'tools.funnel.build.more': '每个选项的说明见<link>如何设置转化漏斗</link>。',
   'tools.funnel.build.stepsLabel': '如何在 Uvmeter 里建结账漏斗',
-  'tools.funnel.build.open.text': '在侧栏的<b>转化</b>下打开<b>漏斗</b>，点击<b>+ 新建漏斗</b>。',
+  'tools.funnel.build.open.text': '在侧栏的「<b>转化</b>」下打开「<b>漏斗</b>」，点击「<b>+ 新建漏斗</b>」。',
   'tools.funnel.build.open.strip': '漏斗页',
   'tools.funnel.build.open.alt':
     '一个示例站点的漏斗页，已有一个漏斗「博客到邮件订阅」。「+ 新建漏斗」按钮在右上角，紧挨时间范围。',
   'tools.funnel.build.open.caption': '这个站点已经有一个漏斗。<bc>+ 新建漏斗</bc>在右上角。',
   'tools.funnel.build.steps.text':
-    '把它命名为<b>结账</b>，按顺序加入四个步骤：<b>页面</b> <code>/products/*</code>、<b>事件</b> <code>add_to_cart</code>、<b>页面</b> <code>/checkout</code>、<b>事件</b> <code>purchase</code>。',
+    '把它命名为「<b>结账</b>」，按顺序加入四个步骤：<b>页面</b> <code>/products/*</code>、<b>事件</b> <code>add_to_cart</code>、<b>页面</b> <code>/checkout</code>、<b>事件</b> <code>purchase</code>。',
   'tools.funnel.build.steps.strip': '新建漏斗 · 名称与步骤',
   'tools.funnel.build.steps.alt':
-    '「新建漏斗」对话框。名称：结账。按顺序的步骤：页面 /products/*、事件 add_to_cart、页面 /checkout、事件 purchase，每一步都有上移、下移和删除按钮，下方是「+ 添加步骤」。',
+    '「新建漏斗」弹窗。名称：结账。按顺序的步骤：页面 /products/*、事件 add_to_cart、页面 /checkout、事件 purchase，每一步都有上移、下移和删除按钮，下方是「+ 添加步骤」。',
   'tools.funnel.build.steps.caption':
     '<code>/products/*</code> 匹配所有商品页。<bc>事件</bc>步骤的名称必须与网站发送的完全一致，包括大小写。',
   'tools.funnel.build.scope.text':
-    '<b>步骤发生在</b>保持<b>一次访问内</b>（结账通常一次完成），保存前看一眼预览。',
+    '「<b>步骤发生在</b>」保持「<b>一次访问内</b>」（结账通常一次完成），保存前看一眼预览。',
   'tools.funnel.build.scope.strip': '新建漏斗 · 步骤范围与预览',
   'tools.funnel.build.scope.alt':
-    '「新建漏斗」对话框的下半部分。步骤发生在：已选「一次访问内」。预览（最近 7 天，真人访客）：{counts}。按钮：「取消」和「添加漏斗」。',
+    '「新建漏斗」弹窗的下半部分。步骤发生在：已选「一次访问内」。预览（最近 7 天，真人访客）：{counts}。按钮：「取消」和「添加漏斗」。',
   'tools.funnel.build.scope.caption':
-    '30 分钟没有任何操作，这次访问就结束。预览里某一步是 0，通常是路径或事件名写错了。',
+    '30 分钟没有活动，这次访问就结束。预览里某一步是 0，通常是路径或事件名写错了。',
   'tools.funnel.build.report.text':
-    '点击<b>添加漏斗</b>。报表的读法和这个计算器一样：每一步的人数、走到下一步之前离开了多少人，以及总转化率。',
+    '点击「<b>添加漏斗</b>」。报表的读法和这个计算器一样：每一步的人数、走到下一步之前离开了多少人，以及总转化率。',
   'tools.funnel.build.report.strip': '漏斗页 · 保存后的漏斗',
   'tools.funnel.build.report.alt':
-    '漏斗页，已选中「结账」：{overall}，{first} 名真人访客中有 {last} 人走完全程。各步骤：/products/* {first}；add_to_cart {second}，此前离开 {lost} 人；/checkout {third}；purchase {last}。',
+    '漏斗页，已选中「结账」：{overall}，{first} 位真人访客中有 {last} 位走完全程。各步骤：/products/* {first}；add_to_cart {second}，此前离开 {lost} 人；/checkout {third}；purchase {last}。',
   'tools.funnel.build.report.caption':
-    '示例数据：{first} 名真人访客中有 {last} 人完成购买，转化率 {overall}。bot 和 suspect 访客单独列在<bc>未计入</bc>一行，不进入各步骤。',
+    '示例数据：{first} 位真人访客中有 {last} 位完成购买，转化率 {overall}。bot 和 suspect 访客单独列在<bc>未计入</bc>一行，不进入各步骤。',
 
   'tools.funnel.faq.title': '关于漏斗转化率的常见问题',
   'tools.funnel.faq.good.q': '漏斗转化率多少算好？',
@@ -201,7 +201,7 @@ export default {
     '漏斗统计的是人数，不是浏览量：一个人打开五个商品页，在第 1 步也只算一个人。在 {brand} 里，漏斗还只统计真人访客，bot 和 suspect 的访问单独列在另一行。',
   'tools.funnel.faq.rate.q': '漏斗和转化率有什么区别？',
   'tools.funnel.faq.rate.a':
-    '转化率是一个数字：多少访客完成了某件事。漏斗把完成这件事的过程拆成几步，让你看到人在哪一步停下。只需要那一个数字时，用转化率计算器。',
+    '转化率是一个数字：多少访客完成了某件事。漏斗把完成这件事的过程拆成几步，让你看到访客在哪一步停下。只需要那一个数字时，用转化率计算器。',
   'tools.funnel.faq.rate.link': '转化率计算器',
   'tools.funnel.faq.edit.q': '漏斗建好后还能修改步骤吗？',
   'tools.funnel.faq.edit.a':
@@ -210,11 +210,11 @@ export default {
   'tools.funnel.related.doc.title': '设置转化漏斗',
   'tools.funnel.related.doc.text': '步骤、「一次访问内」与「7 天内」的区别，以及报表怎么读。',
   'tools.funnel.related.rate.title': '转化率计算器',
-  'tools.funnel.related.rate.text': '只有一个目标、没有步骤：转化数 ÷ 访客数，外加每访客收入。',
+  'tools.funnel.related.rate.text': '只有一个目标、没有步骤：转化数 ÷ 访客数，以及每访客收入。',
   'tools.funnel.related.goals.title': '追踪转化目标与收入',
   'tools.funnel.related.goals.text': '发送 <code>add_to_cart</code> 和 <code>purchase</code> 事件，并带上收入。',
-  'tools.funnel.related.home.title': '不含机器人的网站流量统计与转化追踪',
-  'tools.funnel.related.home.text': '{brand} 是什么：只算真人的数据、转化目标、转化漏斗与留存。',
+  'tools.funnel.related.home.title': '只算真人的网站流量统计与转化分析',
+  'tools.funnel.related.home.text': '{brand} 是什么：只算真人的数据，以及目标、漏斗和留存。',
 
   'tools.funnel.closing.title': '不用再手动填人数',
   'tools.funnel.closing.text':

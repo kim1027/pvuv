@@ -13,20 +13,21 @@ export default {
   'plans.price.perMonth': '/ 月',
   'plans.price.yearlyMonthly': '折合每月 {price}，按年付',
   // `{price}` 是全年的总价（`$90`），不是月价
-  'plans.price.ifYearly': '按年付为 {price}',
+  'plans.price.ifYearly': '按年付 {price}',
 
-  'plans.beta.title.ending': '{date} 之前，{brand} 免费使用',
-  'plans.beta.title.open': '内测期间，{brand} 免费使用',
+  // `{date}` 渲染成「2027年2月1日」，后面紧跟汉字时不留空格（「2027年2月1日前」）
+  'plans.beta.title.ending': '{date}前，{brand} 可免费使用',
+  'plans.beta.title.open': '内测期间，{brand} 可免费使用',
   'plans.beta.body.ending':
-    '免费内测到那天结束。之后账号转为 {free}，并可以选择下面的套餐。已有的站点会继续采集。',
+    '内测在这一天结束。之后账号转为 {free}，也可以选择下面的套餐。已有的站点会继续采集。',
   'plans.beta.body.open':
-    '全部功能都能用，无需绑定信用卡、无需结账，浏览量和站点数也不设上限。内测结束前我们至少提前一个月通知你；结束后，账号转为 Free，并按下面的套餐计费。',
+    '全部功能都能用，无需绑定信用卡、无需付款，浏览量和站点数也不设上限。我们会在内测结束前至少一个月通知你；结束后，账号转为 Free，下面的套餐开始生效。',
   'plans.beta.faq.question': '{brand} 现在免费吗？',
   'plans.beta.faq.answer.ending':
-    '免费，到 {date} 内测结束为止。之后你的账号转为 {free}。已有的站点会继续采集；从 {date} 起，你随时可以选择付费套餐。',
+    '免费，直到 {date}内测结束。之后你的账号转为 {free}。已有的站点会继续采集；从 {date}起，你随时可以选择付费套餐。',
   'plans.beta.faq.answer.open':
-    '免费。{brand} 内测期间，每个账号都能免费使用全部功能，无需绑定信用卡、无需结账，浏览量和站点数也不设上限。内测结束前我们至少提前一个月通知你，会写在这个页面上，也会出现在你的账号里。结束后，你的账号转为 {free}，随时可以选择付费套餐。',
-  'plans.beta.after.paid': '按你的 {plan} 套餐计算',
-  'plans.beta.after.free': '你的账号为 Free 套餐：每月 {pageviews}次真人浏览，最多 {sites} 个站点',
+    '免费。{brand} 内测期间，每个账号都能免费使用全部功能，无需绑定信用卡、无需付款，浏览量和站点数也不设上限。我们会在内测结束前至少一个月，在本页和你的账号里通知你。结束后，你的账号转为 {free}，你可以随时选择付费套餐。',
+  'plans.beta.after.paid': '你的 {plan} 套餐开始生效',
+  'plans.beta.after.free': '你的账号转为 Free 套餐：每月 {pageviews}次真人浏览，最多 {sites} 个站点',
   'plans.beta.freeTerms': 'Free 套餐（每月 {pageviews}次真人浏览，最多 {sites} 个站点）',
 } satisfies Record<keyof typeof en, string>;

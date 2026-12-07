@@ -20,14 +20,15 @@ export default {
   'common.ago.hours': '{count, plural, other {# 小时}}前',
   'common.ago.days': '{count, plural, other {# 天}}前',
   'common.time.utc': 'UTC {time}',
-  'common.month.span': '{month} 1–{lastDay} 日',
+  // `{month}` 按中文渲染成「12月」，后面直接接数字，整串是「12月1–31日」（与 Intl 的中文日期一样不留空格）
+  'common.month.span': '{month}1–{lastDay}日',
 
   'common.verdict.clean': 'Clean',
-  'common.verdict.clean.help': '计入上面的每一个数字。',
+  'common.verdict.clean.help': '计入上面所有数字。',
   'common.verdict.suspect': 'Suspect',
   'common.verdict.suspect.help': '触发了部分信号，但还不足以判定为 bot。',
   'common.verdict.bot': 'Bot',
-  'common.verdict.bot.help': '自动化程序或数据中心流量，别让它碰到你的广告。',
+  'common.verdict.bot.help': '自动化程序或数据中心流量，不要向它展示广告。',
   'common.verdict.crawler': 'Crawler',
   'common.verdict.crawler.help': '搜索引擎和其他自报身份的爬虫。',
 
@@ -45,19 +46,19 @@ export default {
   'common.password.hide': '隐藏密码',
 
   'common.loadFailed.unreachable': '服务器没有及时响应。你的数据不受影响，采集仍在正常进行。',
-  'common.loadFailed.server': '服务器统计时出错了。你的数据不受影响，采集仍在正常进行。',
+  'common.loadFailed.server': '服务器在统计时出错。你的数据不受影响，采集仍在正常进行。',
 
   'common.tile.versus': '对比 {span}',
 
   'common.siteNotFound.title': '找不到这个站点',
-  'common.siteNotFound.body': '它可能已被删除，或者属于另一个账号。',
+  'common.siteNotFound.body': '该站点可能已被删除，或属于其他账号。',
   'common.siteNotFound.back': '← 全部站点',
 
   'common.usageMeter.label': '本月已用的真人浏览量',
 
   'common.notFound.documentTitle': '页面不存在 — {brand}',
   'common.notFound.title': '页面不存在',
-  'common.notFound.body': '地址可能输错了，或者页面已经移走。',
+  'common.notFound.body': '地址可能输错了，或者页面已经换了地址。',
   'common.notFound.home': '首页',
   'common.notFound.sites': '我的站点',
 
@@ -65,5 +66,5 @@ export default {
   'common.serverUnreachable.body': '控制台没有及时收到响应。请检查网络连接后重试。你的数据不受影响，采集仍在正常进行。',
   'common.serverUnreachable.otherTitle': '出了点问题',
   'common.serverUnreachable.otherBody':
-    '控制台遇到了意外错误。请重试；如果一直出现，请刷新页面。你的数据不受影响，采集仍在正常进行。',
+    '控制台遇到了意外错误。请重试；如果问题反复出现，请刷新页面。你的数据不受影响，采集仍在正常进行。',
 } satisfies Record<keyof typeof en, string>;

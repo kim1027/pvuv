@@ -26,15 +26,15 @@ export default {
   'docs.users.identify.title': '怎样用 JavaScript 识别登录用户？',
   'docs.users.identify.p1':
     '用户登录后，立即用你自己的用户 ID 调用 <code>uvmeter.identify</code>；退出登录时调用 <code>uvmeter.reset</code>。此后这个浏览器发出的每次浏览和每个事件都带上这个 ID，跨访问一直有效，直到调用 reset 为止。',
-  'docs.users.identify.stored': 'ID 最长保留 64 个字符，存在浏览器的本地存储里，所以这台设备之后的访问不必再次调用 identify，也会关联到同一个人。',
-  'docs.users.identify.devices': '用户在哪台设备上登录，就在哪台设备上调用一次：这样他的手机和笔记本电脑才会合成<b>同一个登录用户</b>。',
+  'docs.users.identify.stored': 'ID 超过 64 个字符的部分会截掉，并保存在浏览器的本地存储里，所以这台设备之后的访问不必再调用 identify，也会关联到同一个人。',
+  'docs.users.identify.devices': '用户在哪台设备上登录，就在哪台设备上调用一次：这样他的手机和笔记本电脑才会合并为<b>同一个登录用户</b>。',
   'docs.users.identify.reset':
-    '<code>reset</code> 会清掉这个 ID 并开始一次新的访问，共用设备上的下一个人就会从头算起。浏览器自己的访客 ID 不变。',
+    '<code>reset</code> 会清除这个 ID 并开始一次新的访问，共用设备上的下一个人就会从头算起。浏览器自己的访客 ID 不变。',
   'docs.users.identify.calloutTitle': '用内部 ID，不要用邮箱地址',
   'docs.users.identify.callout':
     '不要在 ID、事件属性或页面地址里发送姓名、邮箱等个人信息。ID 会按你发送的原样保存，我们的<link>服务条款</link>也不允许这样做。',
 
-  'docs.users.cohorts.title': '怎样读同期群留存报表？',
+  'docs.users.cohorts.title': '怎样读懂同期群留存报表？',
   'docs.users.cohorts.p1':
     '打开站点的「<b>留存</b>」页：每一行是一个按周划分的同期群，即首次真人访问落在那一周的人；每个格子显示其中有多少比例的人在之后某一周回访。',
   'docs.users.cohorts.headColumn': '列',
@@ -51,10 +51,10 @@ export default {
   'docs.users.cohorts.grid': '表格始终显示<b>最近 8 周</b>的同期群，最新的一行是本周。切换时间范围不会改变它。',
   'docs.users.cohorts.lastCell': '每行最后一个有数的格子是本周，数据还在增加，所以一行最多只有第 1 到第 7 周的数据。空着的格子表示那一周还没到。',
   'docs.users.cohorts.filters':
-    '筛选条件作用于<b>首次访问</b>：筛选「渠道为 Search」时，看到的是首次从搜索来的人；回访不论从哪里来都算。',
+    '筛选条件作用于<b>首次访问</b>：筛选「渠道为 Search」时，看到的是首次从 Search 渠道来的人；回访不论从哪里来都算。',
   'docs.users.cohorts.humans': '首次访问和回访都只算真人访问。',
   'docs.users.cohorts.note':
-    '新站点的表格会显示「<b>历史数据还不够</b>」，并给出第一行数据填上的日期。下方的「<b>新访客与回访访客</b>」从第一天起就能用。',
+    '新站点的表格会显示「<b>历史数据还不够</b>」，并给出第一行开始有数据的日期。下方的「<b>新访客与回访访客</b>」从第一天起就能用。',
 
   'docs.users.who.title': '按访客还是按登录用户：该看哪一个？',
   'docs.users.who.p1':
@@ -69,7 +69,7 @@ export default {
   'docs.users.who.users.one': '你用 identify 发送的一个用户 ID，跨浏览器和设备。',
   'docs.users.who.users.know': '需要接入 identify。只统计用户处于登录状态的访问。',
   'docs.users.who.safari':
-    'Safari 和 iPhone 上的所有浏览器，访客 7 天没来就会把他忘掉；如果你的读者里用这些浏览器的人多，从第 2 周起按访客算的留存会比实际偏低。报表会在表格下方注明这一点。按登录用户算没有这个限制。',
+    '访客隔 7 天没来，Safari 和 iPhone 上的所有浏览器就会忘掉他；如果你的读者里用这些浏览器的人多，从第 2 周起按访客算的留存会比实际偏低。报表会在表格下方注明这一点。按登录用户算没有这个限制。',
   'docs.users.who.note': '如果你的站点还没发送过任何 ID，「按登录用户」视角显示的不是表格，而是上面那两行代码。',
 
   'docs.users.returning.title': '什么样的访客算回访访客？',
@@ -80,7 +80,7 @@ export default {
 
   'docs.users.sources.title': '哪些来源带来的人会回访？',
   'docs.users.sources.p1':
-    '「<b>哪些来源带来回访的人</b>」卡片回答这个问题：对已走完第 4 周的最新几个同期群，按每个人首次访问的渠道列出来了多少人、其中多少人在第 4 周回访。',
+    '「<b>哪些来源带来回访的人</b>」卡片回答这个问题：针对已过完第 4 周的最近几个同期群，按每个人首次访问的渠道，列出人数以及其中在第 4 周回访的人数。',
   'docs.users.sources.filter': '点击某一行，整页就只看首次从这个渠道来的人。',
   'docs.users.sources.channels': '渠道的归类规则与所有报表相同，见<link>流量来源</link>。',
   'docs.users.sources.goals': '想知道哪些来源带来的人会注册或购买，而不只是回访，可以用按首次访问归因的<link>转化目标</link>。',

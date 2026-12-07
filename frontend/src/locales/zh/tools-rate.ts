@@ -15,11 +15,11 @@ export default {
   'tools.rate.seo.title': '转化率计算器：网站与网店转化率在线计算 — {brand}',
   'tools.rate.seo.h1': '转化率计算器：用 Uvmeter 算网站和网店的转化率',
   'tools.rate.seo.description':
-    '转化率计算器：转化数除以访客数即得转化率；填入销售额，还能算出每访客收入和客单价，并估算访客里混入的机器人让转化率偏低多少。',
+    '转化率计算器：转化数除以访客数即得转化率；填入销售额，还能算出每访客收入和客单价，并估算混在访客里的机器人把转化率拉低了多少。',
   'tools.rate.seo.appName': '{brand} 转化率计算器',
 
   'tools.rate.intro.lead':
-    '转化率 = 转化数 ÷ 访客数 × 100：填入访客数和转化数就能算出转化率，再填上收入，还能看到每访客收入和客单价。这个计算器与 {brand} 的目标报表一样按人数计算，不按访问次数，还会显示访客数里混入的机器人会把转化率拉低多少。',
+    '转化率 = 转化数 ÷ 访客数 × 100：填入访客数和转化数就能算出转化率，再填上收入，还能看到每访客收入和客单价。这个计算器与 {brand} 的目标报表一样按人数计算，不按访问次数，还能估算混在访客数里的机器人会把转化率拉低多少。',
 
   'tools.rate.card.label': '转化率计算器',
   'tools.rate.card.required': '· 必填',
@@ -29,7 +29,7 @@ export default {
   'tools.rate.card.conversionsHint': '注册、购买、表单提交等，统计时间与访客数相同。',
   'tools.rate.more.title': '转化数比访客数还多。',
   'tools.rate.more.text':
-    ' 你统计的可能是订单数而不是人数：一个人买两次，是两次转化，但只是一位访客。{brand} 的转化率里每位转化的访客只算一次，所以不会超过 100%。',
+    '你统计的可能是订单数而不是人数：一个人买两次，是两次转化，但只是一位访客。{brand} 的转化率里每位转化的访客只算一次，所以不会超过 100%。',
   'tools.rate.card.revenueGroup': '收入',
   'tools.rate.card.revenueGroupHint': '· 选填，适用于网店',
   'tools.rate.card.revenue': '收入',
@@ -39,13 +39,13 @@ export default {
   'tools.rate.card.botsGroup': '如果部分访客是机器人呢？',
   'tools.rate.card.botsGroupHint': '· 选填',
   'tools.rate.card.bots': '机器人占访客的比例',
-  'tools.rate.card.botsHint': '估一个数，0–95。{brand} 的流量质量报表会显示你网站的真实比例。',
+  'tools.rate.card.botsHint': '估一个数，0–95。{brand} 的「流量质量」报表会显示你网站的真实比例。',
   'tools.rate.error.format': '只能填整数，例如 6,666。',
   'tools.rate.error.tooBig': '最多 1 万亿。',
   'tools.rate.error.zeroVisitors': '至少为 1：转化率以它为分母。',
   'tools.rate.error.revenue': '请填数字，例如 1,653 或 1,653.50。',
   'tools.rate.error.currency': '3 个字母，例如 USD。',
-  'tools.rate.error.bots': '介于 0 和 {max}% 之间。',
+  'tools.rate.error.bots': '请填 0 到 {max}% 之间的数。',
   'tools.rate.example.signup': '注册',
   'tools.rate.example.shop': '网店',
   'tools.rate.example.lead': '留资表单',
@@ -100,7 +100,7 @@ export default {
   'tools.rate.sessions.bots.p1':
     '加载页面的机器人会让访客数变多，却从不购买，转化率因此显得比实际低。填写表单的机器人会带来虚假转化，留资表单的转化率因此显得比实际高。',
   'tools.rate.sessions.bots.p2':
-    '{brand} 把这两种都排除在外：分母只有真人访客；来自 bot 或 suspect 访问的匹配事件列在<b>未计入</b>下面，不算进转化率。计算器里的<b>如果部分访客是机器人呢？</b>可以按你估计的比例大致算一算。',
+    '{brand} 把这两种都排除在外：分母只有真人访客；来自 bot 或 suspect 访问的匹配事件列在「<b>未计入</b>」里，不算进转化率。计算器里的「<b>如果部分访客是机器人呢？</b>」一栏，可以按你估计的比例大致算一算。',
 
   'tools.rate.scenario.colSetting': '目标设置',
   'tools.rate.scenario.colValue': '取值',
@@ -128,7 +128,7 @@ export default {
   'tools.rate.scenario.shop.goal': '购买了菜谱',
   'tools.rate.scenario.shop.code': '订单付款成功时发送的事件',
   'tools.rate.scenario.shop.tip':
-    'key（你的订单号）能保证刷新确认页时只算一次。每访客收入 = 转化率 × 客单价，所以网店提高其中任何一项都行。',
+    '带上 key（你的订单号），刷新确认页时就只算一次。每访客收入 = 转化率 × 客单价，所以网店可以从这两项中任意一项入手。',
 
   'tools.rate.scenario.lead.h2': '留资表单的转化率怎么统计？',
   'tools.rate.scenario.lead.lead':
@@ -136,7 +136,7 @@ export default {
   'tools.rate.scenario.lead.goal': '到达感谢页',
   'tools.rate.scenario.lead.code': '不需要代码 · 要匹配的路径',
   'tools.rate.scenario.lead.tip':
-    '表单是垃圾机器人最爱的目标。它们的提交会判定为 bot 或 suspect，列在「未计入」下面，不会抬高转化率。',
+    '表单是垃圾机器人最爱下手的地方。它们的提交会判定为 bot 或 suspect，列在「未计入」下面，不会抬高转化率。',
 
   'tools.rate.scenario.newsletter.h2': '邮件订阅怎么统计？',
   'tools.rate.scenario.newsletter.lead': '大多数订阅表单提交后不会打开新页面，所以在表单提交成功时发送一个事件。',
@@ -146,19 +146,19 @@ export default {
 
   'tools.rate.where.title': '如何在 {brand} 里查看转化率？',
   'tools.rate.where.text':
-    '把这次转化设为<b>目标</b>。每个目标的卡片会显示这段时间里完成转化的访客数和转化率，购买类目标还会显示收入，全部只按真人访客计算。',
+    '把这次转化设为「<b>目标</b>」。每个目标的卡片会显示这段时间里完成转化的访客数和转化率，购买类目标还会显示收入，全部只按真人访客计算。',
   'tools.rate.where.more': '每个选项的说明见<link>如何追踪转化目标与收入</link>。',
   'tools.rate.where.stepsLabel': '如何在 Uvmeter 里查看转化率',
-  'tools.rate.where.open.text': '在侧栏的<b>转化</b>下打开<b>目标</b>，点击<b>+ 新建目标</b>。',
+  'tools.rate.where.open.text': '在侧栏的「<b>转化</b>」下打开「<b>目标</b>」，点击「<b>+ 新建目标</b>」。',
   'tools.rate.where.open.strip': '目标页',
   'tools.rate.where.open.alt':
     '一个示例站点的目标页。「+ 新建目标」在顶部，紧挨时间范围。目标卡片：注册，{signupVisitors} 位访客，转化率 {signupRate}；邮件订阅；联系表单已提交。',
   'tools.rate.where.open.caption': '示例数据。每张卡片是一个目标：显示这段时间里完成转化的访客数和转化率。',
   'tools.rate.where.goal.text':
-    '选择<b>自定义事件</b>，选中事件 <code>purchase</code>，勾选<b>此事件带收入</b>并选择币种，然后点击<b>添加目标</b>。',
+    '选择「<b>自定义事件</b>」，选中事件 <code>purchase</code>，勾选「<b>此事件带收入</b>」并选择币种，然后点击「<b>添加目标</b>」。',
   'tools.rate.where.goal.strip': '新建目标 · 带收入的事件',
   'tools.rate.where.goal.alt':
-    '「添加目标」对话框。名称：购买了菜谱。统计方式：自定义事件。事件名称：purchase，从这个站点最近 7 天发送过的事件里选取。收入已开启，币种 USD，下方是发送金额的那行代码。按钮：「取消」和「添加目标」。',
+    '「添加目标」弹窗。名称：购买了菜谱。统计方式：自定义事件。事件名称：purchase，从这个站点最近 7 天发送过的事件里选取。收入已开启，币种 USD，下方是发送金额的那行代码。按钮：「取消」和「添加目标」。',
   'tools.rate.where.goal.caption':
     '事件名称必须与网站发送的完全一致，包括大小写。网站最近 7 天发送过的事件会列出来供你选择。',
   'tools.rate.where.tile.text':
@@ -180,16 +180,16 @@ export default {
   'tools.rate.faq.twice.a':
     '在转化数和收入里算两次；在转化率里不算：转化率是完成转化的访客 ÷ 访客数，所以不会超过 100%。带同一个 key 发送的两个事件只算一次。',
   'tools.rate.faq.currency.q': '收入可以用其他币种统计吗？',
-  'tools.rate.faq.currency.a': '可以。每个带收入的目标设一种三字母币种，不选就是 USD。发送的金额用这个币种。',
+  'tools.rate.faq.currency.a': '可以。每个带收入的目标使用一种币种（3 个字母的代码），不另选就是 USD。发送的金额要用这个币种。',
 
   'tools.rate.related.goals.title': '追踪转化目标与收入',
   'tools.rate.related.goals.text': '页面目标、事件目标、收入，以及完成转化的人来自哪些来源。',
   'tools.rate.related.funnel.title': '转化漏斗计算器',
   'tools.rate.related.funnel.text': '把通往转化的路径拆成几步，找出访客在哪一步流失。',
-  'tools.rate.related.install.title': '把统计代码添加到网站',
+  'tools.rate.related.install.title': '把网站统计代码添加到网站',
   'tools.rate.related.install.text': '一个 script 标签，再用 <code>uvmeter.track()</code> 发送你的事件。',
-  'tools.rate.related.home.title': '不含机器人的网站流量统计与转化追踪',
-  'tools.rate.related.home.text': '{brand} 是什么：只算真人的数据、转化目标、转化漏斗与留存。',
+  'tools.rate.related.home.title': '只算真人的网站流量统计与转化分析',
+  'tools.rate.related.home.text': '{brand} 是什么：只算真人的数据，以及目标、漏斗和留存。',
 
   'tools.rate.closing.title': '去掉机器人之后的转化率',
   'tools.rate.closing.text':

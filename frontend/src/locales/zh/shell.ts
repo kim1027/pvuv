@@ -4,7 +4,8 @@ import type en from '@/locales/en/shell';
  * 中文 shell 模块（与 `@/locales/en/shell` 一一对应，2026-12-07 i18n 第 2 期；译名表 `docs/l10n/zh-glossary.md`）。
  *
  * 页脚的字照设计稿 W1 `SiteFooter` 的 zh 文案（栏目名「产品 / 文档 / 工具 / 法律信息 / 联系我们」、一句话 tagline）。
- * 中文的 tagline 没跟着英文改成「网站统计 + 转化追踪」：设计稿注明 zh 那句本来就只讲「只算真人」、不提 AdSense，原样用。
+ * tagline 照英文现行那句译（含「转化追踪」，2026-12-07 W1 母语审校）：第一版沿用设计稿 zh 只讲「只算真人」的旧句，漏了英文同日补上的转化追踪，
+ * 也和中文首页主词「网站流量统计 + 自定义转化分析」对不上。
  */
 export default {
   'shell.header.navLabel': '主导航',
@@ -12,11 +13,11 @@ export default {
   'shell.header.product': '产品',
   'shell.header.docs': '文档',
   'shell.header.pricing': '价格',
-  'shell.header.getStarted': '免费开始 →',
+  'shell.header.getStarted': '开始使用 →',
   'shell.entry.signIn': '登录',
   'shell.entry.openConsole': '进入控制台',
 
-  'shell.footer.tagline': '只算真人的网站流量统计：机器人和爬虫单独列出，不混进你的数据。',
+  'shell.footer.tagline': '只算真人的网站流量统计与转化追踪。机器人和爬虫单独列出，不混进你的数据。',
   'shell.footer.product': '产品',
   'shell.footer.home': '首页',
   'shell.footer.pricing': '价格',

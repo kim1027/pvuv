@@ -43,13 +43,13 @@ export default {
     '在网站上添加一段 script 标签，确认访问已经进来，再发送第一个事件。另有单页应用、排除页面、蜜罐链接、自定义域名与 Cookie 的说明。',
   'docs.catalog.goals.nav': '目标与收入',
   'docs.catalog.goals.kicker': '转化',
-  'docs.catalog.goals.blurb': '把页面或事件设为目标，附带收入，看哪些来源带来了转化的人。机器人触发的转化单独列出。',
+  'docs.catalog.goals.blurb': '把页面或事件设为目标，附带收入，看哪些来源带来了完成转化的访客。机器人触发的转化单独列出。',
   'docs.catalog.funnels.nav': '漏斗',
   'docs.catalog.funnels.kicker': '转化',
   'docs.catalog.funnels.blurb': '把 2 到 8 个步骤串起来，限定在一次访问内或 7 天内完成，看访客在哪一步流失。',
   'docs.catalog.users.nav': '登录用户与留存',
   'docs.catalog.users.kicker': '用户',
-  'docs.catalog.users.blurb': '登录后调用 identify()，退出后调用 reset()，再按周看同期群留存和回访的人。',
+  'docs.catalog.users.blurb': '登录后调用 identify()，退出后调用 reset()，再按周查看同期群，看哪些人回访。',
   'docs.catalog.traffic.nav': '流量来源与质量',
   'docs.catalog.traffic.kicker': '报表',
   'docs.catalog.traffic.blurb':
@@ -61,7 +61,7 @@ export default {
   'docs.hub.description':
     '{brand} 使用指南：添加统计代码、追踪转化目标与收入、设置转化漏斗、追踪登录用户，并读懂流量来源与机器人报表。',
   'docs.hub.lead':
-    'Uvmeter 能统计有多少真人访问你的网站、他们从哪里来、在哪里完成转化、之后会不会再回来，机器人和爬虫单独计算。先把统计代码添加到网站，再设置目标、漏斗和登录用户，最后学会看报表。',
+    'Uvmeter 能统计有多少真人访问你的网站、他们从哪里来、在哪里完成转化、之后会不会再回来，机器人和爬虫单独计算。先把统计代码添加到网站，再设置目标、漏斗和登录用户追踪，最后学会读懂报表。',
   'docs.hub.updated': '更新于 <time>{date}</time> · 共 {count} 篇指南',
   'docs.hub.guidesAria': '指南',
   'docs.hub.startHere': '从这里开始',
@@ -72,7 +72,7 @@ export default {
   'docs.install.seo.title': '如何把网站统计代码添加到网站 — {brand}',
   'docs.install.seo.h1': '在网站上安装 {brand} 统计代码',
   'docs.install.seo.description':
-    '添加统计代码即可统计真人访客。{brand} 在边缘把每次浏览判为 clean、suspect、bot 或 crawler，支持自定义事件、单页应用和排除页面。',
+    '添加一段网站统计代码，即可统计真人访客。{brand} 在边缘把每次浏览判定为 clean、suspect、bot 或 crawler，支持自定义事件、单页应用和排除页面。',
   'docs.install.lead':
     '安装 Uvmeter 只需一步：把一段 script 标签粘贴到每个页面的 {head} 里。一分钟内，第一次访问就会出现在看板上，并已判定为 clean、suspect、bot 或 crawler。',
 
@@ -109,9 +109,9 @@ export default {
   'docs.install.check.title': '如何确认已经生效？',
   'docs.install.check.p1': '用普通浏览器窗口打开你的网站，再打开该站点的看板，大约一分钟内就能看到这次访问。如果没有出现，请依次检查：',
   'docs.install.check.tag': '页面里确实有这段代码：在浏览器开发者工具的「网络」（Network）面板里能看到 <code>insight.js</code> 的请求。',
-  'docs.install.check.domain': '页面所在的域名已加入站点「<b>设置与代码</b>」里的域名列表。其他域名上的访问不会被记录。',
-  'docs.install.check.blocker': '脚本没有被广告拦截或隐私类插件屏蔽。可以换一个不装插件的浏览器窗口试试。',
-  'docs.install.check.automated': '你没有在用自动化浏览器测试。这类访问会判定为机器人，不计入真人数据。',
+  'docs.install.check.domain': '页面所在的域名已加入站点「<b>设置与代码</b>」里的域名列表。其他域名上的访问一律丢弃。',
+  'docs.install.check.blocker': '广告拦截或隐私类插件没有屏蔽脚本。可以换一个不装插件的浏览器窗口试试。',
+  'docs.install.check.automated': '你没有在用自动化浏览器测试。这类访问会判定为 bot，不计入真人数据。',
   'docs.install.check.cap': '你的账号本月用量还没达到套餐额度的 200%。达到后，采集会暂停到下月 1 日，「<b>套餐与用量</b>」页会有提示。',
 
   'docs.install.events.title': '如何追踪注册、购买等事件？',
@@ -132,12 +132,12 @@ export default {
 
   'docs.install.honeypot.title': '如何用蜜罐链接排除机器人流量？',
   'docs.install.honeypot.p1':
-    '不用任何设置，Uvmeter 就会识别机器人流量，不计入你的数据。蜜罐链接再加一道陷阱：一个真人看不到、也点不到的链接，点了它的只可能是脚本，这次访问就判定为机器人。',
-  'docs.install.honeypot.note': '照下面的写法让它避开键盘和读屏软件，真实读者就不会误入。',
+    '不用任何设置，Uvmeter 就会识别机器人流量，不计入你的数据。蜜罐链接再加一道陷阱：一个真人看不到、也点不到的链接，点了它的只可能是脚本，这次访问就判定为 bot。',
+  'docs.install.honeypot.note': '按上面的写法让它避开键盘和读屏软件，真实读者就不会误入。',
 
   'docs.install.domain.title': '可以从自己的域名加载统计代码吗？',
   'docs.install.domain.p1':
-    '暂时没有我们推荐的做法。<code>data-api</code> 可以让访问数据经你自己的域名发送，但经过代理后，每次访问看起来都来自代理所在的网络，识别数据中心机器人的网络检查就失效了。能保留这些检查的正式方案正在规划中。',
+    '目前还没有我们推荐的方式。<code>data-api</code> 可以让访问数据经你自己的域名发送，但经过代理后，每次访问看起来都来自代理所在的网络，识别数据中心机器人的网络检查就失效了。能保留这些检查的正式方案正在规划中。',
 
   'docs.install.cookies.title': 'Uvmeter 使用 Cookie 吗？',
   'docs.install.cookies.p1':
@@ -149,7 +149,7 @@ export default {
   'docs.install.reference.site': '必填。站点的 8 位 ID，缺少时不会上报任何数据。',
   'docs.install.reference.spa': '单页应用内的地址变化不再计为浏览（默认会计入）。',
   'docs.install.reference.exclude': '不统计的路径，多个用逗号分隔；* 匹配任意内容。',
-  'docs.install.reference.honeypot': '加在一个隐藏链接上：点击它的访问会判定为机器人。',
+  'docs.install.reference.honeypot': '加在一个隐藏链接上：点击它的访问会判定为 bot。',
   'docs.install.reference.track': '记录一个自定义事件，名称最长 64 个字符。',
   'docs.install.reference.revenue': '收入目标读取的事件属性：金额写成数字，币种写成 3 个字母的代码，例如 USD。',
   'docs.install.reference.identify': '把你自己的用户 ID 关联到这位访客之后的事件上。',
