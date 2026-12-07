@@ -1,6 +1,7 @@
 import { FormattedMessage, useIntl } from 'react-intl';
 import { ChannelChip } from '@/components/ChannelChip';
 import { SiteConfig } from '@/core/site/config';
+import ToolHeading from '@/layouts/ToolLayout/ToolHeading';
 import { ToolUtmBuilderContent } from '@/pages/ToolUtmBuilder/content';
 
 /**
@@ -13,9 +14,7 @@ const ChannelRulesSection = () => {
   return (
     <section id="channels" className="flex flex-wrap items-start gap-x-10 gap-y-6">
       <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-3 [&>p]:m-0 [&>p]:text-[15px] [&>p]:leading-[1.7]">
-        <h2 className="m-0 font-display text-[28px] font-bold tracking-[-0.02em] text-ink">
-          {intl.formatMessage({ id: 'tools.utm.channels.title' }, brand)}
-        </h2>
+        <ToolHeading>{intl.formatMessage({ id: 'tools.utm.channels.title' }, brand)}</ToolHeading>
         <p>
           <FormattedMessage id="tools.utm.channels.order" values={brand} />
         </p>

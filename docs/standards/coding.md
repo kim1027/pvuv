@@ -31,6 +31,9 @@
 
 - `src/routes/*` 只做路由并委托 `src/pages/<Page>/index.tsx`；数据走 `repositories/*`（拼 path + zod schema）→ `stores/*`（MobX，经 `@uvmeter/ioc` 构造注入，`RootStore` 装配）。
 - 控制台外壳在 `src/layouts/ConsoleLayout`（登录守卫在 `_console` 路由的 `beforeLoad`）；共享原子在 `src/components/`。
+- 免费工具页（2026-12-07 起四张）共用 `src/layouts/ToolLayout`：外壳 `ToolLayout`、首屏 `ToolHero`、W5 一节 `ToolHowTo`（按语言包前缀 + 步骤名拼字）、
+  `ToolFaq` / `ToolRelated` / `ToolClosing`、正文小件 `ToolHeading` / `TryLink` / `SampleLine` / `ToolCode`；`<head>` 是 `core/tools/tool-page-seo.ts`
+  的 `ToolPageSeo`（每页一个实例，同 `DocsArticleSeo`），问答经 `ToolQuestions.of`。新工具页照这一套拼，不在页面里另写一份。
 - `frontend/biome.json` 关了 `noStaticOnlyClass`（它建议把纯静态类改成自由函数，与「不写自由函数」冲突），别打开。
 - 公开页、Worker、爬虫文件的约定见 `docs/frontend.md`；公开页的 SEO / GEO 前置见 `docs/standards/seo-geo.md`。
 

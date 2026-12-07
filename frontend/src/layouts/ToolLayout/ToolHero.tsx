@@ -18,7 +18,7 @@ interface ToolHeroProps {
 
 /**
  * 工具页首屏（设计稿 T1–T4 的 `#tool`，同一种排法）：面包屑 · FREE TOOL · 唯一的 H1 · 两句直接回答 · 工具卡。
- * 2026-12-07 随 T2 抽出（T1 `pages/ToolUtmBuilder/sections/ToolIntro` 是同一份排法，那一页的公开产物要零差异，迁过来另做）。
+ * 2026-12-07 随 T2 抽出，同日 T1 也迁过来（原 `pages/ToolUtmBuilder/sections/ToolIntro`，公开产物与迁移前逐字一致）。
  * 字在语言包 `tools.common.*`；H1、首段由各页给。
  */
 const ToolHero: React.FC<ToolHeroProps> = ({ id, name, h1, lead, children }) => {

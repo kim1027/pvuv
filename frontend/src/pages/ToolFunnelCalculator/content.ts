@@ -1,10 +1,11 @@
 import type { IntlShape, MessageDescriptor } from 'react-intl';
 import { NumberFormat } from '@/core/format/number-format';
-import { TrackSnippet } from '@/core/site/config';
+import { SiteConfig, TrackSnippet } from '@/core/site/config';
 import type { FaqItem } from '@/core/site/structured-data';
-import type { FunnelCalcStep } from '@/core/tools/domain';
+import type { FunnelCalcStep, ToolQuestion } from '@/core/tools/domain';
 import { FunnelMath } from '@/core/tools/funnel-math';
 import { ToolCatalog } from '@/core/tools/tool-catalog';
+import { ToolQuestions } from '@/core/tools/tool-questions';
 
 /** 四个示例漏斗的名字（设计稿 `FunnelCalcCard.PICKS` 的 key，也是正文四个场景的 `preset`）。 */
 export type FunnelExampleKey = 'checkout' | 'saas' | 'lead' | 'newsletter';
@@ -165,27 +166,24 @@ export class ToolFunnelCalculatorContent {
   ];
 
   /** 本页四条问答（问 · 答），顺序即页面顺序；出处见语言包 `tools.funnel.faq.*`。 */
-  private static readonly FAQ: ReadonlyArray<readonly [MessageDescriptor, MessageDescriptor]> = [
-    [{ id: 'tools.funnel.faq.good.q' }, { id: 'tools.funnel.faq.good.a' }],
-    [{ id: 'tools.funnel.faq.fewer.q' }, { id: 'tools.funnel.faq.fewer.a' }],
-    [{ id: 'tools.funnel.faq.rate.q' }, { id: 'tools.funnel.faq.rate.a' }],
-    [{ id: 'tools.funnel.faq.edit.q' }, { id: 'tools.funnel.faq.edit.a' }],
+  private static readonly FAQ: readonly ToolQuestion[] = [
+    { question: { id: 'tools.funnel.faq.good.q' }, answer: { id: 'tools.funnel.faq.good.a' } },
+    { question: { id: 'tools.funnel.faq.fewer.q' }, answer: { id: 'tools.funnel.faq.fewer.a' } },
+    // 答案里的「conversion rate calculator」链到 T3（设计稿 T3 文件头「Links in: T2 RELATED and FAQ」）
+    {
+      question: { id: 'tools.funnel.faq.rate.q' },
+      answer: { id: 'tools.funnel.faq.rate.a' },
+      link: { text: { id: 'tools.funnel.faq.rate.link' }, to: ToolCatalog.RATE_CALCULATOR.path },
+    },
+    { question: { id: 'tools.funnel.faq.edit.q' }, answer: { id: 'tools.funnel.faq.edit.a' } },
   ];
 
   /**
    * 这一页自己的问答（与首页、定价页、别的工具页不重叠，FAQPage 只标在这一页）：页面传 `useIntl()`，`head()` 传 `AppLocale.forPage`，两处同一份。
-   * 第三问答案里的「conversion rate calculator」链到 T3（设计稿 T3 文件头「Links in: T2 RELATED and FAQ」）。
    * @param intl 这一页的 react-intl 实例
-   * @param brand 品牌名（答案里的 `{brand}`）
    */
-  static faq(intl: IntlShape, brand: string): FaqItem[] {
-    return ToolFunnelCalculatorContent.FAQ.map(([question, answer], i) => ({
-      question: intl.formatMessage(question),
-      answer: intl.formatMessage(answer, { brand }),
-      ...(i === 2
-        ? { link: { text: intl.formatMessage({ id: 'tools.funnel.faq.rate.link' }), to: ToolCatalog.RATE_CALCULATOR.path } }
-        : {}),
-    }));
+  static faq(intl: IntlShape): FaqItem[] {
+    return ToolQuestions.of(intl, ToolFunnelCalculatorContent.FAQ, { brand: SiteConfig.NAME });
   }
 
   /**

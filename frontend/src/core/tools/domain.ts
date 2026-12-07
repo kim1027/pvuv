@@ -1,7 +1,35 @@
+import type { MessageDescriptor } from 'react-intl';
+import type { FaqItem } from '@/core/site/structured-data';
+
 /**
  * 免费工具页（2026-12-07 用户「4 做，其他的按建议」：每个长尾词一张真能用的工具页，第一张是 `/utm-builder`）的类型。
  * 规则与行为在同目录的类里（`UtmLink`），这里只放形状。
  */
+
+/**
+ * 一张工具页的 SEO 文字（语言包 key，品牌名写 `{brand}`），`ToolPageSeo` 据此出 `<head>` 与结构化数据（同 `DocsArticleMeta`）。
+ * 地址不在这里：取工具目录条目的 `path`（`ToolCatalog`），免得两处各写一份。
+ */
+export interface ToolPageMeta {
+  /** `<title>`：主词靠前、带 ` — Uvmeter` 后缀、约 60 字符内。 */
+  readonly title: MessageDescriptor;
+  /** 唯一的 H1（页面首屏用）。 */
+  readonly h1: MessageDescriptor;
+  /** ≤ 160 字符；要别的参数时由 `ToolPageSeo` 的 `descriptionValues` 给。 */
+  readonly description: MessageDescriptor;
+  /** WebApplication 的 name：可用 `{brand}` 与 `{name}`（这一页在目录里的短名）。 */
+  readonly appName: MessageDescriptor;
+}
+
+/**
+ * 工具页的一条问答（问 · 答的语言包 key），`ToolQuestions.of` 格式化成页面与 FAQPage 共用的 `FaqItem`。
+ * `link`：答案里要做成站内链接的那几个字（必须原样出现在答案里）与去向，结构化数据里仍是纯文本。
+ */
+export interface ToolQuestion {
+  readonly question: MessageDescriptor;
+  readonly answer: MessageDescriptor;
+  readonly link?: { readonly text: MessageDescriptor; readonly to: NonNullable<FaqItem['link']>['to'] };
+}
 
 /** UTM 生成器里除了网址之外的五个参数（设计稿 T1 `UtmBuilderCard`）。前三个必填，后两个可选。 */
 export type UtmTag = 'source' | 'medium' | 'campaign' | 'term' | 'content';

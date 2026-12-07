@@ -1,10 +1,9 @@
 import { useEffect } from 'react';
 import { type IntlShape, useIntl } from 'react-intl';
-import { PlanCatalog } from '@/core/billing/plan-catalog';
 import { DocsCatalog } from '@/core/docs/docs-catalog';
 import { SiteConfig } from '@/core/site/config';
-import ClosingBand from '@/layouts/PublicLayout/ClosingBand';
-import PublicLayout from '@/layouts/PublicLayout';
+import ToolLayout from '@/layouts/ToolLayout';
+import ToolClosing from '@/layouts/ToolLayout/ToolClosing';
 import ToolFaq from '@/layouts/ToolLayout/ToolFaq';
 import ToolHero from '@/layouts/ToolLayout/ToolHero';
 import ToolRelated, { type ToolRelatedCard } from '@/layouts/ToolLayout/ToolRelated';
@@ -59,38 +58,31 @@ const ToolCrawlerAgents = () => {
   const { crawlerCheck } = useStores();
   const intl = useIntl();
   useEffect(() => crawlerCheck.dispose, [crawlerCheck]);
-  const brand = { brand: SiteConfig.NAME };
 
   return (
-    <PublicLayout current="tools">
-      <main className="mx-auto box-border flex w-full max-w-[1200px] flex-auto flex-col gap-12 px-6 pt-9 pb-[72px]">
-        <ToolHero
-          id={ToolCrawlerAgentsContent.TOOL_ID}
-          name={ToolCrawlerAgentsSeo.navName(intl)}
-          h1={ToolCrawlerAgentsSeo.h1(intl)}
-          lead={intl.formatMessage({ id: 'tools.crawlers.intro.lead' }, { ...brand, others: ToolCrawlerAgentsContent.OTHERS_IN_LEAD })}
-        >
-          <CrawlerCheckCard />
-        </ToolHero>
-        <HowSection />
-        <CatalogSection />
-        <BoundarySection />
-        {ToolCrawlerAgentsContent.CASES.map((item) => (
-          <CaseSection key={item.id} item={item} />
-        ))}
-        <WhereSection />
-        <ToolFaq title={intl.formatMessage({ id: 'tools.crawlers.faq.title' })} items={ToolCrawlerAgentsContent.faq(intl)} />
-        <ToolRelated cards={RelatedCards.of(intl)} />
-        <ClosingBand
-          title={intl.formatMessage({ id: 'tools.crawlers.closing.title' })}
-          text={intl.formatMessage(
-            { id: 'tools.crawlers.closing.text' },
-            { ...brand, pageviews: PlanCatalog.pageviewsText(PlanCatalog.free()) },
-          )}
-          action={intl.formatMessage({ id: 'tools.common.closingAction' })}
-        />
-      </main>
-    </PublicLayout>
+    <ToolLayout>
+      <ToolHero
+        id={ToolCrawlerAgentsContent.TOOL_ID}
+        name={ToolCrawlerAgentsSeo.navName(intl)}
+        h1={ToolCrawlerAgentsSeo.h1(intl)}
+        lead={intl.formatMessage(
+          { id: 'tools.crawlers.intro.lead' },
+          { brand: SiteConfig.NAME, others: ToolCrawlerAgentsContent.OTHERS_IN_LEAD },
+        )}
+      >
+        <CrawlerCheckCard />
+      </ToolHero>
+      <HowSection />
+      <CatalogSection />
+      <BoundarySection />
+      {ToolCrawlerAgentsContent.CASES.map((item) => (
+        <CaseSection key={item.id} item={item} />
+      ))}
+      <WhereSection />
+      <ToolFaq title={intl.formatMessage({ id: 'tools.crawlers.faq.title' })} items={ToolCrawlerAgentsContent.faq(intl)} />
+      <ToolRelated cards={RelatedCards.of(intl)} />
+      <ToolClosing title={{ id: 'tools.crawlers.closing.title' }} text={{ id: 'tools.crawlers.closing.text' }} />
+    </ToolLayout>
   );
 };
 

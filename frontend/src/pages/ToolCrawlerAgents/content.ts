@@ -3,7 +3,8 @@ import { SiteConfig } from '@/core/site/config';
 import type { FaqItem } from '@/core/site/structured-data';
 import { CrawlerCategories } from '@/core/tools/crawler-category';
 import { CrawlerCheck } from '@/core/tools/crawler-check';
-import type { CrawlerCatalogRow, CrawlerCategory } from '@/core/tools/domain';
+import type { CrawlerCatalogRow, CrawlerCategory, ToolQuestion } from '@/core/tools/domain';
+import { ToolQuestions } from '@/core/tools/tool-questions';
 
 /** 名录表的一组（设计稿 T4 `#list` 的 GROUPS）：一个类别一张表。 */
 export interface CrawlerGroup {
@@ -188,11 +189,11 @@ export class ToolCrawlerAgentsContent {
   ];
 
   /** 本页四条问答（问 · 答）。顺序即页面顺序。 */
-  private static readonly FAQ: ReadonlyArray<readonly [MessageDescriptor, MessageDescriptor]> = [
-    [{ id: 'tools.crawlers.faq.bot.q' }, { id: 'tools.crawlers.faq.bot.a' }],
-    [{ id: 'tools.crawlers.faq.plan.q' }, { id: 'tools.crawlers.faq.plan.a' }],
-    [{ id: 'tools.crawlers.faq.robots.q' }, { id: 'tools.crawlers.faq.robots.a' }],
-    [{ id: 'tools.crawlers.faq.verify.q' }, { id: 'tools.crawlers.faq.verify.a' }],
+  private static readonly FAQ: readonly ToolQuestion[] = [
+    { question: { id: 'tools.crawlers.faq.bot.q' }, answer: { id: 'tools.crawlers.faq.bot.a' } },
+    { question: { id: 'tools.crawlers.faq.plan.q' }, answer: { id: 'tools.crawlers.faq.plan.a' } },
+    { question: { id: 'tools.crawlers.faq.robots.q' }, answer: { id: 'tools.crawlers.faq.robots.a' } },
+    { question: { id: 'tools.crawlers.faq.verify.q' }, answer: { id: 'tools.crawlers.faq.verify.a' } },
   ];
 
   /**
@@ -202,9 +203,6 @@ export class ToolCrawlerAgentsContent {
    */
   static faq(intl: IntlShape): FaqItem[] {
     const values = { brand: SiteConfig.NAME, needles: intl.formatList(CrawlerCheck.NEEDLES, { type: 'disjunction' }) };
-    return ToolCrawlerAgentsContent.FAQ.map(([question, answer]) => ({
-      question: intl.formatMessage(question, values),
-      answer: intl.formatMessage(answer, values),
-    }));
+    return ToolQuestions.of(intl, ToolCrawlerAgentsContent.FAQ, values);
   }
 }

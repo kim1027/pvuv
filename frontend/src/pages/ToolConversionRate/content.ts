@@ -1,9 +1,10 @@
 import type { IntlShape, MessageDescriptor } from 'react-intl';
 import { NumberFormat } from '@/core/format/number-format';
-import { TrackSnippet } from '@/core/site/config';
+import { SiteConfig, TrackSnippet } from '@/core/site/config';
 import type { FaqItem } from '@/core/site/structured-data';
 import { ConversionMath } from '@/core/tools/conversion-math';
-import type { RateCalcFields, RateCalcResult } from '@/core/tools/domain';
+import type { RateCalcFields, RateCalcResult, ToolQuestion } from '@/core/tools/domain';
+import { ToolQuestions } from '@/core/tools/tool-questions';
 
 /** 四个示例（设计稿 `ConversionRateCard.PICKS` 的 key）。 */
 export type RateExampleKey = 'signup' | 'shop' | 'lead' | 'newsletter';
@@ -128,22 +129,19 @@ export class ToolConversionRateContent {
   ];
 
   /** 本页四条问答（问 · 答），顺序即页面顺序。 */
-  private static readonly FAQ: ReadonlyArray<readonly [MessageDescriptor, MessageDescriptor]> = [
-    [{ id: 'tools.rate.faq.good.q' }, { id: 'tools.rate.faq.good.a' }],
-    [{ id: 'tools.rate.faq.differ.q' }, { id: 'tools.rate.faq.differ.a' }],
-    [{ id: 'tools.rate.faq.twice.q' }, { id: 'tools.rate.faq.twice.a' }],
-    [{ id: 'tools.rate.faq.currency.q' }, { id: 'tools.rate.faq.currency.a' }],
+  private static readonly FAQ: readonly ToolQuestion[] = [
+    { question: { id: 'tools.rate.faq.good.q' }, answer: { id: 'tools.rate.faq.good.a' } },
+    { question: { id: 'tools.rate.faq.differ.q' }, answer: { id: 'tools.rate.faq.differ.a' } },
+    { question: { id: 'tools.rate.faq.twice.q' }, answer: { id: 'tools.rate.faq.twice.a' } },
+    { question: { id: 'tools.rate.faq.currency.q' }, answer: { id: 'tools.rate.faq.currency.a' } },
   ];
 
   /**
    * 这一页自己的问答（FAQPage 只标在这一页）：页面传 `useIntl()`，`head()` 传 `AppLocale.forPage`，两处同一份。
-   * @param brand 品牌名（问答里的 `{brand}`）
+   * @param intl 这一页的 react-intl 实例
    */
-  static faq(intl: IntlShape, brand: string): FaqItem[] {
-    return ToolConversionRateContent.FAQ.map(([question, answer]) => ({
-      question: intl.formatMessage(question, { brand }),
-      answer: intl.formatMessage(answer, { brand }),
-    }));
+  static faq(intl: IntlShape): FaqItem[] {
+    return ToolQuestions.of(intl, ToolConversionRateContent.FAQ, { brand: SiteConfig.NAME });
   }
 
   /** 示例填进计算器的样子（千分位写好，就像用户自己敲的）；没收入的示例收入框空着、币种留缺省。 */

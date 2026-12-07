@@ -17,7 +17,8 @@ export default {
   'tools.catalog.crawlerAgents.title': 'Crawler user agent list and checker',
 
   // ---- 工具页共用的字（2026-12-07 T2 起；`layouts/ToolLayout` 与各计算器卡，设计稿 KitV2 09 / 10）----
-  // T1 `/utm-builder` 的同名几条（`tools.utm.intro.*`、`tools.utm.related.kicker`）先留在原处：那一页的公开产物要零差异，迁过来另做
+  // 2026-12-07 T1 `/utm-builder` 也迁到 `layouts/ToolLayout`，改读这几条；T1 原来的同名几条（`tools.utm.intro.breadcrumbLabel` / `home` /
+  // `kicker`、`tools.utm.related.kicker`、`tools.utm.closing.action`，英文值与这里相同）已没有代码读，中文包同期在加 key、两边须一起删，故暂留
   'tools.common.breadcrumbLabel': 'Breadcrumb',
   'tools.common.home': 'Home',
   'tools.common.kicker': 'Free tool',
@@ -242,7 +243,7 @@ export default {
     'Paste it as it is. The builder keeps your parameters, adds the UTM tags after them with &, and leaves anything after # at the end. If the address already has UTM tags, the builder replaces them with what you type here.',
   'tools.utm.faq.title': 'Questions about UTM links',
 
-  // ---- 「Related」三张卡（`RelatedSection`）：锚文本带对方的主词，不用 `DocsCatalog` 的短名 ----
+  // ---- 「Related」三张卡（`ToolRelated`，卡片数据在 `pages/ToolUtmBuilder/index.tsx`）：锚文本带对方的主词，不用 `DocsCatalog` 的短名 ----
   'tools.utm.related.kicker': 'Related',
   'tools.utm.related.traffic.title': 'Read the traffic sources report',
   'tools.utm.related.traffic.text': 'Channels, UTM campaigns and how much of each source is human.',

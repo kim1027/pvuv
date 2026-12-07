@@ -1,7 +1,8 @@
 import type { IntlShape, MessageDescriptor } from 'react-intl';
-import type { UtmFields } from '@/core/tools/domain';
-import { UtmLink } from '@/core/tools/utm-link';
 import type { FaqItem } from '@/core/site/structured-data';
+import type { ToolQuestion, UtmFields } from '@/core/tools/domain';
+import { ToolQuestions } from '@/core/tools/tool-questions';
+import { UtmLink } from '@/core/tools/utm-link';
 
 /** 正文的一个投放场景（设计稿 T1 的 SCENARIOS）：一节一个 H2 问法、参数表、拼好的链接、归到哪个渠道。 */
 export interface UtmScenario {
@@ -188,11 +189,11 @@ export class ToolUtmBuilderContent {
   ];
 
   /** 本页四条问答的语言包 key（问 · 答），顺序即页面顺序。出处与偏离设计稿的地方见语言包 `tools.utm.faq.*` 上方的注释。 */
-  private static readonly FAQ: ReadonlyArray<readonly [MessageDescriptor, MessageDescriptor]> = [
-    [{ id: 'tools.utm.faq.case.q' }, { id: 'tools.utm.faq.case.a' }],
-    [{ id: 'tools.utm.faq.internal.q' }, { id: 'tools.utm.faq.internal.a' }],
-    [{ id: 'tools.utm.faq.ai.q' }, { id: 'tools.utm.faq.ai.a' }],
-    [{ id: 'tools.utm.faq.query.q' }, { id: 'tools.utm.faq.query.a' }],
+  private static readonly FAQ: readonly ToolQuestion[] = [
+    { question: { id: 'tools.utm.faq.case.q' }, answer: { id: 'tools.utm.faq.case.a' } },
+    { question: { id: 'tools.utm.faq.internal.q' }, answer: { id: 'tools.utm.faq.internal.a' } },
+    { question: { id: 'tools.utm.faq.ai.q' }, answer: { id: 'tools.utm.faq.ai.a' } },
+    { question: { id: 'tools.utm.faq.query.q' }, answer: { id: 'tools.utm.faq.query.a' } },
   ];
 
   /**
@@ -200,10 +201,7 @@ export class ToolUtmBuilderContent {
    * @param intl 这一页的 react-intl 实例
    */
   static faq(intl: IntlShape): FaqItem[] {
-    return ToolUtmBuilderContent.FAQ.map(([question, answer]) => ({
-      question: intl.formatMessage(question),
-      answer: intl.formatMessage(answer),
-    }));
+    return ToolQuestions.of(intl, ToolUtmBuilderContent.FAQ);
   }
 
   /**

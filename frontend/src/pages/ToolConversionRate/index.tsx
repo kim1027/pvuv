@@ -1,11 +1,10 @@
 import { useEffect } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { PlanCatalog } from '@/core/billing/plan-catalog';
 import { DocsCatalog } from '@/core/docs/docs-catalog';
 import { SiteConfig } from '@/core/site/config';
 import { ToolCatalog } from '@/core/tools/tool-catalog';
-import ClosingBand from '@/layouts/PublicLayout/ClosingBand';
-import PublicLayout from '@/layouts/PublicLayout';
+import ToolLayout from '@/layouts/ToolLayout';
+import ToolClosing from '@/layouts/ToolLayout/ToolClosing';
 import ToolFaq from '@/layouts/ToolLayout/ToolFaq';
 import ToolHero from '@/layouts/ToolLayout/ToolHero';
 import ToolRelated from '@/layouts/ToolLayout/ToolRelated';
@@ -32,54 +31,48 @@ const ToolConversionRate = () => {
   const brand = { brand: SiteConfig.NAME };
 
   return (
-    <PublicLayout current="tools">
-      <main className="mx-auto box-border flex w-full max-w-[1200px] flex-auto flex-col gap-12 px-6 pt-9 pb-[72px]">
-        <ToolHero
-          id={ToolConversionRateContent.TOOL_ID}
-          name={ToolConversionRateSeo.navName(intl)}
-          h1={ToolConversionRateSeo.h1(intl)}
-          lead={<FormattedMessage id="tools.rate.intro.lead" values={brand} />}
-        >
-          <RateCalcCard />
-        </ToolHero>
-        <FormulaSection />
-        <SessionsSection />
-        {ToolConversionRateContent.SCENARIOS.map((scenario) => (
-          <ScenarioSection key={scenario.id} scenario={scenario} />
-        ))}
-        <InUvmeterSection />
-        <ToolFaq title={intl.formatMessage({ id: 'tools.rate.faq.title' })} items={ToolConversionRateContent.faq(intl, SiteConfig.NAME)} />
-        <ToolRelated
-          cards={[
-            {
-              to: DocsCatalog.GOALS.path,
-              title: intl.formatMessage({ id: 'tools.rate.related.goals.title' }),
-              text: intl.formatMessage({ id: 'tools.rate.related.goals.text' }),
-            },
-            {
-              to: ToolCatalog.FUNNEL_CALCULATOR.path,
-              title: intl.formatMessage({ id: 'tools.rate.related.funnel.title' }),
-              text: intl.formatMessage({ id: 'tools.rate.related.funnel.text' }),
-            },
-            {
-              to: DocsCatalog.INSTALL.path,
-              title: intl.formatMessage({ id: 'tools.rate.related.install.title' }),
-              text: <FormattedMessage id="tools.rate.related.install.text" />,
-            },
-            {
-              to: '/',
-              title: intl.formatMessage({ id: 'tools.rate.related.home.title' }),
-              text: intl.formatMessage({ id: 'tools.rate.related.home.text' }, brand),
-            },
-          ]}
-        />
-        <ClosingBand
-          title={intl.formatMessage({ id: 'tools.rate.closing.title' })}
-          text={intl.formatMessage({ id: 'tools.rate.closing.text' }, { ...brand, pageviews: PlanCatalog.pageviewsText(PlanCatalog.free()) })}
-          action={intl.formatMessage({ id: 'tools.common.closingAction' })}
-        />
-      </main>
-    </PublicLayout>
+    <ToolLayout>
+      <ToolHero
+        id={ToolConversionRateContent.TOOL_ID}
+        name={ToolConversionRateSeo.navName(intl)}
+        h1={ToolConversionRateSeo.h1(intl)}
+        lead={<FormattedMessage id="tools.rate.intro.lead" values={brand} />}
+      >
+        <RateCalcCard />
+      </ToolHero>
+      <FormulaSection />
+      <SessionsSection />
+      {ToolConversionRateContent.SCENARIOS.map((scenario) => (
+        <ScenarioSection key={scenario.id} scenario={scenario} />
+      ))}
+      <InUvmeterSection />
+      <ToolFaq title={intl.formatMessage({ id: 'tools.rate.faq.title' })} items={ToolConversionRateContent.faq(intl)} />
+      <ToolRelated
+        cards={[
+          {
+            to: DocsCatalog.GOALS.path,
+            title: intl.formatMessage({ id: 'tools.rate.related.goals.title' }),
+            text: intl.formatMessage({ id: 'tools.rate.related.goals.text' }),
+          },
+          {
+            to: ToolCatalog.FUNNEL_CALCULATOR.path,
+            title: intl.formatMessage({ id: 'tools.rate.related.funnel.title' }),
+            text: intl.formatMessage({ id: 'tools.rate.related.funnel.text' }),
+          },
+          {
+            to: DocsCatalog.INSTALL.path,
+            title: intl.formatMessage({ id: 'tools.rate.related.install.title' }),
+            text: <FormattedMessage id="tools.rate.related.install.text" />,
+          },
+          {
+            to: '/',
+            title: intl.formatMessage({ id: 'tools.rate.related.home.title' }),
+            text: intl.formatMessage({ id: 'tools.rate.related.home.text' }, brand),
+          },
+        ]}
+      />
+      <ToolClosing title={{ id: 'tools.rate.closing.title' }} text={{ id: 'tools.rate.closing.text' }} />
+    </ToolLayout>
   );
 };
 
