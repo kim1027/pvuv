@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useIntl } from 'react-intl';
 import { PlanCatalog } from '@/core/billing/plan-catalog';
 import { SiteConfig } from '@/core/site/config';
 import ClosingBand from '@/layouts/PublicLayout/ClosingBand';
@@ -23,6 +24,7 @@ import { useStores } from '@/stores';
  */
 const ToolUtmBuilder = () => {
   const { utmBuilder } = useStores();
+  const intl = useIntl();
   useEffect(() => utmBuilder.dispose, [utmBuilder]);
 
   return (
@@ -37,9 +39,12 @@ const ToolUtmBuilder = () => {
         <FaqSection />
         <RelatedSection />
         <ClosingBand
-          title="See which campaigns bring people, not bots"
-          text={`${SiteConfig.NAME} counts only human visitors, by channel and campaign. Free up to ${PlanCatalog.pageviewsText(PlanCatalog.free())} human pageviews a month.`}
-          action="Start free →"
+          title={intl.formatMessage({ id: 'tools.utm.closing.title' })}
+          text={intl.formatMessage(
+            { id: 'tools.utm.closing.text' },
+            { brand: SiteConfig.NAME, pageviews: PlanCatalog.pageviewsText(PlanCatalog.free()) },
+          )}
+          action={intl.formatMessage({ id: 'tools.utm.closing.action' })}
         />
       </main>
     </PublicLayout>

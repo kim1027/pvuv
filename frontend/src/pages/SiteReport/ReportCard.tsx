@@ -1,5 +1,6 @@
 import type React from 'react';
 import { useState } from 'react';
+import { useIntl } from 'react-intl';
 import { Card, CardTitle } from '@/components/Card';
 import { CodeSnippet } from '@/components/CodeSnippet';
 import { ReportTable } from '@/components/ReportTable';
@@ -68,12 +69,17 @@ const TableSection: React.FC<{ title: string; views: ReportView[]; onFilter: (te
 
 /** 一个 view 没有行（设计稿 12a / 12b / 14b；别的表说一句通用的）。 */
 const EmptyView: React.FC<{ view: ReportView }> = ({ view }) => {
-  const empty = view.empty ?? { label: 'Empty', title: 'Nothing in this period', text: 'No human visits fell into this table in the period.' };
+  const intl = useIntl();
+  const empty = view.empty ?? {
+    label: 'Empty',
+    title: intl.formatMessage({ id: 'report.card.empty.title' }),
+    text: intl.formatMessage({ id: 'report.card.empty.text' }),
+  };
   return (
     <div data-screen-label={empty.label} className="flex flex-col gap-1.5 rounded-btn border border-dashed border-field p-4">
       <span className="text-sm font-semibold text-ink">{empty.title}</span>
       <span className="text-[13px] leading-relaxed">{empty.text}</span>
-      {empty.code ? <CodeSnippet code={empty.code} copiedMessage="Example link copied" /> : null}
+      {empty.code ? <CodeSnippet code={empty.code} copiedMessage={intl.formatMessage({ id: 'report.card.exampleCopied' })} /> : null}
     </div>
   );
 };

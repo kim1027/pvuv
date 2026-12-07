@@ -1,6 +1,7 @@
 import { HttpClient, RequestState } from '@uvmeter/http-client';
 import { inject, injectable } from '@uvmeter/ioc';
 import { makeAutoObservable, runInAction } from 'mobx';
+import { AppLocale } from '@/core/locale';
 import type { Site } from '@/repositories/sites/schema';
 import { SitesRepository } from '@/repositories/sites/sites.repository';
 import { SitesStore } from '@/stores/sites';
@@ -44,7 +45,7 @@ export class SiteSettingsStore {
     );
     if (res && this.http.isOk(res)) {
       this.sites.replace(res.data);
-      this.ui.toast('Saved. Live on every edge location within a minute');
+      this.ui.toast(AppLocale.intl().formatMessage({ id: 'sites.toast.saved' }));
       return;
     }
     runInAction(() => {
@@ -69,7 +70,7 @@ export class SiteSettingsStore {
       runInAction(() => {
         this.confirmOpen = false;
       });
-      this.ui.toast('Site deleted. Collection stops within a minute');
+      this.ui.toast(AppLocale.intl().formatMessage({ id: 'sites.toast.deleted' }));
       return true;
     }
     runInAction(() => {

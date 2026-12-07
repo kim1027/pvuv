@@ -1,20 +1,24 @@
 import { observer } from 'mobx-react';
 import type React from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
+import { type MessageDescriptor, useIntl } from 'react-intl';
 import type { ThemePref } from '@/core/theme/domain';
 import { Cx } from '@/core/ui/cx';
 import { useStores } from '@/stores';
 
-/** 三个选项与它们在按钮上的图标（图标表示**选择**，不是解析后的模式：这样「跟随系统」也看得出来）。 */
+/**
+ * 三个选项与它们在按钮上的图标（图标表示**选择**，不是解析后的模式：这样「跟随系统」也看得出来）。
+ * 选项名在语言包 `shell.theme.<pref>`（2026-12-07 i18n 第 1 期）。
+ */
 class ThemeOptions {
-  static readonly ITEMS: ReadonlyArray<{ pref: ThemePref; label: string }> = [
-    { pref: 'system', label: 'System' },
-    { pref: 'light', label: 'Light' },
-    { pref: 'dark', label: 'Dark' },
+  static readonly ITEMS: ReadonlyArray<{ pref: ThemePref; label: MessageDescriptor }> = [
+    { pref: 'system', label: { id: 'shell.theme.system' } },
+    { pref: 'light', label: { id: 'shell.theme.light' } },
+    { pref: 'dark', label: { id: 'shell.theme.dark' } },
   ];
 
-  static label(pref: ThemePref): string {
-    return ThemeOptions.ITEMS.find((item) => item.pref === pref)?.label ?? 'System';
+  static label(pref: ThemePref): MessageDescriptor {
+    return ThemeOptions.ITEMS.find((item) => item.pref === pref)?.label ?? ThemeOptions.ITEMS[0].label;
   }
 
   /** 显示器 = System · 太阳 = Light · 月亮 = Dark（设计稿 W2）。 */
@@ -49,6 +53,7 @@ class ThemeOptions {
  */
 export const ThemeToggle = observer(() => {
   const { theme } = useStores();
+  const intl = useIntl();
   const [open, setOpen] = useState(false);
   // 挂载前一律按 System 画：预渲染 HTML 里是 System（服务端不知道访客的选择），而页头所在的块是懒加载的，水合时
   // ThemeStore 可能已经读到了记住的选择——直接用 theme.pref 会和 HTML 对不上（实测 React 报 hydration mismatch）
@@ -89,7 +94,7 @@ export const ThemeToggle = observer(() => {
       <button
         ref={button}
         type="button"
-        aria-label={`Theme: ${ThemeOptions.label(shown)}`}
+        aria-label={intl.formatMessage({ id: 'shell.theme.button' }, { choice: intl.formatMessage(ThemeOptions.label(shown)) })}
         aria-expanded={open}
         // 菜单关着时不在 DOM 里，aria-controls 只在打开时指向它
         aria-controls={open ? menuId : undefined}
@@ -119,7 +124,7 @@ export const ThemeToggle = observer(() => {
           id={menuId}
           className="absolute top-[calc(100%+6px)] right-0 z-40 m-0 flex min-w-[208px] flex-col gap-0.5 rounded-btn border border-line bg-surface p-1.5 shadow-[0_12px_32px_rgba(0,0,0,0.28)]"
         >
-          <legend className="sr-only">Theme</legend>
+          <legend className="sr-only">{intl.formatMessage({ id: 'shell.theme.legend' })}</legend>
           {ThemeOptions.ITEMS.map((item) => {
             const on = item.pref === shown;
             return (
@@ -130,7 +135,7 @@ export const ThemeToggle = observer(() => {
                 onClick={() => pick(item.pref)}
                 className="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-left text-sm text-ink hover:bg-raised"
               >
-                <span className="flex-auto">{item.label}</span>
+                <span className="flex-auto">{intl.formatMessage(item.label)}</span>
                 {on ? (
                   <svg
                     width="16"
@@ -151,7 +156,7 @@ export const ThemeToggle = observer(() => {
             );
           })}
           <span className="mt-1 border-t border-line px-2.5 pt-1.5 pb-1 text-xs leading-normal text-muted">
-            System follows your device — {theme.systemMode} right now.
+            {intl.formatMessage({ id: 'shell.theme.systemNow' }, { mode: theme.systemMode })}
           </span>
         </fieldset>
       ) : null}

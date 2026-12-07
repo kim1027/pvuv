@@ -1,6 +1,5 @@
 import { DocsArticleSeo } from '@/core/docs/docs-article-seo';
 import { DocsCatalog } from '@/core/docs/docs-catalog';
-import { SiteConfig } from '@/core/site/config';
 
 /**
  * 「来源与质量报表」文档页的 `<head>`（2026-12-07，选词见 `docs/seo/2026-12-07-docs-guides-serp.md` §1 / §2）。
@@ -14,9 +13,9 @@ import { SiteConfig } from '@/core/site/config';
 export const DocsTrafficSeo = new DocsArticleSeo(
   {
     path: DocsCatalog.TRAFFIC.path,
-    title: `Traffic Sources Report: Channels, UTM, Bots — ${SiteConfig.NAME}`,
-    h1: `Read the ${SiteConfig.NAME} traffic sources and quality reports`,
-    description: `How ${SiteConfig.NAME} groups visits into channels, reads UTM tags, shows entry and exit pages and audience, and labels every pageview clean, suspect, bot or crawler.`,
+    title: { id: 'docs.traffic.seo.title' },
+    h1: { id: 'docs.traffic.seo.h1' },
+    description: { id: 'docs.traffic.seo.description' },
     updated: '2026-12-07',
   },
   DocsCatalog.TRAFFIC,

@@ -1,3 +1,4 @@
+import type { IntlShape } from 'react-intl';
 import { NumberFormat } from '@/core/format/number-format';
 
 /** 套餐 id：与后端（Phase 3 的 t_plan）同名，线上字段用它。 */
@@ -84,14 +85,35 @@ export class PlanCatalog {
   /**
    * 价签：大字、后缀、下面一行小字（设计稿 07 的卡片）。
    * 月付「$9 / month」+「$90 if paid yearly」；年付「$90 / year」+「$7.50 a month, billed yearly」；免费「$0 forever」+「No card needed」。
+   * 定价页是公开页、语言跟着地址走，所以 `intl` 由组件传进来（`useIntl()`），不取界面语言（语言包 `plans.price.*`）。
+   * @param intl 这一页的 react-intl 实例
    * @param plan 套餐
    * @param period 当前看的计费周期
    */
-  static priceTag(plan: Plan, period: BillingPeriod): { price: string; per: string; note: string } {
-    if (plan.monthUsd === 0) return { price: '$0', per: 'forever', note: 'No card needed' };
-    if (period === 'year') {
-      return { price: `$${plan.yearUsd}`, per: '/ year', note: `$${(plan.yearUsd / 12).toFixed(2)} a month, billed yearly` };
+  static priceTag(intl: IntlShape, plan: Plan, period: BillingPeriod): { price: string; per: string; note: string } {
+    if (plan.monthUsd === 0) {
+      return { price: PlanCatalog.usd(intl, 0), per: intl.formatMessage({ id: 'plans.price.forever' }), note: intl.formatMessage({ id: 'plans.price.noCard' }) };
     }
-    return { price: `$${plan.monthUsd}`, per: '/ month', note: `$${plan.yearUsd} if paid yearly` };
+    if (period === 'year') {
+      return {
+        price: PlanCatalog.usd(intl, plan.yearUsd),
+        per: intl.formatMessage({ id: 'plans.price.perYear' }),
+        note: intl.formatMessage({ id: 'plans.price.yearlyMonthly' }, { price: PlanCatalog.usd(intl, plan.yearUsd / 12) }),
+      };
+    }
+    return {
+      price: PlanCatalog.usd(intl, plan.monthUsd),
+      per: intl.formatMessage({ id: 'plans.price.perMonth' }),
+      note: intl.formatMessage({ id: 'plans.price.ifYearly' }, { price: PlanCatalog.usd(intl, plan.yearUsd) }),
+    };
+  }
+
+  /**
+   * 美元金额（照 meme 的 `LocaleFormat.usd`）：整数不带小数（`$9`），有零头固定两位（`$7.50`，不是 `$7.5`）。
+   * 抽语言包之前是手拼的 `$${n}` / `toFixed(2)`，英文写法与这里逐字相同。
+   */
+  static usd(intl: IntlShape, value: number): string {
+    const fraction = Number.isInteger(value) ? 0 : 2;
+    return intl.formatNumber(value, { style: 'currency', currency: 'USD', minimumFractionDigits: fraction, maximumFractionDigits: fraction });
   }
 }

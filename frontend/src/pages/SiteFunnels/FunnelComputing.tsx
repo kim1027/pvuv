@@ -1,4 +1,5 @@
 import type React from 'react';
+import { FormattedMessage } from 'react-intl';
 import { Card } from '@/components/Card';
 
 /**
@@ -8,11 +9,10 @@ import { Card } from '@/components/Card';
 export const FunnelComputing: React.FC<{ name: string; days: number }> = ({ name, days }) => (
   <Card as="section" role="status" data-screen-label="16c Computing" className="flex flex-col gap-3.5 p-6">
     <span className="text-[15px] font-semibold text-ink">
-      Working out {name} over {days} days…
+      <FormattedMessage id="funnels.computing.title" values={{ name, days }} />
     </span>
     <span className="text-[13px] leading-relaxed text-body">
-      Following every visitor through the steps takes a moment for long ranges — usually under 20 seconds. You can leave this page; it’ll be
-      ready when you’re back, and the next time is instant.
+      <FormattedMessage id="funnels.computing.body" />
     </span>
     <div aria-hidden="true" className="flex flex-col gap-2.5">
       {['100%', '42%', '12%'].map((width) => (

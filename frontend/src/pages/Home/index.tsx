@@ -1,3 +1,4 @@
+import { useIntl } from 'react-intl';
 import PublicLayout from '@/layouts/PublicLayout';
 import ClosingBand from '@/layouts/PublicLayout/ClosingBand';
 import Campaigns from '@/pages/Home/sections/Campaigns';
@@ -18,29 +19,32 @@ import Reports from '@/pages/Home/sections/Reports';
  * 2026-12-07：用户「AdSense 先不提，等我们把功能上了」，广告防护的步骤、SOON 卡与 FAQ 全部去掉（不是挪到别处）；
  * v2（2026-12-03）的「不做自托管」「FAQ 之前加价格栏」仍然成立。
  */
-const Home = () => (
-  <PublicLayout current="home" dotted>
-    <main id="top" className="flex-auto">
-      <Hero />
-      <HowItWorks />
-      <Detection />
-      <Reports />
-      <Conversions />
-      <Privacy />
-      <Campaigns />
-      <PricingStrip />
-      <Faq />
-      {/* 收尾与 T1 工具页共用 `ClosingBand`（原 `sections/Closing` 与它一模一样，2026-12-07 合并去重）。
-          登录多了邮箱 + 密码（2026-12-05），文案带上 email */}
-      <div className="mx-auto max-w-[1200px] px-6 pb-[72px]">
-        <ClosingBand
-          title="See your human traffic and conversions this week"
-          text="Sign in with Google or email, add your site, paste one line. Free to start."
-          action="Start free →"
-        />
-      </div>
-    </main>
-  </PublicLayout>
-);
+const Home = () => {
+  const intl = useIntl();
+  return (
+    <PublicLayout current="home" dotted>
+      <main id="top" className="flex-auto">
+        <Hero />
+        <HowItWorks />
+        <Detection />
+        <Reports />
+        <Conversions />
+        <Privacy />
+        <Campaigns />
+        <PricingStrip />
+        <Faq />
+        {/* 收尾与 T1 工具页共用 `ClosingBand`（原 `sections/Closing` 与它一模一样，2026-12-07 合并去重）。
+            登录多了邮箱 + 密码（2026-12-05），文案带上 email */}
+        <div className="mx-auto max-w-[1200px] px-6 pb-[72px]">
+          <ClosingBand
+            title={intl.formatMessage({ id: 'home.closing.title' })}
+            text={intl.formatMessage({ id: 'home.closing.text' })}
+            action={intl.formatMessage({ id: 'home.startFree' })}
+          />
+        </div>
+      </main>
+    </PublicLayout>
+  );
+};
 
 export default Home;

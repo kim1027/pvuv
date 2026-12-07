@@ -1,4 +1,5 @@
 import type React from 'react';
+import { FormattedMessage } from 'react-intl';
 import { Card, CardTitle } from '@/components/Card';
 import { Cx } from '@/core/ui/cx';
 import { FunnelView } from '@/pages/SiteFunnels/funnel-view';
@@ -27,7 +28,9 @@ export const FunnelStepsCard: React.FC<{ funnel: Funnel; detail: FunnelDetail; o
                 {step.n}
               </span>
               <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="font-mono text-[9.5px] tracking-[0.08em] text-muted">{step.kind}</span>
+                <span className="font-mono text-[9.5px] tracking-[0.08em] text-muted">
+                  <FormattedMessage id={step.kind === 'page' ? 'funnels.kind.page' : 'funnels.kind.event'} />
+                </span>
                 <span title={step.pattern} className="truncate font-mono text-[13px] text-ink">
                   {step.pattern}
                 </span>
@@ -50,14 +53,16 @@ export const FunnelStepsCard: React.FC<{ funnel: Funnel; detail: FunnelDetail; o
       </ol>
       {nobody ? (
         <div data-screen-label="16b A step nobody reached" className="flex flex-col gap-1.5 rounded-xl border border-dashed border-field px-4 py-3.5">
-          <span className="text-sm font-semibold text-ink">Nobody got to step {nobody.n}</span>
+          <span className="text-sm font-semibold text-ink">
+            <FormattedMessage id="funnels.nobody.title" values={{ n: nobody.n }} />
+          </span>
           <span className="text-[13px] leading-relaxed text-body">{nobody.why}</span>
           <button
             type="button"
             onClick={onEdit}
             className="cursor-pointer self-start appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold text-brand-text hover:text-brand-text-h"
           >
-            Edit the funnel →
+            <FormattedMessage id="funnels.nobody.edit" />
           </button>
         </div>
       ) : null}

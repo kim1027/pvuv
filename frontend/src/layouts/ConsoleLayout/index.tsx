@@ -1,6 +1,7 @@
 import { Outlet, useLocation, useNavigate } from '@tanstack/react-router';
 import { observer } from 'mobx-react';
 import { useEffect } from 'react';
+import { FormattedMessage, useIntl } from 'react-intl';
 import { Button } from '@/components/Button';
 import { Notice } from '@/components/Notice';
 import BetaNoticeStrip from '@/layouts/ConsoleLayout/BetaNoticeStrip';
@@ -21,6 +22,7 @@ import { useStores } from '@/stores';
  */
 const ConsoleLayout = observer(() => {
   const { auth, sites, billing } = useStores();
+  const intl = useIntl();
   const navigate = useNavigate();
   const location = useLocation();
   const listError = sites.loaded ? null : sites.state.of('list').errorMsg;
@@ -49,10 +51,10 @@ const ConsoleLayout = observer(() => {
         {listError ? (
           <div className="px-8 pt-7">
             <Notice
-              title="Couldn’t load your sites"
+              title={intl.formatMessage({ id: 'console.sitesLoadFailed' })}
               action={
                 <Button kind="ghost" onClick={sites.load}>
-                  Try again
+                  <FormattedMessage id="common.tryAgain" />
                 </Button>
               }
             >

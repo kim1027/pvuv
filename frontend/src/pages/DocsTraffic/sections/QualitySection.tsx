@@ -1,5 +1,7 @@
-import { Link } from '@tanstack/react-router';
+import type React from 'react';
+import { FormattedMessage, useIntl } from 'react-intl';
 import { DocsCatalog } from '@/core/docs/docs-catalog';
+import { Link } from '@/core/router';
 import { SiteConfig } from '@/core/site/config';
 import DocSection from '@/layouts/DocsLayout/DocSection';
 import DocsTable from '@/layouts/DocsLayout/DocsTable';
@@ -17,39 +19,46 @@ import { DocsTrafficContent } from '@/pages/DocsTraffic/content';
  * 首句不写「as it arrives」也不写「之后会改判」（2026-12-07 评审）：`uvmeter-core/src/score/outcome.rs` 的 `ScoreStage` 预留了
  * Session / Batch 两审，但现在只有边缘的 Realtime 一审在写（`score/scorer.rs`），每日群体改判也还没做（`docs/product.md`「尚未实现」）；
  * 写「到达时定」将来会过时，写「会改判」现在不真，所以只说「给每个 pageview 一个判定」。
+ * 文案在语言包 `docs.traffic.quality.*` 与 `docs.traffic.verdict.*`。
  */
-export const QualitySection = () => (
-  <DocSection id={DocsTrafficContent.VERDICTS_ID} title="What do clean, suspect, bot and crawler mean?">
-    <p>
-      They are the four verdicts {SiteConfig.NAME} gives each pageview, and only clean is counted in your numbers. A visit is
-      human if it has at least one clean pageview; visitors are distinct browsers.
-    </p>
-    <DocsTable head={['VERDICT', 'WHAT IT MEANS']} rows={DocsTrafficContent.VERDICTS} />
-    <p>
-      The home page explains <Link to="/">how bot detection works</Link>. To add one more trap of your own, see the{' '}
-      <Link to={DocsCatalog.INSTALL.path} hash="honeypot">
-        honeypot link
-      </Link>{' '}
-      in the install guide.
-    </p>
-    <p>
-      The <strong className="text-ink">Traffic quality</strong> report is the one place that counts pageviews of every verdict. It opens with a
-      verdict bar, tiles and a daily chart of the not-human share, with unusual days marked. Below it:
-    </p>
-    <ul>
-      <li>
-        <strong className="text-ink">Unusual days</strong>: a day is unusual when its not-human share is at least twice the period’s median, at
-        least 5 percentage points above it, and the day had 50 pageviews or more. Each row shows the not-human share, the usual (median) share,
-        the top reason and the top network, with details for up to 7 days.
-      </li>
-      <li>
-        <strong className="text-ink">Human share by</strong> Source, Page and Country, sorted by not-human pageviews.
-      </li>
-      <li>
-        <strong className="text-ink">Where the rest comes from</strong>: Crawlers by name and operator; Why flagged, by signal and what it means,
-        with the signals that always mean a bot marked (one visit can trip several); and Networks, by organisation and ASN, with data centers
-        marked.
-      </li>
-    </ul>
-  </DocSection>
-);
+export const QualitySection = () => {
+  const intl = useIntl();
+  return (
+    <DocSection id={DocsTrafficContent.VERDICTS_ID} title={intl.formatMessage({ id: 'docs.traffic.quality.title' })}>
+      <p>
+        <FormattedMessage id="docs.traffic.quality.p1" values={{ brand: SiteConfig.NAME }} />
+      </p>
+      <DocsTable
+        head={[intl.formatMessage({ id: 'docs.traffic.quality.headVerdict' }), intl.formatMessage({ id: 'docs.traffic.quality.headMeans' })]}
+        rows={DocsTrafficContent.VERDICTS.map(([verdict, text]) => [verdict, intl.formatMessage(text)] as const)}
+      />
+      <p>
+        <FormattedMessage
+          id="docs.traffic.quality.links"
+          values={{
+            home: (chunks: React.ReactNode[]) => <Link to="/">{chunks}</Link>,
+            honeypot: (chunks: React.ReactNode[]) => (
+              <Link to={DocsCatalog.INSTALL.path} hash="honeypot">
+                {chunks}
+              </Link>
+            ),
+          }}
+        />
+      </p>
+      <p>
+        <FormattedMessage id="docs.traffic.quality.report" />
+      </p>
+      <ul>
+        <li>
+          <FormattedMessage id="docs.traffic.quality.unusual" />
+        </li>
+        <li>
+          <FormattedMessage id="docs.traffic.quality.share" />
+        </li>
+        <li>
+          <FormattedMessage id="docs.traffic.quality.rest" />
+        </li>
+      </ul>
+    </DocSection>
+  );
+};

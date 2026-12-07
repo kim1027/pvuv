@@ -1,0 +1,22 @@
+# 站内链接一律用项目自己的 Link（frontend/src/core/router，2026-12-07 i18n 第 1 期，系统设计 docs/design/2026-12-07-i18n-zh.md §2「站内链接」）：
+# 它按当前语言给公开页链接加 /zh 前缀；直接用 @tanstack/react-router 的 Link，中文页上的链接会掉回英文页。
+# 例外只有 core/router 自己（它包的就是 TanStack 的 Link）。
+id: no-direct-router-link
+language: tsx
+severity: error
+message: 不直接用 @tanstack/react-router 的 Link：从 '@/core/router' 引（它按当前语言给公开页链接加前缀）
+files:
+  - frontend/src/**/*.tsx
+ignores:
+  - frontend/src/core/router/**
+rule:
+  kind: import_specifier
+  has:
+    field: name
+    regex: ^Link$
+  inside:
+    kind: import_statement
+    stopBy: end
+    has:
+      field: source
+      regex: '@tanstack/react-router'

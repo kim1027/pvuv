@@ -1,9 +1,9 @@
 import type React from 'react';
 import { useState } from 'react';
+import { FormattedMessage, useIntl } from 'react-intl';
 import { Card, CardTitle } from '@/components/Card';
 import { DateFormat, NumberFormat } from '@/core/format/number-format';
 import { ChartScale } from '@/core/stats/chart-scale';
-import { RetentionView } from '@/pages/SiteRetention/retention-view';
 import type { RetentionDay, RetentionWho } from '@/repositories/reports/schema';
 
 /**
@@ -12,8 +12,8 @@ import type { RetentionDay, RetentionWho } from '@/repositories/reports/schema';
  * 坐标规则与 04 / 15.2 共用 `ChartScale`。「回访」= 更早的某天来过（后端按首访日判）。
  */
 export const NewReturningCard: React.FC<{ who: RetentionWho; days: RetentionDay[]; computing: boolean }> = ({ who, days, computing }) => {
+  const intl = useIntl();
   const [hover, setHover] = useState<number | null>(null);
-  const word = RetentionView.who(who).word;
   const fresh = days.reduce((sum, day) => sum + day.new, 0);
   const returning = days.reduce((sum, day) => sum + day.returning, 0);
   const top = ChartScale.top(Math.max(0, ...days.map((day) => day.new + day.returning)));
@@ -23,23 +23,27 @@ export const NewReturningCard: React.FC<{ who: RetentionWho; days: RetentionDay[
   return (
     <Card as="section" aria-labelledby="uv-rnew" className="flex flex-col gap-3.5 p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <CardTitle id="uv-rnew">New and returning {word}</CardTitle>
+        <CardTitle id="uv-rnew">
+          <FormattedMessage id="retention.newReturning.title" values={{ who }} />
+        </CardTitle>
         {computing ? null : (
           <div className="flex flex-wrap gap-4 text-xs text-body">
             <span className="inline-flex items-center gap-1.5">
               <span className="size-2.5 rounded-[3px] bg-verdict-clean" />
-              Returning · {NumberFormat.percent(returning, fresh + returning)}
+              <FormattedMessage id="retention.newReturning.legend.returning" values={{ rate: NumberFormat.percent(returning, fresh + returning) }} />
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="size-2.5 rounded-[3px]" style={{ background: newColor }} />
-              New · {NumberFormat.percent(fresh, fresh + returning)}
+              <FormattedMessage id="retention.newReturning.legend.new" values={{ rate: NumberFormat.percent(fresh, fresh + returning) }} />
             </span>
           </div>
         )}
       </div>
       {computing ? (
         <div role="status" className="flex flex-col gap-2.5">
-          <span className="text-[13px] text-body">Counting new and returning {word}…</span>
+          <span className="text-[13px] text-body">
+            <FormattedMessage id="retention.newReturning.computing" values={{ who }} />
+          </span>
           <div aria-hidden="true" className="skeleton h-[170px]" />
         </div>
       ) : (
@@ -52,7 +56,10 @@ export const NewReturningCard: React.FC<{ who: RetentionWho; days: RetentionDay[
           <div className="flex min-w-0 flex-auto flex-col gap-1.5">
             <div
               role="img"
-              aria-label={`New and returning ${word} per day: ${NumberFormat.percent(returning, fresh + returning)} returning over the period.`}
+              aria-label={intl.formatMessage(
+                { id: 'retention.newReturning.chartLabel' },
+                { who, rate: NumberFormat.percent(returning, fresh + returning) },
+              )}
               className="relative flex h-[170px] items-end border-b border-field bg-[linear-gradient(var(--uv-line2)_1px,transparent_1px)] bg-[length:100%_85px]"
               style={{ gap }}
             >
@@ -60,7 +67,10 @@ export const NewReturningCard: React.FC<{ who: RetentionWho; days: RetentionDay[
                 <button
                   type="button"
                   key={day.date}
-                  aria-label={`${DateFormat.longDay(day.date)}: ${NumberFormat.int(day.returning)} returning, ${NumberFormat.int(day.new)} new`}
+                  aria-label={intl.formatMessage(
+                    { id: 'retention.newReturning.barLabel' },
+                    { day: DateFormat.longDay(day.date), returning: NumberFormat.int(day.returning), fresh: NumberFormat.int(day.new) },
+                  )}
                   onMouseEnter={() => setHover(i)}
                   onMouseLeave={() => setHover(null)}
                   onFocus={() => setHover(i)}
@@ -81,11 +91,11 @@ export const NewReturningCard: React.FC<{ who: RetentionWho; days: RetentionDay[
                       <span className="font-mono text-[11px] text-muted-on-ink">{DateFormat.longDay(day.date)}</span>
                       <span className="flex items-center gap-1.5">
                         <span className="size-2 rounded-sm bg-verdict-clean" />
-                        Returning {NumberFormat.int(day.returning)}
+                        <FormattedMessage id="retention.newReturning.tip.returning" values={{ count: NumberFormat.int(day.returning) }} />
                       </span>
                       <span className="flex items-center gap-1.5">
                         <span className="size-2 rounded-sm" style={{ background: newColor }} />
-                        New {NumberFormat.int(day.new)}
+                        <FormattedMessage id="retention.newReturning.tip.new" values={{ count: NumberFormat.int(day.new) }} />
                       </span>
                     </span>
                   ) : null}
@@ -102,7 +112,9 @@ export const NewReturningCard: React.FC<{ who: RetentionWho; days: RetentionDay[
           </div>
         </div>
       )}
-      <span className="text-xs text-muted">Per day, human {word}. Returning = seen on an earlier day.</span>
+      <span className="text-xs text-muted">
+        <FormattedMessage id="retention.newReturning.note" values={{ who }} />
+      </span>
     </Card>
   );
 };

@@ -1,5 +1,7 @@
-import { Link } from '@tanstack/react-router';
 import { observer } from 'mobx-react';
+import type React from 'react';
+import { FormattedMessage, useIntl } from 'react-intl';
+import { Link } from '@/core/router';
 import { FreeBeta } from '@/core/billing/free-beta';
 import { useStores } from '@/stores';
 
@@ -13,18 +15,26 @@ import { useStores } from '@/stores';
  */
 const BetaNoticeStrip = observer(({ endsAt }: { endsAt: string }) => {
   const { auth, billing } = useStores();
+  const intl = useIntl();
   return (
     <div role="status" className="mx-8 mt-4 flex flex-wrap items-center justify-between gap-x-3.5 gap-y-2 rounded-btn bg-blue-bg py-2.5 pr-2.5 pl-3.5">
       <span className="text-[13px] leading-normal text-body">
-        <strong className="text-blue">The free beta ends on {auth.beta.endsText}.</strong> After that {FreeBeta.afterText(billing.plan)}.
+        <FormattedMessage
+          id="console.betaStrip.text"
+          values={{
+            date: auth.beta.endsText,
+            after: FreeBeta.afterText(intl, billing.plan),
+            blue: (chunks: React.ReactNode[]) => <strong className="text-blue">{chunks}</strong>,
+          }}
+        />
       </span>
       <span className="inline-flex items-center gap-2.5">
         <Link to="/billing" className="text-[13px] font-semibold text-brand-text no-underline hover:underline">
-          What changes →
+          <FormattedMessage id="console.betaStrip.link" />
         </Link>
         <button
           type="button"
-          aria-label="Hide this notice"
+          aria-label={intl.formatMessage({ id: 'console.betaStrip.hide' })}
           onClick={() => billing.hideNotice(endsAt)}
           className="grid size-7 cursor-pointer place-items-center rounded-lg text-xs text-muted hover:bg-raised hover:text-ink"
         >

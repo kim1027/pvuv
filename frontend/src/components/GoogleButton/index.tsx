@@ -1,4 +1,5 @@
 import type React from 'react';
+import { FormattedMessage } from 'react-intl';
 
 /**
  * 「Continue with Google」（设计稿 02 · 2026-12-05 用户「google 登录的 icon 换一下」）：用 Google 自己的四色 G，
@@ -30,7 +31,7 @@ export const GoogleButton: React.FC<{ busy: boolean; disabled?: boolean; onClick
         d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
       />
     </svg>
-    {busy ? 'Opening Google…' : 'Continue with Google'}
+    <FormattedMessage id={busy ? 'auth.google.opening' : 'auth.google.continue'} />
   </button>
 );
 
@@ -38,7 +39,7 @@ export const GoogleButton: React.FC<{ busy: boolean; disabled?: boolean; onClick
 export const OrDivider: React.FC = () => (
   <div className="flex items-center gap-3 font-mono text-[11px] tracking-[0.1em] text-muted">
     <span aria-hidden="true" className="h-px flex-auto bg-line" />
-    OR
+    <FormattedMessage id="auth.google.or" />
     <span aria-hidden="true" className="h-px flex-auto bg-line" />
   </div>
 );

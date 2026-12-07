@@ -1,6 +1,7 @@
 import { HttpClient, type HttpResponse, RequestState } from '@uvmeter/http-client';
 import { inject, injectable } from '@uvmeter/ioc';
 import { makeAutoObservable, runInAction } from 'mobx';
+import { AppLocale } from '@/core/locale';
 import { FunnelsRepository } from '@/repositories/funnels/funnels.repository';
 import { type Funnel, FunnelErrorCode, type FunnelStep, type FunnelWithin } from '@/repositories/funnels/schema';
 import type { GoalKind } from '@/repositories/goals/schema';
@@ -37,7 +38,6 @@ export class FunnelEditorStore {
   static readonly MAX_STEPS = 8;
   /** 边改边预览：停手多久再问一次（每次都是一条逐步的查询，别每个按键都发）。 */
   private static readonly PREVIEW_DELAY_MS = 400;
-  private static readonly TOO_FEW = 'A funnel needs at least 2 steps with a page or an event filled in.';
 
   readonly state = new RequestState<'save' | 'remove'>();
   open: 'new' | 'edit' | null = null;
@@ -154,7 +154,8 @@ export class FunnelEditorStore {
     if (!this.canSave) return;
     const steps = this.filled;
     if (steps.length < FunnelEditorStore.MIN_STEPS) {
-      this.error = { field: 'steps', message: FunnelEditorStore.TOO_FEW, tooFew: true };
+      const message = AppLocale.intl().formatMessage({ id: 'funnels.error.tooFew' }, { min: FunnelEditorStore.MIN_STEPS });
+      this.error = { field: 'steps', message, tooFew: true };
       return;
     }
     this.error = null;
@@ -167,7 +168,7 @@ export class FunnelEditorStore {
     if (res && this.http.isOk(res)) {
       this.close();
       this.funnels.showSaved(res.data.funnel_id);
-      this.ui.toast(editing ? 'Funnel saved. Worked out again over your history' : 'Funnel added. It covers your history too');
+      this.ui.toast(AppLocale.intl().formatMessage({ id: editing ? 'funnels.toast.saved' : 'funnels.toast.added' }));
       return;
     }
     runInAction(() => {
@@ -190,12 +191,12 @@ export class FunnelEditorStore {
     if (res && this.http.isOk(res)) {
       this.close();
       this.funnels.showDeleted(funnelId);
-      this.ui.toast('Funnel deleted. Your pages and events are kept');
+      this.ui.toast(AppLocale.intl().formatMessage({ id: 'funnels.toast.deleted' }));
       return;
     }
     runInAction(() => {
       this.confirmDelete = false;
-      this.error = { field: 'form', message: res?.message || 'Couldn’t delete the funnel. Please try again.' };
+      this.error = { field: 'form', message: res?.message || AppLocale.intl().formatMessage({ id: 'funnels.error.deleteFailed' }) };
     });
   }
 
@@ -265,9 +266,10 @@ export class FunnelEditorStore {
 
   /** 名字的长度由输入框 `maxLength` 与 `canSave` 挡住，所以 400 只会是某一步的规则（同 `GoalEditorStore.errorOf`）。 */
   private static errorOf(res: HttpResponse<unknown> | undefined): FunnelEditorError {
-    if (!res) return { field: 'form', message: 'Something went wrong. Please try again.' };
+    const intl = AppLocale.intl();
+    if (!res) return { field: 'form', message: intl.formatMessage({ id: 'funnels.error.unknown' }) };
     if (res.code === FunnelErrorCode.NAME_TAKEN) return { field: 'name', message: res.message };
     if (res.code === FunnelErrorCode.INVALID) return { field: 'steps', message: res.message };
-    return { field: 'form', message: res.message || 'Couldn’t save the funnel. Please try again.' };
+    return { field: 'form', message: res.message || intl.formatMessage({ id: 'funnels.error.saveFailed' }) };
   }
 }

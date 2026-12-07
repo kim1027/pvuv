@@ -1,5 +1,5 @@
-import { Link } from '@tanstack/react-router';
 import type React from 'react';
+import { Link } from '@/core/router';
 import type { FaqItem } from '@/core/site/structured-data';
 
 /** 把答案里 `link.text` 那几个字换成站内链接；没有链接或没找到那几个字就原样返回。 */

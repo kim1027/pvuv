@@ -1,16 +1,18 @@
-import { Link } from '@tanstack/react-router';
 import { observer } from 'mobx-react';
 import type React from 'react';
 import { useEffect, useState } from 'react';
+import { useIntl } from 'react-intl';
+import { Link } from '@/core/router';
 import { AuthHeading, AuthLegal, AuthPage, AuthSwitch, CheckInbox } from '@/components/AuthLayout';
 import { AuthCopy } from '@/components/AuthLayout/copy';
+import { AuthScreen } from '@/components/AuthLayout/screen';
 import { Button, LinkButton } from '@/components/Button';
 import { PasswordField, TextField } from '@/components/Field';
 import { GoogleButton, OrDivider } from '@/components/GoogleButton';
 import { Notice } from '@/components/Notice';
 import { Turnstile } from '@/components/Turnstile';
 import { ResendCooldown } from '@/core/auth/resend-cooldown';
-import { TurnstileHandle } from '@/core/auth/turnstile';
+import { TurnstileAction, TurnstileHandle } from '@/core/auth/turnstile';
 import { SiteConfig } from '@/core/site/config';
 import { useStores } from '@/stores';
 import { GoogleOAuth } from '@/stores/auth/google-oauth';
@@ -24,6 +26,7 @@ import { EmailAuthStore, type EmailAuthError } from '@/stores/email-auth';
  */
 const SignUp = observer(() => {
   const { auth, emailAuth } = useStores();
+  const intl = useIntl();
   const [redirecting, setRedirecting] = useState(false);
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -34,7 +37,7 @@ const SignUp = observer(() => {
   useEffect(() => () => cooldown.stop(), [cooldown]);
 
   const email = emailAuth.draftEmail;
-  const notice = error ? AuthCopy.notice(error, email) : null;
+  const notice = error ? AuthCopy.notice(intl, error, email) : null;
   const passwordShort = error === 'passwordLength';
 
   const startGoogle = () => {
@@ -68,7 +71,7 @@ const SignUp = observer(() => {
   };
 
   return (
-    <AuthPage label={sent ? '02l Check your inbox' : '02k Create account'} busy={redirecting}>
+    <AuthPage label={sent ? AuthScreen.CHECK_INBOX : AuthScreen.CREATE_ACCOUNT} busy={redirecting}>
       {sent ? (
         <CheckInbox
           kind="confirm"
@@ -76,35 +79,37 @@ const SignUp = observer(() => {
           cooldown={cooldown}
           sending={busy}
           onResend={() => void send((token) => emailAuth.resendConfirm(email, token))}
-          back={<LinkButton onClick={() => setSent(false)}>Use a different email</LinkButton>}
+          back={<LinkButton onClick={() => setSent(false)}>{intl.formatMessage({ id: 'auth.signup.differentEmail' })}</LinkButton>}
         />
       ) : (
         <>
-          <AuthHeading title={`Create your ${SiteConfig.NAME} account`}>One account for all your sites. No card needed.</AuthHeading>
+          <AuthHeading title={intl.formatMessage({ id: 'auth.signup.title' }, { brand: SiteConfig.NAME })}>
+            {intl.formatMessage({ id: 'auth.signup.lead' })}
+          </AuthHeading>
           {notice ? <Notice title={notice.title}>{notice.body}</Notice> : null}
           <GoogleButton busy={redirecting} disabled={!auth.google.configured} onClick={startGoogle} />
           <OrDivider />
           <form noValidate onSubmit={submit} className="flex flex-col gap-5">
             <div className="flex flex-col gap-3.5">
               <TextField
-                label="Email"
+                label={intl.formatMessage({ id: 'auth.field.email' })}
                 type="email"
                 autoComplete="email"
-                placeholder="you@company.com"
+                placeholder={intl.formatMessage({ id: 'auth.field.emailPlaceholder' })}
                 value={email}
-                error={error === 'emailInvalid' ? AuthCopy.EMAIL_INVALID : null}
+                error={error === 'emailInvalid' ? intl.formatMessage(AuthCopy.EMAIL_INVALID) : null}
                 onChange={(e) => {
                   emailAuth.setDraftEmail(e.target.value);
                   setError(null);
                 }}
               />
               <PasswordField
-                label="Password"
+                label={intl.formatMessage({ id: 'auth.field.password' })}
                 autoComplete="new-password"
                 value={password}
                 invalid={passwordShort}
-                hint={passwordShort ? undefined : AuthCopy.PASSWORD_HINT}
-                error={passwordShort ? AuthCopy.PASSWORD_SHORT : null}
+                hint={passwordShort ? undefined : intl.formatMessage(AuthCopy.PASSWORD_HINT)}
+                error={passwordShort ? intl.formatMessage(AuthCopy.PASSWORD_SHORT) : null}
                 onChange={(e) => {
                   setPassword(e.target.value);
                   setError(null);
@@ -112,17 +117,17 @@ const SignUp = observer(() => {
               />
             </div>
             <Button type="submit" size="l" className="w-full" busy={busy}>
-              {busy ? 'Creating account…' : 'Create account'}
+              {intl.formatMessage({ id: busy ? 'auth.signup.creating' : 'auth.signup.submit' })}
             </Button>
           </form>
-          <AuthSwitch text="Already have an account?">
-            <Link to="/login">Sign in</Link>
+          <AuthSwitch text={intl.formatMessage({ id: 'auth.signup.haveAccount' })}>
+            <Link to="/login">{intl.formatMessage({ id: 'auth.action.signIn' })}</Link>
           </AuthSwitch>
           <AuthLegal />
         </>
       )}
       {/* 两种视图都挂着：02l 的「Send again」还要向它要令牌 */}
-      <Turnstile handle={turnstile} action="sign-up" />
+      <Turnstile handle={turnstile} action={TurnstileAction.SIGN_UP} />
     </AuthPage>
   );
 });

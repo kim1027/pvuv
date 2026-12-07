@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import appRoutes from '@root/config/routes';
 import { PrerenderRoutes } from '@root/scripts/prerender/routes';
+import { PageLanguage } from '@/core/locale/page-language';
 
 /**
  * 路由接线门禁，`bun run routes:check`（在 `bun run lint` 里；照 museify 的 `check-public-routes.ts`）。
@@ -70,6 +71,15 @@ class RouteCheck {
       if (!publicPaths.has(path)) {
         this.errors.push(`${path} is in PrerenderRoutes but is not a public route (missing, or marked ssr: false)`);
       }
+    }
+
+    // 有各语言版本的公开页（`PageLanguage.PUBLIC`，2026-12-07 i18n 第 1 期）必须就是 PrerenderRoutes：漏了的页在中文页上链过去不加 `/zh`
+    const multilingual = new Set(PageLanguage.PUBLIC);
+    for (const path of listed) {
+      if (!multilingual.has(path)) this.errors.push(`${path} is in PrerenderRoutes but not in PageLanguage.PUBLIC (src/core/locale/page-language.ts)`);
+    }
+    for (const path of multilingual) {
+      if (!listed.has(path)) this.errors.push(`PageLanguage.PUBLIC lists ${path} but it is not in PrerenderRoutes`);
     }
   }
 

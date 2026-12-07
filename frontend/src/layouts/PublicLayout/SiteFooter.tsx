@@ -1,5 +1,6 @@
-import { Link } from '@tanstack/react-router';
 import type React from 'react';
+import { useIntl } from 'react-intl';
+import { Link } from '@/core/router';
 import { Kicker } from '@/components/Card';
 import { DocsCatalog } from '@/core/docs/docs-catalog';
 import { SiteConfig } from '@/core/site/config';
@@ -32,67 +33,69 @@ class FooterLink {
  * 同日一句话改成新的首页定位（设计稿原文），去掉「keeps invalid traffic away from your ads」：广告防护上线前公开页不提（用户「AdSense 先不提，
  * 等我们把功能上了」，`docs/product.md`）。
  */
-const SiteFooter = () => (
-  <footer className="border-t border-line bg-surface">
-    <div className="mx-auto flex max-w-[1200px] flex-col gap-7 px-6 pt-10 pb-7">
-      <div className="flex flex-wrap justify-between gap-10">
-        <div className="flex min-w-0 flex-[1_1_260px] flex-col gap-2">
-          <span className="font-display text-lg font-bold text-ink">{SiteConfig.NAME}</span>
-          <span className="max-w-[300px] text-[13px] leading-relaxed text-muted">
-            Web analytics and conversion tracking that count only humans. Bots and crawlers are listed apart, never mixed in.
-          </span>
+const SiteFooter = () => {
+  const intl = useIntl();
+  return (
+    <footer className="border-t border-line bg-surface">
+      <div className="mx-auto flex max-w-[1200px] flex-col gap-7 px-6 pt-10 pb-7">
+        <div className="flex flex-wrap justify-between gap-10">
+          <div className="flex min-w-0 flex-[1_1_260px] flex-col gap-2">
+            <span className="font-display text-lg font-bold text-ink">{SiteConfig.NAME}</span>
+            <span className="max-w-[300px] text-[13px] leading-relaxed text-muted">{intl.formatMessage({ id: 'shell.footer.tagline' })}</span>
+          </div>
+          <div className="grid grid-cols-[repeat(5,minmax(110px,1fr))] gap-6 text-[13px] max-lg:grid-cols-3 max-md:grid-cols-2">
+            <FooterColumn title={intl.formatMessage({ id: 'shell.footer.product' })}>
+              <Link to="/" className={FooterLink.CLASS}>
+                {intl.formatMessage({ id: 'shell.footer.home' })}
+              </Link>
+              <Link to="/pricing" className={FooterLink.CLASS}>
+                {intl.formatMessage({ id: 'shell.footer.pricing' })}
+              </Link>
+              <EntryLink className={FooterLink.CLASS} signedIn={intl.formatMessage({ id: 'shell.entry.openConsole' })}>
+                {intl.formatMessage({ id: 'shell.entry.signIn' })}
+              </EntryLink>
+            </FooterColumn>
+            <FooterColumn title={intl.formatMessage({ id: 'shell.footer.docs' })}>
+              {/*
+                2026-12-07 起五篇文档都列出来，末尾「All docs」到总览（设计稿 W1 页脚只画了 Install guide + All docs；
+                这里多列四篇：页脚是每个公开页都有的站内链接，新文档靠它多一条入链）
+              */}
+              {DocsCatalog.ARTICLES.map((entry) => (
+                <Link key={entry.path} to={entry.path} className={FooterLink.CLASS}>
+                  {intl.formatMessage(entry.nav)}
+                </Link>
+              ))}
+              <Link to={DocsCatalog.HUB.path} className={FooterLink.CLASS}>
+                {intl.formatMessage({ id: 'shell.footer.allDocs' })}
+              </Link>
+            </FooterColumn>
+            <FooterColumn title={intl.formatMessage({ id: 'shell.footer.tools' })}>
+              {ToolCatalog.ALL.map((entry) => (
+                <Link key={entry.path} to={entry.path} className={FooterLink.CLASS}>
+                  {intl.formatMessage(entry.nav)}
+                </Link>
+              ))}
+            </FooterColumn>
+            <FooterColumn title={intl.formatMessage({ id: 'shell.footer.legal' })}>
+              <Link to="/terms" className={FooterLink.CLASS}>
+                {intl.formatMessage({ id: 'shell.footer.terms' })}
+              </Link>
+              <Link to="/privacy" className={FooterLink.CLASS}>
+                {intl.formatMessage({ id: 'shell.footer.privacy' })}
+              </Link>
+            </FooterColumn>
+            <FooterColumn title={intl.formatMessage({ id: 'shell.footer.contact' })}>
+              <a href={`mailto:${SiteConfig.SUPPORT_EMAIL}`}>{SiteConfig.SUPPORT_EMAIL}</a>
+            </FooterColumn>
+          </div>
         </div>
-        <div className="grid grid-cols-[repeat(5,minmax(110px,1fr))] gap-6 text-[13px] max-lg:grid-cols-3 max-md:grid-cols-2">
-          <FooterColumn title="Product">
-            <Link to="/" className={FooterLink.CLASS}>
-              Home
-            </Link>
-            <Link to="/pricing" className={FooterLink.CLASS}>
-              Pricing
-            </Link>
-            <EntryLink className={FooterLink.CLASS} signedIn="Open console">
-              Sign in
-            </EntryLink>
-          </FooterColumn>
-          <FooterColumn title="Docs">
-            {/*
-              2026-12-07 起五篇文档都列出来，末尾「All docs」到总览（设计稿 W1 页脚只画了 Install guide + All docs；
-              这里多列四篇：页脚是每个公开页都有的站内链接，新文档靠它多一条入链）
-            */}
-            {DocsCatalog.ARTICLES.map((entry) => (
-              <Link key={entry.path} to={entry.path} className={FooterLink.CLASS}>
-                {entry.nav}
-              </Link>
-            ))}
-            <Link to={DocsCatalog.HUB.path} className={FooterLink.CLASS}>
-              All docs
-            </Link>
-          </FooterColumn>
-          <FooterColumn title="Tools">
-            {ToolCatalog.ALL.map((entry) => (
-              <Link key={entry.path} to={entry.path} className={FooterLink.CLASS}>
-                {entry.nav}
-              </Link>
-            ))}
-          </FooterColumn>
-          <FooterColumn title="Legal">
-            <Link to="/terms" className={FooterLink.CLASS}>
-              Terms of Service
-            </Link>
-            <Link to="/privacy" className={FooterLink.CLASS}>
-              Privacy Policy
-            </Link>
-          </FooterColumn>
-          <FooterColumn title="Contact">
-            <a href={`mailto:${SiteConfig.SUPPORT_EMAIL}`}>{SiteConfig.SUPPORT_EMAIL}</a>
-          </FooterColumn>
+        {/* 年份与品牌都不是要译的字：照原样拼，各语言同一行 */}
+        <div className="border-t border-line pt-[18px] text-xs text-muted">
+          © {new Date().getFullYear()} {SiteConfig.NAME}
         </div>
       </div>
-      <div className="border-t border-line pt-[18px] text-xs text-muted">
-        © {new Date().getFullYear()} {SiteConfig.NAME}
-      </div>
-    </div>
-  </footer>
-);
+    </footer>
+  );
+};
 
 export default SiteFooter;

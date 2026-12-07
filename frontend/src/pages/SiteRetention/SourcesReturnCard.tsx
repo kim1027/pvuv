@@ -1,4 +1,5 @@
 import type React from 'react';
+import { FormattedMessage, useIntl } from 'react-intl';
 import { Card, CardTitle } from '@/components/Card';
 import { ReportTable } from '@/components/ReportTable';
 import { ReportSearch } from '@/core/report/report-search';
@@ -16,19 +17,21 @@ export const SourcesReturnCard: React.FC<{ who: RetentionWho; cohorts: Retention
   cohorts,
   onFilter,
 }) => {
+  const intl = useIntl();
   const sources = cohorts.sources;
+  const title = intl.formatMessage({ id: 'retention.sources.title' });
   return (
     <Card as="section" aria-labelledby="uv-rsrc" className="flex flex-col gap-3 p-5">
-      <CardTitle id="uv-rsrc">Which sources bring people who come back</CardTitle>
+      <CardTitle id="uv-rsrc">{title}</CardTitle>
       {!sources ? (
         <span className="text-[13px] leading-relaxed text-body">
-          Shows once a cohort has finished its fourth week back. The oldest row in the table above gets there first.
+          <FormattedMessage id="retention.sources.notYet" />
         </span>
       ) : (
         <>
           <ReportTable
-            label="Which sources bring people who come back"
-            columns={RetentionView.SOURCE_COLUMNS}
+            label={title}
+            columns={RetentionView.sourceColumns()}
             rows={sources.rows.map((row) => ({
               key: row.channel,
               cells: [row.channel, row.size, row.back, row.size > 0 ? row.back / row.size : 0],

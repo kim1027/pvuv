@@ -1,5 +1,6 @@
 import type React from 'react';
 import { useState } from 'react';
+import { type IntlShape, useIntl } from 'react-intl';
 import { NumberFormat } from '@/core/format/number-format';
 import { Cx } from '@/core/ui/cx';
 
@@ -157,6 +158,7 @@ const ReportCell: React.FC<{
   /** 只给第一列：这一行能筛选时，标签变成按钮。 */
   onFilter?: (term: string) => void;
 }> = ({ column, value, row, columns, maxShare, onFilter }) => {
+  const intl = useIntl();
   const right = 'flex min-w-0 items-center justify-end gap-2 font-mono';
   switch (column.kind) {
     case 'label': {
@@ -168,7 +170,11 @@ const ReportCell: React.FC<{
           {term && onFilter ? (
             <button
               type="button"
-              title={row.title ? `${row.title} · click to filter` : 'Click to filter by this'}
+              title={
+                row.title
+                  ? intl.formatMessage({ id: 'report.table.filterRow' }, { title: row.title })
+                  : intl.formatMessage({ id: 'report.table.filterThis' })
+              }
               onClick={() => onFilter(term)}
               className="min-w-0 cursor-pointer truncate appearance-none border-0 bg-transparent p-0 text-left font-[inherit] text-[13px] text-ink after:absolute after:inset-0 after:content-['']"
             >
@@ -184,7 +190,7 @@ const ReportCell: React.FC<{
                 tag === 'MOSTLY NOT HUMAN' ? 'border-amber/40 bg-amber-bg text-amber' : 'border-line bg-ground text-muted',
               )}
             >
-              {tag}
+              {intl.formatMessage({ id: ReportTableSort.TAG_MESSAGES[tag] })}
             </span>
           ) : null}
         </td>
@@ -203,7 +209,7 @@ const ReportCell: React.FC<{
     case 'dur':
       return <td className={right}>{NumberFormat.duration(typeof value === 'number' ? value : null)}</td>;
     case 'delta':
-      return <td className={right}>{ReportTableSort.delta(value)}</td>;
+      return <td className={right}>{ReportTableSort.delta(intl, value)}</td>;
     case 'money':
       return <td className={right}>{typeof value === 'number' ? NumberFormat.money(value, column.currency ?? 'USD') : '—'}</td>;
     case 'rate': {
@@ -286,10 +292,19 @@ class ReportTableSort {
     return null;
   }
 
+  /**
+   * 小标的文案（语言包 `report.table.tag.*`）。`RowTag` 本身是判别值不是给人看的字：别的页面的 view model（15.4）直接给 `row.tag`，
+   * 所以取值保持原来的大写英文，只在画的时候换成当前语言。
+   */
+  static readonly TAG_MESSAGES: Readonly<Record<RowTag, string>> = {
+    'MOSTLY NOT HUMAN': 'report.table.tag.mostlyNotHuman',
+    'FEW VISITS': 'report.table.tag.fewVisits',
+  };
+
   /** `▲ 12%` / `▼ 8%`，不上色（设计稿 04 / 12.1：涨跌本身不是好坏）；上一周期为 0 → `new`。 */
-  static delta(value: CellValue): string {
+  static delta(intl: IntlShape, value: CellValue): string {
     if (!value || typeof value !== 'object') return '—';
-    if (value.prev === 0) return value.cur > 0 ? 'new' : '—';
+    if (value.prev === 0) return value.cur > 0 ? intl.formatMessage({ id: 'report.table.delta.new' }) : '—';
     const change = (value.cur - value.prev) / value.prev;
     if (Math.abs(change) < 0.005) return '0%';
     return `${change > 0 ? '▲' : '▼'} ${Math.round(Math.abs(change) * 100)}%`;

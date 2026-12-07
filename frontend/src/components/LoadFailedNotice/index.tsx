@@ -1,4 +1,5 @@
 import type React from 'react';
+import { FormattedMessage } from 'react-intl';
 import { Button } from '@/components/Button';
 import { Notice } from '@/components/Notice';
 import type { DashboardFailure } from '@/stores/dashboard';
@@ -16,11 +17,10 @@ export const LoadFailedNotice: React.FC<{ title: string; failure: DashboardFailu
     title={title}
     action={
       <Button kind="ghost" onClick={onRetry}>
-        Try again
+        <FormattedMessage id="common.tryAgain" />
       </Button>
     }
   >
-    {failure === 'unreachable' ? 'The server didn’t answer in time.' : 'The server hit an error while counting.'} Your data is safe —
-    collection keeps running.
+    <FormattedMessage id={failure === 'unreachable' ? 'common.loadFailed.unreachable' : 'common.loadFailed.server'} />
   </Notice>
 );

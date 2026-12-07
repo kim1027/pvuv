@@ -1,6 +1,7 @@
 import { HttpClient } from '@uvmeter/http-client';
 import { inject, injectable } from '@uvmeter/ioc';
 import { makeAutoObservable, runInAction } from 'mobx';
+import { AppLocale } from '@/core/locale';
 import type { UtmFields } from '@/core/tools/domain';
 import { UtmLink } from '@/core/tools/utm-link';
 import { ToolsRepository } from '@/repositories/tools/tools.repository';
@@ -21,8 +22,6 @@ export class UtmBuilderStore {
   private static readonly CHECK_DELAY_MS = 300;
   /** 后端「地址不合法」的业务码（code 40051），工具接口唯一会回的业务失败；与源站登记的 errcode 逐字一致。 */
   private static readonly URL_INVALID = 'ERR_TOOL_URL_INVALID';
-  /** 设计稿 T1a 的原句。 */
-  private static readonly ADDRESS_FORMAT = 'Enter the full page address, starting with https:// — for example https://example.com/pricing.';
 
   fields: UtmFields = UtmLink.EMPTY;
   channel: ChannelState = { kind: 'idle' };
@@ -47,11 +46,11 @@ export class UtmBuilderStore {
   }
 
   /**
-   * 网址框下的就地错误（设计稿 T1a）：本地就看得出不是完整的 http(s) 网址时用设计稿那句；本地放过、后端说不合法时（如超过 2048 字节）用后端那句。
-   * 没有错误为 null（显示网址框的说明）。
+   * 网址框下的就地错误（设计稿 T1a）：本地就看得出不是完整的 http(s) 网址时用设计稿那句（语言包 `tools.utm.form.addressFormat`）；
+   * 本地放过、后端说不合法时（如超过 2048 字节）用后端那句。没有错误为 null（显示网址框的说明）。
    */
   get addressError(): string | null {
-    if (this.link.address === 'invalid') return UtmBuilderStore.ADDRESS_FORMAT;
+    if (this.link.address === 'invalid') return AppLocale.intl().formatMessage({ id: 'tools.utm.form.addressFormat' });
     return this.channel.kind === 'rejected' ? this.channel.message : null;
   }
 

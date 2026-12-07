@@ -1,3 +1,4 @@
+import type { IntlShape } from 'react-intl';
 import { type Plan, PlanCatalog } from '@/core/billing/plan-catalog';
 import { DateFormat, NumberFormat } from '@/core/format/number-format';
 import { SiteConfig } from '@/core/site/config';
@@ -15,6 +16,7 @@ export type FreeBetaPhase = 'open' | 'ending' | 'ended' | 'off';
 /**
  * 免费内测的状态与文案。**内测的话只在这里写一遍**：定价页横幅与问答（07d–07f）、Plan & usage（10j / 10k）、侧栏、
  * 控制台通知条都从这里取，改一处全改（设计稿 MainV2 的 `betaCopy()`，同样的理由）。
+ * 文案在语言包 `plans.beta.*`（2026-12-07 i18n 第 1 期）；定价页是公开页、语言跟着地址走，所以各方法的 `intl` 由调用方给。
  *
  * 承诺的边界（2026-12-04 产品负责人「提前一个月告诉用户，结束后回落到 Free」「1 不发邮件 2 不给缓冲」）：
  * 说「至少提前一个月、在本页和账号里告诉你」，不说邮件；说结束后回到 Free，不说缓冲期；不写还没定的结束日期。
@@ -40,33 +42,32 @@ export class FreeBeta {
   }
 
   /** 横幅标题（定价页 07d–07f；Plan & usage 10j 也用它）。 */
-  get title(): string {
-    return this.phase === 'ending' ? `${SiteConfig.NAME} is free until ${this.endsText}` : `${SiteConfig.NAME} is free while it’s in beta`;
+  title(intl: IntlShape): string {
+    if (this.phase === 'ending') return intl.formatMessage({ id: 'plans.beta.title.ending' }, { brand: SiteConfig.NAME, date: this.endsText });
+    return intl.formatMessage({ id: 'plans.beta.title.open' }, { brand: SiteConfig.NAME });
   }
 
   /** 横幅正文。 */
-  get body(): string {
-    if (this.phase === 'ending') {
-      return `That’s when the beta ends. After that, accounts move to ${FreeBeta.freeTerms()} and the plans below can be chosen. Sites you already have keep collecting.`;
-    }
-    return 'Every feature, with no card, no checkout and no pageview or site limits. We’ll tell you at least a month before the beta ends; after that, accounts move to Free and the plans below apply.';
+  body(intl: IntlShape): string {
+    if (this.phase === 'ending') return intl.formatMessage({ id: 'plans.beta.body.ending' }, { free: FreeBeta.freeTerms(intl) });
+    return intl.formatMessage({ id: 'plans.beta.body.open' });
   }
 
   /**
    * 定价页问答的第一条。**不进 FAQPage 结构化数据**：内测状态是浏览器里从 `/auth/me` 拿到后才知道的，
    * 预渲染与实时 SSR 的 HTML 里没有它，结构化数据只能与预渲染出来的问答一致。
    */
-  get faq(): FaqItem {
-    const question = `Is ${SiteConfig.NAME} free right now?`;
+  faq(intl: IntlShape): FaqItem {
+    const question = intl.formatMessage({ id: 'plans.beta.faq.question' }, { brand: SiteConfig.NAME });
     if (this.phase === 'ending') {
       return {
         question,
-        answer: `Yes, until ${this.endsText}, when the beta ends. After that your account moves to ${FreeBeta.freeTerms()}. Sites you already have keep collecting, and you can choose a paid plan any time from ${this.endsText}.`,
+        answer: intl.formatMessage({ id: 'plans.beta.faq.answer.ending' }, { date: this.endsText, free: FreeBeta.freeTerms(intl) }),
       };
     }
     return {
       question,
-      answer: `Yes. While ${SiteConfig.NAME} is in beta, every account gets every feature at no charge, with no card, no checkout and no pageview or site limits. We’ll tell you at least a month before the beta ends, on this page and in your account. After it ends, your account moves to ${FreeBeta.freeTerms()} and you can choose a paid plan any time.`,
+      answer: intl.formatMessage({ id: 'plans.beta.faq.answer.open' }, { brand: SiteConfig.NAME, free: FreeBeta.freeTerms(intl) }),
     };
   }
 
@@ -75,15 +76,15 @@ export class FreeBeta {
    * 照它自己的套餐 —— 设计稿只画了 Free，对付费账号也说「回到 Free」是错话。
    * @param plan 账号真实的套餐（`/billing/subscription` 的 `plan`）；还没加载到时按 Free 说
    */
-  static afterText(plan: Plan | null): string {
-    if (plan && plan.id !== 'free') return `your ${plan.name} plan applies`;
+  static afterText(intl: IntlShape, plan: Plan | null): string {
+    if (plan && plan.id !== 'free') return intl.formatMessage({ id: 'plans.beta.after.paid' }, { plan: plan.name });
     const free = PlanCatalog.free();
-    return `your account is on Free: ${NumberFormat.int(free.pageviews)} human pageviews a month and up to ${free.sites} sites`;
+    return intl.formatMessage({ id: 'plans.beta.after.free' }, { pageviews: NumberFormat.int(free.pageviews), sites: free.sites });
   }
 
   /** 「Free (10,000 human pageviews a month, up to 2 sites)」：数字取套餐目录。 */
-  static freeTerms(): string {
+  static freeTerms(intl: IntlShape): string {
     const free = PlanCatalog.free();
-    return `Free (${NumberFormat.int(free.pageviews)} human pageviews a month, up to ${free.sites} sites)`;
+    return intl.formatMessage({ id: 'plans.beta.freeTerms' }, { pageviews: NumberFormat.int(free.pageviews), sites: free.sites });
   }
 }

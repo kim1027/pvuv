@@ -1,4 +1,5 @@
-import { Link } from '@tanstack/react-router';
+import { type MessageDescriptor, useIntl } from 'react-intl';
+import { Link } from '@/core/router';
 import { ButtonStyle } from '@/components/Button';
 import { Logo } from '@/components/Logo';
 import { ThemeToggle } from '@/components/ThemeToggle';
@@ -14,10 +15,10 @@ import type { PublicArea } from '@/layouts/PublicLayout/public-area';
  * 「Docs」2026-12-07 起指向 `/docs` 总览（原来直接是安装指南：那时只有一篇文档）。
  */
 class HeaderNav {
-  static readonly LINKS: ReadonlyArray<{ area: PublicArea; to: '/' | DocsPath | '/pricing'; label: string }> = [
-    { area: 'home', to: '/', label: 'Product' },
-    { area: 'docs', to: DocsCatalog.HUB.path, label: 'Docs' },
-    { area: 'pricing', to: '/pricing', label: 'Pricing' },
+  static readonly LINKS: ReadonlyArray<{ area: PublicArea; to: '/' | DocsPath | '/pricing'; label: MessageDescriptor }> = [
+    { area: 'home', to: '/', label: { id: 'shell.header.product' } },
+    { area: 'docs', to: DocsCatalog.HUB.path, label: { id: 'shell.header.docs' } },
+    { area: 'pricing', to: '/pricing', label: { id: 'shell.header.pricing' } },
   ];
 }
 
@@ -30,37 +31,45 @@ class HeaderNav {
  *
  * 高度 73px（上下 14px 内边距 + 44px 按钮 + 1px 底边）：`PublicLayout` 的锚点 scroll-margin 依赖它，改高度要同步那里。
  */
-const SiteHeader = ({ current }: { current: PublicArea }) => (
-  <header className="sticky top-0 z-10 border-b border-line bg-ground/90 backdrop-blur-md">
-    <nav aria-label="Main" className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-6 px-6 py-3.5">
-      <Link to="/" aria-label={`${SiteConfig.NAME} home`} className="no-underline">
-        <Logo />
-      </Link>
-      <div className="flex flex-auto flex-wrap gap-[22px] text-sm">
-        {HeaderNav.LINKS.map((link) => {
-          const on = link.area === current;
-          return (
-            <Link
-              key={link.area}
-              to={link.to}
-              aria-current={on ? 'page' : undefined}
-              className={Cx.join(
-                'decoration-2 underline-offset-[6px]',
-                on ? 'text-brand-text underline' : 'text-body no-underline hover:text-ink',
-              )}
-            >
-              {link.label}
-            </Link>
-          );
-        })}
-      </div>
-      <ThemeToggle />
-      <EntryLink className="text-sm font-medium text-ink no-underline hover:text-ink" signedIn="Open console">
-        Sign in
-      </EntryLink>
-      <EntryLink className={`${ButtonStyle.of('primary', 'm')} no-underline hover:text-on-brand`}>Get started →</EntryLink>
-    </nav>
-  </header>
-);
+const SiteHeader = ({ current }: { current: PublicArea }) => {
+  const intl = useIntl();
+  return (
+    <header className="sticky top-0 z-10 border-b border-line bg-ground/90 backdrop-blur-md">
+      <nav aria-label={intl.formatMessage({ id: 'shell.header.navLabel' })} className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-6 px-6 py-3.5">
+        <Link to="/" aria-label={intl.formatMessage({ id: 'shell.header.homeLabel' }, { brand: SiteConfig.NAME })} className="no-underline">
+          <Logo />
+        </Link>
+        <div className="flex flex-auto flex-wrap gap-[22px] text-sm">
+          {HeaderNav.LINKS.map((link) => {
+            const on = link.area === current;
+            return (
+              <Link
+                key={link.area}
+                to={link.to}
+                aria-current={on ? 'page' : undefined}
+                className={Cx.join(
+                  'decoration-2 underline-offset-[6px]',
+                  on ? 'text-brand-text underline' : 'text-body no-underline hover:text-ink',
+                )}
+              >
+                {intl.formatMessage(link.label)}
+              </Link>
+            );
+          })}
+        </div>
+        <ThemeToggle />
+        <EntryLink
+          className="text-sm font-medium text-ink no-underline hover:text-ink"
+          signedIn={intl.formatMessage({ id: 'shell.entry.openConsole' })}
+        >
+          {intl.formatMessage({ id: 'shell.entry.signIn' })}
+        </EntryLink>
+        <EntryLink className={`${ButtonStyle.of('primary', 'm')} no-underline hover:text-on-brand`}>
+          {intl.formatMessage({ id: 'shell.header.getStarted' })}
+        </EntryLink>
+      </nav>
+    </header>
+  );
+};
 
 export default SiteHeader;

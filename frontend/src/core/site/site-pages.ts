@@ -1,18 +1,23 @@
-/** 站点下的一个页面在导航里的样子。 */
+import type { MessageDescriptor } from 'react-intl';
+
+/**
+ * 站点下的一个页面在导航里的样子。文字在语言包 `console.sitePage.<key>.*`（2026-12-07 i18n 第 1 期），这里只放 key：
+ * 组件里 `intl.formatMessage(page.label)`。
+ */
 export interface SitePage {
   key: SitePageKey;
   /** 侧栏与面包屑里的名字，也是报表页的标题（W3：报表不在别处重复自己的名字）。 */
-  label: string;
+  label: MessageDescriptor;
   /** 设计稿编号。 */
   num: string;
   group: 'ANALYTICS' | 'CONVERSIONS' | 'SITE';
-  /** 报表标题下面那一行（「站点名 · purpose」）。 */
-  purpose: string;
+  /** 报表标题下面那一行（「站点名 · purpose」）；04 与设置页没有。 */
+  purpose?: MessageDescriptor;
   to: SitePagePath;
   /** 走 W3 页头、认地址里的周期与筛选（11–15）；04 与设置页不认。 */
   report: boolean;
   /** W3 页头右边那个主按钮的字（设计稿 SITE_PAGES 的 `action`）；做什么由页面给。 */
-  action?: string;
+  action?: MessageDescriptor;
 }
 
 export type SitePageKey = 'overview' | 'pages' | 'sources' | 'audience' | 'quality' | 'goals' | 'funnels' | 'retention' | 'settings';
@@ -38,73 +43,73 @@ export type SitePagePath =
  */
 export class SitePages {
   static readonly ALL: readonly SitePage[] = [
-    { key: 'overview', label: 'Overview', num: '04', group: 'ANALYTICS', purpose: '', to: '/sites/$siteId', report: false },
+    { key: 'overview', label: { id: 'console.sitePage.overview' }, num: '04', group: 'ANALYTICS', to: '/sites/$siteId', report: false },
     {
       key: 'pages',
-      label: 'Pages',
+      label: { id: 'console.sitePage.pages' },
       num: '11',
       group: 'ANALYTICS',
-      purpose: 'which pages people read, where they land and where they leave',
+      purpose: { id: 'console.sitePage.pages.purpose' },
       to: '/sites/$siteId/pages',
       report: true,
     },
     {
       key: 'sources',
-      label: 'Sources',
+      label: { id: 'console.sitePage.sources' },
       num: '12',
       group: 'ANALYTICS',
-      purpose: 'where human visitors come from, by channel, site and campaign',
+      purpose: { id: 'console.sitePage.sources.purpose' },
       to: '/sites/$siteId/sources',
       report: true,
     },
     {
       key: 'audience',
-      label: 'Audience',
+      label: { id: 'console.sitePage.audience' },
       num: '13',
       group: 'ANALYTICS',
-      purpose: 'where people are and what they read on',
+      purpose: { id: 'console.sitePage.audience.purpose' },
       to: '/sites/$siteId/audience',
       report: true,
     },
     {
       key: 'quality',
-      label: 'Traffic quality',
+      label: { id: 'console.sitePage.quality' },
       num: '14',
       group: 'ANALYTICS',
-      purpose: 'how much of the traffic is human, where the rest comes from and why it was caught',
+      purpose: { id: 'console.sitePage.quality.purpose' },
       to: '/sites/$siteId/quality',
       report: true,
     },
     {
       key: 'goals',
-      label: 'Goals',
+      label: { id: 'console.sitePage.goals' },
       num: '15',
       group: 'CONVERSIONS',
-      purpose: 'what counts as a conversion, how many humans convert, and which sources bring them',
+      purpose: { id: 'console.sitePage.goals.purpose' },
       to: '/sites/$siteId/goals',
       report: true,
-      action: '+ New goal',
+      action: { id: 'console.sitePage.goals.action' },
     },
     {
       key: 'funnels',
-      label: 'Funnels',
+      label: { id: 'console.sitePage.funnels' },
       num: '16',
       group: 'CONVERSIONS',
-      purpose: 'the steps to a conversion and where people drop out',
+      purpose: { id: 'console.sitePage.funnels.purpose' },
       to: '/sites/$siteId/funnels',
       report: true,
-      action: '+ New funnel',
+      action: { id: 'console.sitePage.funnels.action' },
     },
     {
       key: 'retention',
-      label: 'Retention',
+      label: { id: 'console.sitePage.retention' },
       num: '17',
       group: 'CONVERSIONS',
-      purpose: 'whether people come back, and which sources bring the ones who do',
+      purpose: { id: 'console.sitePage.retention.purpose' },
       to: '/sites/$siteId/retention',
       report: true,
     },
-    { key: 'settings', label: 'Settings & code', num: '05', group: 'SITE', purpose: '', to: '/sites/$siteId/settings', report: false },
+    { key: 'settings', label: { id: 'console.sitePage.settings' }, num: '05', group: 'SITE', to: '/sites/$siteId/settings', report: false },
   ];
 
   static of(key: SitePageKey): SitePage {

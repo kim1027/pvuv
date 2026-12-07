@@ -1,6 +1,7 @@
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { observer } from 'mobx-react';
 import { useEffect } from 'react';
+import { useIntl } from 'react-intl';
 import { Card } from '@/components/Card';
 import { LoadFailedNotice } from '@/components/LoadFailedNotice';
 import { ReportHeader } from '@/components/ReportHeader';
@@ -28,6 +29,7 @@ const SiteGoals = observer(() => {
   const { siteId } = useParams({ strict: false }) as { siteId: string };
   const search = useSearch({ strict: false }) as GoalsSearchState;
   const navigate = useNavigate();
+  const intl = useIntl();
   const { goals, goalEditor, sites } = useStores();
   const site = sites.find(siteId);
   const page = SitePages.of('goals');
@@ -55,7 +57,9 @@ const SiteGoals = observer(() => {
   const data = goals.status === 'ready' ? goals.data : null;
   const selected = goals.selected;
   const detail = data?.selected ?? null;
-  const previousSpan = detail ? GoalView.previousSpan(detail.daily) : 'the period before';
+  const previousSpan = detail ? GoalView.previousSpan(detail.daily) : intl.formatMessage({ id: 'report.period.before' });
+  const label = intl.formatMessage(page.label);
+  const action = page.action ? intl.formatMessage(page.action) : null;
   const suggestions = data ? GoalView.suggestions(data) : [];
   const editGoal = (goalId: string) => {
     const goal = data?.goals.find((item) => item.goal_id === goalId);
@@ -63,21 +67,21 @@ const SiteGoals = observer(() => {
   };
 
   return (
-    <main data-screen-label={`${page.num} ${page.label}`} className="flex flex-col gap-5 px-8 py-7">
+    <main data-screen-label={`${page.num} ${label}`} className="flex flex-col gap-5 px-8 py-7">
       <ReportHeader
-        title={page.label}
+        title={label}
         siteName={site?.name ?? '…'}
-        purpose={page.purpose}
+        purpose={page.purpose ? intl.formatMessage(page.purpose) : ''}
         days={days}
         onDays={(next) => go(ReportSearch.withDays(search, next))}
         filters={filters}
         onRemoveFilter={(term) => go(ReportSearch.withoutFilter(search, term))}
-        action={page.action ? { label: page.action, onClick: () => goalEditor.openNew(siteId, 'event') } : undefined}
+        action={action ? { label: action, onClick: () => goalEditor.openNew(siteId, 'event') } : undefined}
       />
 
       {goals.status === 'error' ? (
         <div data-screen-label="15e Couldn't load">
-          <LoadFailedNotice title="Couldn’t load your goals" failure={goals.failure} onRetry={goals.retry} />
+          <LoadFailedNotice title={intl.formatMessage({ id: 'goals.loadFailed' })} failure={goals.failure} onRetry={goals.retry} />
         </div>
       ) : null}
       {goals.status === 'loading' ? <GoalsSkeleton /> : null}

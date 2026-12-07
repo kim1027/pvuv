@@ -1,6 +1,5 @@
 import { DocsArticleSeo } from '@/core/docs/docs-article-seo';
 import { DocsCatalog } from '@/core/docs/docs-catalog';
-import { SiteConfig } from '@/core/site/config';
 
 /**
  * 文档「Signed-in users & retention」的 `<head>`（2026-12-07；选词见 `docs/seo/2026-12-07-docs-guides-serp.md`）。
@@ -14,10 +13,9 @@ import { SiteConfig } from '@/core/site/config';
 export const DocsUsersSeo = new DocsArticleSeo(
   {
     path: DocsCatalog.USERS.path,
-    title: `Track Logged-in Users and Retention — ${SiteConfig.NAME}`,
-    h1: `Track logged-in users and retention in ${SiteConfig.NAME}`,
-    description:
-      'Call identify after sign-in to follow people across devices, then read weekly cohorts to see who comes back. Humans only, no personal data.',
+    title: { id: 'docs.users.seo.title' },
+    h1: { id: 'docs.users.seo.h1' },
+    description: { id: 'docs.users.seo.description' },
     updated: '2026-12-07',
   },
   DocsCatalog.USERS,

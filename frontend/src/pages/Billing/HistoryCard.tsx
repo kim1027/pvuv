@@ -1,3 +1,4 @@
+import { FormattedMessage, useIntl } from 'react-intl';
 import { Card, Kicker } from '@/components/Card';
 import { DateFormat, NumberFormat } from '@/core/format/number-format';
 import { Cx } from '@/core/ui/cx';
@@ -14,11 +15,14 @@ import type { MonthUsage } from '@/repositories/billing/schema';
  * @param limit 当前套餐每月的量；内测时为 null
  */
 const HistoryCard = ({ history, limit }: { history: MonthUsage[]; limit: number | null }) => {
+  const intl = useIntl();
   const busiest = Math.max(1, ...history.map((month) => month.pageviews));
   const scale = limit ?? busiest;
   return (
-    <Card as="section" aria-label="Last 6 months" className="flex flex-col gap-3 p-5">
-      <Kicker tone="muted">Last 6 months</Kicker>
+    <Card as="section" aria-label={intl.formatMessage({ id: 'billing.history.kicker' })} className="flex flex-col gap-3 p-5">
+      <Kicker tone="muted">
+        <FormattedMessage id="billing.history.kicker" />
+      </Kicker>
       <div className="grid grid-cols-6 gap-2.5">
         {history.map((month, i) => {
           const pct = Math.round((month.pageviews / scale) * 100);
@@ -34,16 +38,17 @@ const HistoryCard = ({ history, limit }: { history: MonthUsage[]; limit: number 
               </div>
               <span className="text-xs text-ink">{DateFormat.billingMonth(month.month).name}</span>
               <span className={Cx.join('truncate text-[11px]', over ? 'text-red' : 'text-muted')}>
-                {limit === null ? NumberFormat.int(month.pageviews) : `${pct}%${over ? ' · over' : ''}`}
+                {limit === null
+                  ? NumberFormat.int(month.pageviews)
+                  : // 百分比按字符串传：原来是 `${pct}%` 手拼，没有千分位
+                    intl.formatMessage({ id: over ? 'billing.history.pctOver' : 'billing.history.pct' }, { pct: String(pct) })}
               </span>
             </div>
           );
         })}
       </div>
       <span className="text-xs text-muted">
-        {limit === null
-          ? 'Bars are human pageviews per month, against your busiest month. Nothing is capped during the beta.'
-          : 'Bars are human pageviews against your current plan.'}
+        <FormattedMessage id={limit === null ? 'billing.history.noteBeta' : 'billing.history.notePlan'} />
       </span>
     </Card>
   );

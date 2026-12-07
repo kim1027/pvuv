@@ -1,4 +1,6 @@
+import type { IntlShape } from 'react-intl';
 import { DocsCatalog } from '@/core/docs/docs-catalog';
+import { AppLocale } from '@/core/locale';
 import { SiteConfig } from '@/core/site/config';
 import { PublicHead } from '@/core/site/public-head';
 import { StructuredData } from '@/core/site/structured-data';
@@ -9,28 +11,34 @@ import { StructuredData } from '@/core/site/structured-data';
  * title 品牌在前（导航页，搜的人搜的是品牌）。
  *
  * 结构化数据：CollectionPage + ItemList（五篇文档）+ BreadcrumbList（首页 › Docs）。不加 FAQPage、不加 TechArticle（它不是文章）。
+ * title / H1 / description 在语言包 `docs.hub.*`（2026-12-07 i18n 第 1 期）；`head()` 按地址取语言（`AppLocale.forPage`）。
  */
 export class DocsHubSeo {
-  static readonly TITLE = `${SiteConfig.NAME} Docs: Install, Goals, Funnels and Reports`;
-  static readonly H1 = `${SiteConfig.NAME} docs`;
-  static readonly DESCRIPTION = `Guides for ${SiteConfig.NAME}: add the script, track goals and revenue, set up funnels, follow signed-in users and read your traffic and bot reports.`;
+  static readonly PATH = DocsCatalog.HUB.path;
   /** 与页面「Updated」、sitemap lastmod 一致 */
   static readonly UPDATED = '2026-12-07';
 
+  /** 唯一的 H1（页面上与 CollectionPage 的 name 同一句）。 */
+  static h1(intl: IntlShape): string {
+    return intl.formatMessage({ id: 'docs.hub.h1' }, { brand: SiteConfig.NAME });
+  }
+
   static head() {
-    const path = DocsCatalog.HUB.path;
+    const path = DocsHubSeo.PATH;
+    const intl = AppLocale.forPage(path);
+    const description = intl.formatMessage({ id: 'docs.hub.description' }, { brand: SiteConfig.NAME });
     return PublicHead.of({
       path,
-      title: DocsHubSeo.TITLE,
-      description: DocsHubSeo.DESCRIPTION,
+      title: intl.formatMessage({ id: 'docs.hub.title' }, { brand: SiteConfig.NAME }),
+      description,
       jsonLd: [
         StructuredData.collectionPage(
           path,
-          DocsHubSeo.H1,
-          DocsHubSeo.DESCRIPTION,
-          DocsCatalog.ARTICLES.map((entry) => ({ name: entry.nav, path: entry.path })),
+          DocsHubSeo.h1(intl),
+          description,
+          DocsCatalog.ARTICLES.map((entry) => ({ name: intl.formatMessage(entry.nav), path: entry.path })),
         ),
-        StructuredData.breadcrumb([{ name: 'Docs', path }]),
+        StructuredData.breadcrumb([{ name: intl.formatMessage({ id: 'docs.layout.breadcrumb' }), path }]),
       ],
     });
   }

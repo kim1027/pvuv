@@ -1,4 +1,5 @@
 import type React from 'react';
+import { useIntl } from 'react-intl';
 import { Card, CardTitle } from '@/components/Card';
 import { NumberFormat } from '@/core/format/number-format';
 
@@ -19,6 +20,7 @@ export const TopList: React.FC<{ title: string; headLabel: string; rows: TopList
   rows,
   footnote,
 }) => {
+  const intl = useIntl();
   const max = rows[0]?.pageviews ?? 0;
   const id = `uv-top-${title.toLowerCase().replace(/\s+/g, '-')}`;
   return (
@@ -26,9 +28,9 @@ export const TopList: React.FC<{ title: string; headLabel: string; rows: TopList
       <CardTitle id={id}>{title}</CardTitle>
       <div className="flex justify-between border-b border-line2 pb-2 font-mono text-[10px] tracking-[0.08em] text-muted">
         <span>{headLabel}</span>
-        <span>VISITORS · VIEWS</span>
+        <span>{intl.formatMessage({ id: 'report.topList.head' })}</span>
       </div>
-      {rows.length === 0 ? <span className="text-[13px] text-muted">Nothing in this period.</span> : null}
+      {rows.length === 0 ? <span className="text-[13px] text-muted">{intl.formatMessage({ id: 'report.topList.empty' })}</span> : null}
       {rows.map((row) => (
         <div key={row.key} className="flex flex-col gap-1">
           <div className="flex justify-between gap-3 text-[13px]">

@@ -1,3 +1,4 @@
+import { FormattedMessage } from 'react-intl';
 import { SiteConfig } from '@/core/site/config';
 import DocsLayout from '@/layouts/DocsLayout';
 import { DocsGoalsContent } from '@/pages/DocsGoals/content';
@@ -17,9 +18,7 @@ const DocsGoals = () => (
     toc={DocsGoalsContent.TOC}
     lead={
       <p>
-        In {SiteConfig.NAME}, you track conversion goals on your site’s <strong className="text-ink">Goals</strong> page: turn a page people reach or an
-        event your site sends into a goal, and see conversions, conversion rate, revenue and the sources behind them. Only pageviews and events
-        labelled clean count; those labelled bot or suspect are listed apart, never added in.
+        <FormattedMessage id="docs.goals.lead" values={{ brand: SiteConfig.NAME }} />
       </p>
     }
   >

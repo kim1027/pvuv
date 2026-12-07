@@ -1,6 +1,8 @@
-import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
+import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { observer } from 'mobx-react';
 import { useEffect } from 'react';
+import { type IntlShape, useIntl } from 'react-intl';
+import { Link } from '@/core/router';
 import { Button } from '@/components/Button';
 import { Card, Kicker } from '@/components/Card';
 import { LoadFailedNotice } from '@/components/LoadFailedNotice';
@@ -25,6 +27,7 @@ const SiteReport = observer(({ kind }: { kind: ReportKind }) => {
   const { siteId } = useParams({ strict: false }) as { siteId: string };
   const search = useSearch({ strict: false }) as ReportSearchState;
   const navigate = useNavigate();
+  const intl = useIntl();
   const { report, sites } = useStores();
   const site = sites.find(siteId);
   const page = SitePages.of(kind);
@@ -44,12 +47,14 @@ const SiteReport = observer(({ kind }: { kind: ReportKind }) => {
   const data = report.status === 'ready' && report.data?.kind === kind ? report.data : null;
   const state = data ? SiteReportState.of(data, filters.length > 0) : null;
 
+  const label = intl.formatMessage(page.label);
+
   return (
-    <main data-screen-label={`${page.num} ${page.label}`} className="flex flex-col gap-5 px-8 py-7">
+    <main data-screen-label={`${page.num} ${label}`} className="flex flex-col gap-5 px-8 py-7">
       <ReportHeader
-        title={page.label}
+        title={label}
         siteName={site?.name ?? '…'}
-        purpose={page.purpose}
+        purpose={page.purpose ? intl.formatMessage(page.purpose) : ''}
         days={days}
         onDays={(next) => go(ReportSearch.withDays(search, next))}
         filters={filters}
@@ -57,18 +62,20 @@ const SiteReport = observer(({ kind }: { kind: ReportKind }) => {
       />
 
       {report.status === 'error' ? (
-        <LoadFailedNotice title={`Couldn’t load ${page.label}`} failure={report.failure} onRetry={report.retry} />
+        <LoadFailedNotice
+          title={intl.formatMessage({ id: 'report.page.loadFailed' }, { page: label })}
+          failure={report.failure}
+          onRetry={report.retry}
+        />
       ) : null}
       {report.status === 'loading' ? <ReportSkeleton /> : null}
       {state === 'empty' ? (
         <Card as="section" data-screen-label={`${page.num}a No data yet`} className="flex max-w-[760px] flex-col gap-2.5 p-7">
-          <Kicker>No data yet</Kicker>
-          <h2 className="m-0 font-display text-xl font-bold text-ink">No visits in this period</h2>
-          <p className="m-0 text-sm leading-relaxed">
-            No visit has arrived in the last {days} days. Once the code is on your pages, new visits show up within a minute.
-          </p>
+          <Kicker>{intl.formatMessage({ id: 'report.page.empty.kicker' })}</Kicker>
+          <h2 className="m-0 font-display text-xl font-bold text-ink">{intl.formatMessage({ id: 'report.page.empty.title' })}</h2>
+          <p className="m-0 text-sm leading-relaxed">{intl.formatMessage({ id: 'report.page.empty.text' }, { days })}</p>
           <Link to="/sites/$siteId/settings" params={{ siteId }} className="text-[13px] font-semibold">
-            Check the embed code
+            {intl.formatMessage({ id: 'report.page.empty.settings' })}
           </Link>
         </Card>
       ) : null}
@@ -78,11 +85,13 @@ const SiteReport = observer(({ kind }: { kind: ReportKind }) => {
           className="flex flex-wrap items-center justify-between gap-4 rounded-card border border-dashed border-field p-6"
         >
           <div className="flex flex-col gap-1">
-            <span className="text-[15px] font-semibold text-ink">No human visits match {filters.map(ReportLabels.chip).join(' and ')}</span>
-            <span className="text-[13px]">Filters combine with AND. Remove one to widen the view.</span>
+            <span className="text-[15px] font-semibold text-ink">
+              {intl.formatMessage({ id: 'report.page.noMatch.title' }, { filters: FilterChips.joined(intl, filters) })}
+            </span>
+            <span className="text-[13px]">{intl.formatMessage({ id: 'report.page.noMatch.text' })}</span>
           </div>
           <Button kind="ghost" onClick={() => go({ ...search, filter: undefined })}>
-            Clear filters
+            {intl.formatMessage({ id: 'report.page.noMatch.clear' })}
           </Button>
         </section>
       ) : null}
@@ -128,6 +137,20 @@ class SiteReportState {
     const totals = data.report.totals;
     if (filtered) return totals.visitors > 0 ? 'ready' : 'noMatch';
     return totals.all_visitors > 0 ? 'ready' : 'empty';
+  }
+}
+
+/** 11d 那句里的筛选：胶囊文字两两用「{left} and {right}」连起来（筛选之间是 AND）。 */
+class FilterChips {
+  /**
+   * 不用 `Intl.ListFormat`：它的英文连接是「a, b, and c」，原来写的是「a and b and c」（逐字不变）；
+   * 每一对走语言包，译文可以换连接词。
+   */
+  static joined(intl: IntlShape, filters: readonly string[]): string {
+    const chips = filters.map((term) => ReportLabels.chip(term));
+    // 11d 只在带筛选时出现；空数组的 reduce 没有初值会抛错，挡一下
+    if (chips.length === 0) return '';
+    return chips.reduce((left, right) => intl.formatMessage({ id: 'report.page.noMatch.and' }, { left, right }));
   }
 }
 

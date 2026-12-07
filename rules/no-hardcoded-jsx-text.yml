@@ -1,0 +1,32 @@
+# 编码规范（2026-12-07 i18n 第 1 期，系统设计 docs/design/2026-12-07-i18n-zh.md §3「写死文案拦截」）：
+# 界面上的字一律进语言包 frontend/src/locales/en/<模块>.ts，组件里用 react-intl（useIntl().formatMessage / <FormattedMessage>）。
+# 拦 pages / layouts / components 里 JSX 的英文文本节点，以及给人看的属性（aria-label、placeholder、title、alt、label 与组件的文案类 prop）
+# 写成字面量（字符串或带字母的模板字符串）。
+# 白名单不在这里开：品牌名、代码示例、设计稿的等宽标签这类不译的字走常量（SiteConfig.NAME、代码片段常量），不写字面量。
+# 只有符号（→ · — ✕）、没有字母的文本不拦。meme 的 grit 规则拦的是写死的中文；本仓原文是英文，所以拦英文。
+id: no-hardcoded-jsx-text
+language: tsx
+severity: error
+message: 写死的界面文案：进语言包 frontend/src/locales/en/<模块>.ts，用 react-intl 取（品牌名 / 代码等不译的字走常量）
+files:
+  - frontend/src/pages/**/*.tsx
+  - frontend/src/layouts/**/*.tsx
+  - frontend/src/components/**/*.tsx
+rule:
+  any:
+    - kind: jsx_text
+      regex: '[A-Za-z]'
+    - kind: jsx_attribute
+      all:
+        - has:
+            kind: property_identifier
+            regex: '^(aria-label|aria-description|placeholder|title|alt|label|hint|kicker|text|note|action|body|lead|footnote|caption|description|heading|subtitle|[a-zA-Z]+Label|[a-zA-Z]+Message|[a-zA-Z]+Text)$'
+        - any:
+            - has: { kind: string, regex: '[A-Za-z]' }
+            - has:
+                kind: jsx_expression
+                has:
+                  any:
+                    - { kind: string, regex: '[A-Za-z]' }
+                    - kind: template_string
+                      has: { kind: string_fragment, regex: '[A-Za-z]' }

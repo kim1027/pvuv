@@ -1,8 +1,10 @@
-import { Link } from '@tanstack/react-router';
 import { observer } from 'mobx-react';
+import type React from 'react';
+import { FormattedMessage, type MessageDescriptor, useIntl } from 'react-intl';
 import { Callout } from '@/components/Callout';
 import { CodeSnippet } from '@/components/CodeSnippet';
 import { Segmented } from '@/components/Segmented';
+import { Link } from '@/core/router';
 import DocNote from '@/layouts/DocsLayout/DocNote';
 import DocSection from '@/layouts/DocsLayout/DocSection';
 import { DocsContent } from '@/pages/Docs/content';
@@ -16,34 +18,16 @@ interface PasteScriptProps {
   onPick: (siteId: string) => void;
 }
 
-/** 三种常见站点各一张小卡（设计稿 06 #paste）。 */
+/** 三种常见站点各一张小卡（设计稿 06 #paste）：标题与说明在语言包 `docs.install.paste.card.*`。 */
 class SetupCards {
-  static readonly CARDS: ReadonlyArray<{ title: string; text: React.ReactNode }> = [
-    {
-      title: 'Any HTML site',
-      text: (
-        <>
-          Paste the tag into the shared header template, or into every page’s <code>&lt;head&gt;</code>.
-        </>
-      ),
-    },
-    {
-      title: 'WordPress',
-      text: (
-        <>
-          Use a plugin that adds code to the header on every page, or your theme’s <code>header.php</code> (a child theme survives updates).
-        </>
-      ),
-    },
-    {
-      title: 'React, Vue and other apps',
-      text: (
-        <>
-          Put it in the HTML shell every route shares (<code>index.html</code> or the root layout). Route changes are counted for you.
-        </>
-      ),
-    },
+  static readonly CARDS: ReadonlyArray<{ key: string; title: MessageDescriptor; text: MessageDescriptor }> = [
+    { key: 'html', title: { id: 'docs.install.paste.card.html' }, text: { id: 'docs.install.paste.card.html.text' } },
+    { key: 'wordpress', title: { id: 'docs.install.paste.card.wordpress' }, text: { id: 'docs.install.paste.card.wordpress.text' } },
+    { key: 'apps', title: { id: 'docs.install.paste.card.apps' }, text: { id: 'docs.install.paste.card.apps.text' } },
   ];
+
+  /** 文案里的 `<head>` 作参数传（写进消息会被当成富文本标签）。 */
+  static readonly HEAD = <code>{DocsContent.HEAD_TAG}</code>;
 }
 
 /**
@@ -56,21 +40,23 @@ class SetupCards {
  */
 const PasteScript = observer(({ site, onPick }: PasteScriptProps) => {
   const { auth, sites } = useStores();
+  const intl = useIntl();
   const signedIn = auth.isLoggedIn;
   const siteId = site?.site_id ?? DocsContent.PLACEHOLDER_ID;
 
   return (
-    <DocSection id="paste" title="Where do I paste the script?">
+    <DocSection id="paste" title={intl.formatMessage({ id: 'docs.install.paste.title' })}>
       <p>
-        Inside <code>&lt;head&gt;</code>, on every page you want counted. The tag is the same for every page; only the site ID changes
-        between sites.
+        <FormattedMessage id="docs.install.paste.p1" values={{ head: SetupCards.HEAD }} />
       </p>
 
       {signedIn && site && sites.sites.length > 1 ? (
         <div className="flex flex-wrap items-center gap-2.5 text-[13px]">
-          <span className="text-muted">Showing the code for</span>
+          <span className="text-muted">
+            <FormattedMessage id="docs.install.paste.showing" />
+          </span>
           <Segmented
-            label="Site"
+            label={intl.formatMessage({ id: 'docs.install.paste.siteLabel' })}
             options={sites.sites.map((item) => ({ value: item.site_id, label: item.name }))}
             value={site.site_id}
             onPick={onPick}
@@ -81,41 +67,54 @@ const PasteScript = observer(({ site, onPick }: PasteScriptProps) => {
       {signedIn && sites.loaded && sites.sites.length === 0 ? (
         <Callout>
           <div className="flex flex-wrap items-center justify-between gap-x-3.5 gap-y-2">
-            <span className="text-brand-soft">You have no sites yet. Add one to get a site ID, and the code below fills itself in.</span>
+            <span className="text-brand-soft">
+              <FormattedMessage id="docs.install.paste.noSites" />
+            </span>
             <Link
               to="/sites"
               onClick={sites.openCreate}
               className="inline-flex min-h-9 items-center rounded-input border border-brand px-3 font-semibold text-ink no-underline hover:text-ink"
             >
-              Add a site
+              <FormattedMessage id="docs.install.paste.addSite" />
             </Link>
           </div>
         </Callout>
       ) : null}
 
       <CodeSnippet
-        label="HTML · PASTE IN <HEAD>"
+        label={intl.formatMessage({ id: 'docs.install.paste.codeLabel' }, { head: DocsContent.HEAD_TAG.toUpperCase() })}
         code={DocsContent.embed(siteId)}
         mark={{ text: siteId, className: site ? 'text-brand-text' : 'text-amber' }}
-        copiedMessage={site ? `Copied the code for ${site.name}` : `Copied. Replace ${DocsContent.PLACEHOLDER_ID} before you paste it`}
+        copiedMessage={
+          site
+            ? intl.formatMessage({ id: 'docs.install.paste.copiedSite' }, { site: site.name })
+            : intl.formatMessage({ id: 'docs.install.paste.copiedPlaceholder' }, { placeholder: DocsContent.PLACEHOLDER_ID })
+        }
       />
 
       {signedIn ? null : (
         <DocNote>
-          Replace <code>{DocsContent.PLACEHOLDER_ID}</code> with the 8-character ID from your site’s{' '}
-          <strong className="text-body">Settings &amp; code</strong> page.{' '}
-          <Link to="/login" search={{ redirect: DocsSeo.meta.path }}>
-            Sign in
-          </Link>{' '}
-          and this page fills it in for you.
+          <FormattedMessage
+            id="docs.install.paste.replace"
+            values={{
+              placeholder: DocsContent.PLACEHOLDER_ID,
+              link: (chunks: React.ReactNode[]) => (
+                <Link to="/login" search={{ redirect: DocsSeo.meta.path }}>
+                  {chunks}
+                </Link>
+              ),
+            }}
+          />
         </DocNote>
       )}
 
       <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-3">
         {SetupCards.CARDS.map((card) => (
-          <div key={card.title} className="flex flex-col gap-1.5 rounded-[14px] border border-line bg-surface p-4">
-            <h3 className="m-0 text-[15px] font-semibold text-ink">{card.title}</h3>
-            <p className="m-0 text-[13px] leading-relaxed">{card.text}</p>
+          <div key={card.key} className="flex flex-col gap-1.5 rounded-[14px] border border-line bg-surface p-4">
+            <h3 className="m-0 text-[15px] font-semibold text-ink">{intl.formatMessage(card.title)}</h3>
+            <p className="m-0 text-[13px] leading-relaxed">
+              <FormattedMessage {...card.text} values={{ head: SetupCards.HEAD }} />
+            </p>
           </div>
         ))}
       </div>

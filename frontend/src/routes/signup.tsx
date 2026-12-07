@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { SiteConfig } from '@/core/site/config';
+import { AuthDocumentTitle } from '@/components/AuthLayout/document-title';
 import SignUp from '@/pages/SignUp';
 import { RouteGuards } from '@/routes/-guards';
 
@@ -8,6 +8,6 @@ export const Route = createFileRoute('/signup')({
   ssr: false,
   validateSearch: RouteGuards.loginSearch,
   beforeLoad: RouteGuards.guestOnly,
-  head: () => ({ meta: [{ title: `Create your account — ${SiteConfig.NAME}` }, { name: 'robots', content: 'noindex' }] }),
+  head: () => AuthDocumentTitle.head('signUp'),
   component: SignUp,
 });

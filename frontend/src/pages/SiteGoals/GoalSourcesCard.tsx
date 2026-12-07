@@ -1,4 +1,5 @@
 import type React from 'react';
+import { FormattedMessage, useIntl } from 'react-intl';
 import { Card, CardTitle } from '@/components/Card';
 import { ReportTable } from '@/components/ReportTable';
 import { Segmented } from '@/components/Segmented';
@@ -19,28 +20,37 @@ export const GoalSourcesCard: React.FC<{
   onCredit: (credit: GoalCredit) => void;
   onFilter: (term: string) => void;
 }> = ({ goal, detail, by, credit, onBy, onCredit, onFilter }) => {
+  const intl = useIntl();
   const table = GoalView.breakdown(goal, detail, by);
+  const title = intl.formatMessage({ id: 'goals.sources.title' }, { goal: goal.name });
   return (
     <Card as="section" aria-labelledby="uv-goal-why" className="flex flex-col gap-3 p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <CardTitle id="uv-goal-why">What brings {goal.name}</CardTitle>
+        <CardTitle id="uv-goal-why">{title}</CardTitle>
         <div className="flex flex-wrap gap-2.5">
-          <Segmented label="Break down by" value={by} onPick={onBy} options={GoalView.BYS.map((tab) => ({ value: tab.key, label: tab.label }))} />
           <Segmented
-            label="Credit"
+            label={intl.formatMessage({ id: 'goals.sources.byLabel' })}
+            value={by}
+            onPick={onBy}
+            options={GoalView.BYS.map((tab) => ({ value: tab.key, label: intl.formatMessage(tab.label) }))}
+          />
+          <Segmented
+            label={intl.formatMessage({ id: 'goals.sources.creditLabel' })}
             value={credit}
             onPick={onCredit}
-            options={GoalView.CREDITS.map((tab) => ({ value: tab.key, label: tab.label }))}
+            options={GoalView.CREDITS.map((tab) => ({ value: tab.key, label: intl.formatMessage(tab.label) }))}
           />
         </div>
       </div>
       {table.rows.length ? (
-        <ReportTable label={`What brings ${goal.name}`} columns={table.columns} rows={table.rows} onFilter={onFilter} />
+        <ReportTable label={title} columns={table.columns} rows={table.rows} onFilter={onFilter} />
       ) : (
-        <span className="text-[13px] text-muted">No human visits in this period.</span>
+        <span className="text-[13px] text-muted">
+          <FormattedMessage id="goals.sources.empty" />
+        </span>
       )}
       <span className="text-xs leading-normal text-muted">
-        {GoalView.creditNote(credit)} Rate = human visitors who converted ÷ human visitors. Click a row to filter every report by it.
+        <FormattedMessage id="goals.sources.note" values={{ credit: GoalView.creditNote(credit) }} />
       </span>
     </Card>
   );

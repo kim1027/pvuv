@@ -1,6 +1,7 @@
 import { useParams } from '@tanstack/react-router';
 import { observer } from 'mobx-react';
 import { useEffect } from 'react';
+import { useIntl } from 'react-intl';
 import { LoadFailedNotice } from '@/components/LoadFailedNotice';
 import { Segmented } from '@/components/Segmented';
 import { SiteNotFound } from '@/components/SiteNotFound';
@@ -15,6 +16,7 @@ import { DashboardStore } from '@/stores/dashboard';
  */
 const SiteDashboard = observer(() => {
   const { siteId } = useParams({ from: '/_console/sites/$siteId/' });
+  const intl = useIntl();
   const { dashboard, live, sites } = useStores();
   const site = sites.find(siteId);
   const missing = sites.loaded && !site;
@@ -36,20 +38,26 @@ const SiteDashboard = observer(() => {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className="m-0 font-display text-[22px] font-bold tracking-[-0.01em] text-ink">{site?.name ?? '…'}</h1>
-          <span className="text-[13px] text-muted">{site ? `${site.allowed_domains.join(', ')} · days in UTC` : ' '}</span>
+          <span className="text-[13px] text-muted">
+            {site ? intl.formatMessage({ id: 'report.dashboard.domains' }, { domains: site.allowed_domains.join(', ') }) : ' '}
+          </span>
         </div>
         <Segmented
-          label="Period"
+          label={intl.formatMessage({ id: 'report.periodPicker.label' })}
           value={dashboard.days}
           onPick={dashboard.setDays}
-          options={DashboardStore.PERIODS.map((days) => ({ value: days, label: `${days} days` }))}
+          options={DashboardStore.PERIODS.map((days) => ({ value: days, label: intl.formatMessage({ id: 'report.periodPicker.days' }, { days }) }))}
         />
       </div>
 
       {/* W4 不跟周期走，所以在周期的各状态之外、始终在最上面（设计稿 LiveCard） */}
       <LiveCard />
       {dashboard.status === 'error' ? (
-        <LoadFailedNotice title="Couldn’t load the numbers" failure={dashboard.failure} onRetry={dashboard.retry} />
+        <LoadFailedNotice
+          title={intl.formatMessage({ id: 'report.dashboard.loadFailed' })}
+          failure={dashboard.failure}
+          onRetry={dashboard.retry}
+        />
       ) : null}
       {dashboard.status === 'loading' ? <DashboardSkeleton /> : null}
       {dashboard.status === 'empty' ? <DashboardEmpty siteId={siteId} /> : null}

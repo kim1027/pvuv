@@ -2,6 +2,7 @@ import { createRootRouteWithContext, HeadContent, Outlet, Scripts } from '@tanst
 import type React from 'react';
 import { useEffect } from 'react';
 import appCss from '@root/tailwind.css?url';
+import { AppIntlProvider } from '@/components/AppIntlProvider';
 import { GlobalToast } from '@/components/GlobalToast';
 import { EmbedSnippet, SiteConfig } from '@/core/site/config';
 import { ThemeDocument } from '@/core/theme/theme-document';
@@ -56,8 +57,10 @@ function Root() {
   useEffect(() => stores.theme.start(), [stores]);
   return (
     <StoreContext.Provider value={stores}>
-      <Outlet />
-      <GlobalToast />
+      <AppIntlProvider>
+        <Outlet />
+        <GlobalToast />
+      </AppIntlProvider>
     </StoreContext.Provider>
   );
 }

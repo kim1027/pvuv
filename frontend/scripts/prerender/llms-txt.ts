@@ -1,3 +1,4 @@
+import { AppLocale } from '@/core/locale';
 import { SiteConfig } from '@/core/site/config';
 import { SiteDomain } from '@/core/site/domain';
 import { SiteUrl } from '@/core/site/site-url';
@@ -47,9 +48,10 @@ export class LlmsTxt {
     return `${LlmsTxt.head().join('\n')}\n${sections.map((section) => `---\n\n${section}\n`).join('\n')}`;
   }
 
-  /** 两份文件共用的开头：站名、一句话、要点。 */
+  /** 两份文件共用的开头：站名、一句话（首页的 meta description，取英文首页的语言）、要点。 */
   private static head(): string[] {
-    return [`# ${SiteConfig.NAME}`, '', `> ${HomeSeo.DESCRIPTION}`, '', ...LlmsTxt.FACTS.map((fact) => `- ${fact}`), ''];
+    const description = HomeSeo.description(AppLocale.forPage(HomeSeo.PATH));
+    return [`# ${SiteConfig.NAME}`, '', `> ${description}`, '', ...LlmsTxt.FACTS.map((fact) => `- ${fact}`), ''];
   }
 
   /** 链接文字：`<title>` 去掉「— 站名」的尾巴。 */

@@ -1,5 +1,6 @@
 import type React from 'react';
 import { useId, useState } from 'react';
+import { useIntl } from 'react-intl';
 import { Cx } from '@/core/ui/cx';
 
 interface FieldMeta {
@@ -121,6 +122,7 @@ export const PasswordField: React.FC<
   } & React.InputHTMLAttributes<HTMLInputElement>
 > = ({ label, hint, error, aside, invalid, className, ...input }) => {
   const id = useId();
+  const intl = useIntl();
   const [shown, setShown] = useState(false);
   const marked = Boolean(error) || Boolean(invalid);
   return (
@@ -136,7 +138,7 @@ export const PasswordField: React.FC<
         />
         <button
           type="button"
-          aria-label={shown ? 'Hide password' : 'Show password'}
+          aria-label={intl.formatMessage({ id: shown ? 'common.password.hide' : 'common.password.show' })}
           aria-pressed={shown}
           onClick={() => setShown(!shown)}
           className="absolute top-1/2 right-1.5 flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-input border-0 bg-transparent text-muted hover:text-ink"

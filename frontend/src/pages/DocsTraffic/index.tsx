@@ -1,3 +1,4 @@
+import { FormattedMessage } from 'react-intl';
 import { SiteConfig } from '@/core/site/config';
 import DocsLayout from '@/layouts/DocsLayout';
 import { DocsTrafficContent } from '@/pages/DocsTraffic/content';
@@ -20,10 +21,7 @@ const DocsTraffic = () => (
     toc={DocsTrafficContent.TOC}
     lead={
       <p>
-        In {SiteConfig.NAME}, each site’s <strong className="text-ink">Sources</strong>, <strong className="text-ink">Pages</strong>,{' '}
-        <strong className="text-ink">Audience</strong> and <strong className="text-ink">Traffic quality</strong> reports show where your
-        human visitors came from, what they read and who they are, and how much of the rest was bots or crawlers. Every number counts only
-        pageviews labelled clean; the others are shown apart, on Traffic quality.
+        <FormattedMessage id="docs.traffic.lead" values={{ brand: SiteConfig.NAME }} />
       </p>
     }
   >

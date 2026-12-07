@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { SiteConfig } from '@/core/site/config';
+import { AuthDocumentTitle } from '@/components/AuthLayout/document-title';
 import VerifyEmail from '@/pages/VerifyEmail';
 
 /**
@@ -8,6 +8,6 @@ import VerifyEmail from '@/pages/VerifyEmail';
  */
 export const Route = createFileRoute('/verify-email')({
   ssr: false,
-  head: () => ({ meta: [{ title: `Confirming your email — ${SiteConfig.NAME}` }, { name: 'robots', content: 'noindex' }] }),
+  head: () => AuthDocumentTitle.head('verify'),
   component: VerifyEmail,
 });

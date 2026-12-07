@@ -1,6 +1,5 @@
 import { DocsArticleSeo } from '@/core/docs/docs-article-seo';
 import { DocsCatalog } from '@/core/docs/docs-catalog';
-import { SiteConfig } from '@/core/site/config';
 
 /**
  * 安装指南的 `<head>`（设计稿 06 Install guide 文件头；选词见 `docs/seo/2026-12-03-docs-pricing-serp.md`：第一页全是各家的
@@ -15,9 +14,9 @@ import { SiteConfig } from '@/core/site/config';
 export const DocsSeo = new DocsArticleSeo(
   {
     path: DocsCatalog.INSTALL.path,
-    title: `How to Add an Analytics Script to Your Website — ${SiteConfig.NAME}`,
-    h1: `Add the ${SiteConfig.NAME} analytics script to your website`,
-    description: `Add one script tag to count real visitors. ${SiteConfig.NAME} labels every pageview clean, suspect, bot or crawler at the edge. Custom events, SPAs, exclusions.`,
+    title: { id: 'docs.install.seo.title' },
+    h1: { id: 'docs.install.seo.h1' },
+    description: { id: 'docs.install.seo.description' },
     updated: '2026-12-07',
   },
   DocsCatalog.INSTALL,

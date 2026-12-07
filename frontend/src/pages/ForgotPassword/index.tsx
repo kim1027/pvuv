@@ -1,15 +1,17 @@
-import { Link } from '@tanstack/react-router';
 import { observer } from 'mobx-react';
 import type React from 'react';
 import { useEffect, useState } from 'react';
+import { useIntl } from 'react-intl';
+import { Link } from '@/core/router';
 import { AuthHeading, AuthPage, AuthSwitch, CheckInbox } from '@/components/AuthLayout';
 import { AuthCopy } from '@/components/AuthLayout/copy';
+import { AuthScreen } from '@/components/AuthLayout/screen';
 import { Button } from '@/components/Button';
 import { TextField } from '@/components/Field';
 import { Notice } from '@/components/Notice';
 import { Turnstile } from '@/components/Turnstile';
 import { ResendCooldown } from '@/core/auth/resend-cooldown';
-import { TurnstileHandle } from '@/core/auth/turnstile';
+import { TurnstileAction, TurnstileHandle } from '@/core/auth/turnstile';
 import { SiteConfig } from '@/core/site/config';
 import { useStores } from '@/stores';
 import type { EmailAuthError } from '@/stores/email-auth';
@@ -21,6 +23,7 @@ import type { EmailAuthError } from '@/stores/email-auth';
  */
 const ForgotPassword = observer(() => {
   const { emailAuth } = useStores();
+  const intl = useIntl();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<EmailAuthError | null>(null);
   const [sent, setSent] = useState(false);
@@ -29,7 +32,7 @@ const ForgotPassword = observer(() => {
   useEffect(() => () => cooldown.stop(), [cooldown]);
 
   const email = emailAuth.draftEmail;
-  const notice = error ? AuthCopy.notice(error, email) : null;
+  const notice = error ? AuthCopy.notice(intl, error, email) : null;
 
   const send = async () => {
     setBusy(true);
@@ -52,7 +55,7 @@ const ForgotPassword = observer(() => {
   };
 
   return (
-    <AuthPage label={sent ? '02p Reset email sent' : '02o Forgot password'}>
+    <AuthPage label={sent ? AuthScreen.RESET_SENT : AuthScreen.FORGOT}>
       {sent ? (
         <CheckInbox
           kind="reset"
@@ -60,21 +63,20 @@ const ForgotPassword = observer(() => {
           cooldown={cooldown}
           sending={busy}
           onResend={() => void send()}
-          back={<Link to="/login">Back to sign in</Link>}
+          back={<Link to="/login">{intl.formatMessage({ id: 'auth.action.backToSignIn' })}</Link>}
         />
       ) : (
         <>
-          <AuthHeading title="Reset your password">
-            Enter the email you use for {SiteConfig.NAME}. We’ll send a link to set a new password — this also works if you’ve only
-            used Google so far.
+          <AuthHeading title={intl.formatMessage({ id: 'auth.forgot.title' })}>
+            {intl.formatMessage({ id: 'auth.forgot.lead' }, { brand: SiteConfig.NAME })}
           </AuthHeading>
           {notice ? <Notice title={notice.title}>{notice.body}</Notice> : null}
           <form noValidate onSubmit={submit} className="flex flex-col gap-5">
             <TextField
-              label="Email"
+              label={intl.formatMessage({ id: 'auth.field.email' })}
               type="email"
               autoComplete="email"
-              placeholder="you@company.com"
+              placeholder={intl.formatMessage({ id: 'auth.field.emailPlaceholder' })}
               value={email}
               onChange={(e) => {
                 emailAuth.setDraftEmail(e.target.value);
@@ -82,15 +84,15 @@ const ForgotPassword = observer(() => {
               }}
             />
             <Button type="submit" size="l" className="w-full" busy={busy}>
-              {busy ? 'Sending…' : 'Send reset link'}
+              {intl.formatMessage({ id: busy ? 'auth.forgot.sending' : 'auth.forgot.submit' })}
             </Button>
           </form>
-          <AuthSwitch text="Remembered it?">
-            <Link to="/login">Back to sign in</Link>
+          <AuthSwitch text={intl.formatMessage({ id: 'auth.forgot.remembered' })}>
+            <Link to="/login">{intl.formatMessage({ id: 'auth.action.backToSignIn' })}</Link>
           </AuthSwitch>
         </>
       )}
-      <Turnstile handle={turnstile} action="forgot" />
+      <Turnstile handle={turnstile} action={TurnstileAction.FORGOT} />
     </AuthPage>
   );
 });

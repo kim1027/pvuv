@@ -1,16 +1,19 @@
-import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { observer } from 'mobx-react';
 import type React from 'react';
 import { useEffect, useState } from 'react';
+import { useIntl } from 'react-intl';
+import { Link } from '@/core/router';
 import { AuthHeading, AuthLegal, AuthPage, AuthSwitch, CheckInbox } from '@/components/AuthLayout';
 import { AuthCopy } from '@/components/AuthLayout/copy';
+import { AuthScreen } from '@/components/AuthLayout/screen';
 import { Button, LinkButton } from '@/components/Button';
 import { PasswordField, TextField } from '@/components/Field';
 import { GoogleButton, OrDivider } from '@/components/GoogleButton';
 import { Notice } from '@/components/Notice';
 import { Turnstile } from '@/components/Turnstile';
 import { ResendCooldown } from '@/core/auth/resend-cooldown';
-import { TurnstileHandle } from '@/core/auth/turnstile';
+import { TurnstileAction, TurnstileHandle } from '@/core/auth/turnstile';
 import { SiteConfig } from '@/core/site/config';
 import { useStores } from '@/stores';
 import { GoogleOAuth } from '@/stores/auth/google-oauth';
@@ -28,6 +31,7 @@ import type { EmailAuthError } from '@/stores/email-auth';
  */
 const Login = observer(() => {
   const { auth, emailAuth, ui } = useStores();
+  const intl = useIntl();
   const search = useSearch({ from: '/login' });
   const navigate = useNavigate();
   const [redirecting, setRedirecting] = useState(false);
@@ -40,7 +44,7 @@ const Login = observer(() => {
   useEffect(() => () => cooldown.stop(), [cooldown]);
 
   const email = emailAuth.draftEmail;
-  const notice = error ? AuthCopy.notice(error, email) : search.error ? AuthCopy.GOOGLE[search.error] : null;
+  const notice = error ? AuthCopy.notice(intl, error, email) : search.error ? AuthCopy.google(intl, search.error) : null;
 
   const startGoogle = () => {
     setRedirecting(true);
@@ -78,7 +82,7 @@ const Login = observer(() => {
       setError(failed);
       return;
     }
-    ui.toast(`Signed in as ${auth.user?.email ?? email}`);
+    ui.toast(AuthCopy.toast(intl, 'signedIn', auth.user?.email ?? email));
     void navigate({ href: search.redirect ?? GoogleOAuth.DEFAULT_REDIRECT, replace: true });
   };
 
@@ -95,10 +99,13 @@ const Login = observer(() => {
     void signIn();
   };
 
-  const submitLabel = error === 'notConfirmed' ? 'Send a new link' : error === 'tooMany' ? 'Reset password' : 'Sign in';
+  const submitLabel = intl.formatMessage({
+    id: error === 'notConfirmed' ? 'auth.action.sendNewLink' : error === 'tooMany' ? 'auth.login.resetPassword' : 'auth.action.signIn',
+  });
+  const brand = { brand: SiteConfig.NAME };
 
   return (
-    <AuthPage label={inbox ? '02l Check your inbox' : '02 Sign in'} busy={redirecting}>
+    <AuthPage label={inbox ? AuthScreen.CHECK_INBOX : AuthScreen.SIGN_IN} busy={redirecting}>
       {inbox ? (
         <CheckInbox
           kind="confirm"
@@ -106,49 +113,51 @@ const Login = observer(() => {
           cooldown={cooldown}
           sending={busy}
           onResend={() => void resend()}
-          back={<LinkButton onClick={() => setInbox(false)}>Back to sign in</LinkButton>}
+          back={<LinkButton onClick={() => setInbox(false)}>{intl.formatMessage({ id: 'auth.action.backToSignIn' })}</LinkButton>}
         />
       ) : (
         <>
-          <AuthHeading title={`Sign in to ${SiteConfig.NAME}`}>Use Google, or the email and password you signed up with.</AuthHeading>
+          <AuthHeading title={intl.formatMessage({ id: 'auth.login.title' }, brand)}>
+            {intl.formatMessage({ id: 'auth.login.lead' })}
+          </AuthHeading>
           {notice ? <Notice title={notice.title}>{notice.body}</Notice> : null}
           <GoogleButton busy={redirecting} disabled={!auth.google.configured} onClick={startGoogle} />
           <OrDivider />
           <form noValidate onSubmit={submit} className="flex flex-col gap-5">
             <div className="flex flex-col gap-3.5">
               <TextField
-                label="Email"
+                label={intl.formatMessage({ id: 'auth.field.email' })}
                 type="email"
                 autoComplete="email"
-                placeholder="you@company.com"
+                placeholder={intl.formatMessage({ id: 'auth.field.emailPlaceholder' })}
                 value={email}
                 onChange={(e) => edit(() => emailAuth.setDraftEmail(e.target.value))}
               />
               <PasswordField
-                label="Password"
+                label={intl.formatMessage({ id: 'auth.field.password' })}
                 autoComplete="current-password"
                 value={password}
                 invalid={error === 'credentials'}
                 onChange={(e) => edit(() => setPassword(e.target.value))}
                 aside={
                   <Link to="/forgot-password" className="text-[13px] font-semibold">
-                    Forgot password?
+                    {intl.formatMessage({ id: 'auth.login.forgot' })}
                   </Link>
                 }
               />
             </div>
             <Button type="submit" size="l" className="w-full" busy={busy}>
-              {busy ? 'Signing in…' : submitLabel}
+              {busy ? intl.formatMessage({ id: 'auth.login.signingIn' }) : submitLabel}
             </Button>
           </form>
-          <AuthSwitch text={`New to ${SiteConfig.NAME}?`}>
-            <Link to="/signup">Create an account</Link>
+          <AuthSwitch text={intl.formatMessage({ id: 'auth.login.newTo' }, brand)}>
+            <Link to="/signup">{intl.formatMessage({ id: 'auth.login.create' })}</Link>
           </AuthSwitch>
           <AuthLegal />
         </>
       )}
       {/* 放在两种视图外面：切到 02l 时也不卸载，「Send again」还要向它要令牌 */}
-      <Turnstile handle={turnstile} action="sign-in" />
+      <Turnstile handle={turnstile} action={TurnstileAction.SIGN_IN} />
     </AuthPage>
   );
 });

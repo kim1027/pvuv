@@ -7,49 +7,47 @@ import type { DocsEntry, DocsPath } from '@/core/docs/domain';
  * 放在 core 而不是某个 page：外壳（`layouts/DocsLayout`）、总览页、各文章页、页头页脚都要用，页面之间不互相引用。
  */
 export class DocsCatalog {
-  // 小标题与说明照设计稿 06h（`DocsHub.dc.html` 的 DOCS 清单，2026-12-07）逐字抄；改文案两边一起改
+  // 小标题与说明照设计稿 06h（`DocsHub.dc.html` 的 DOCS 清单，2026-12-07）逐字抄进语言包 `docs.catalog.*`；改文案两边一起改
   static readonly HUB: DocsEntry = {
     path: '/docs',
-    nav: 'Overview',
-    kicker: 'DOCS',
-    blurb: 'What you can measure in Uvmeter and where to start.',
+    nav: { id: 'docs.catalog.hub.nav' },
+    kicker: { id: 'docs.catalog.hub.kicker' },
+    blurb: { id: 'docs.catalog.hub.blurb' },
   };
 
   static readonly INSTALL: DocsEntry = {
     path: '/docs/install-analytics-script',
-    nav: 'Install guide',
-    kicker: 'SETUP',
-    blurb:
-      'Add one script tag to your site, check that visits arrive, and send your first event. Also: single-page apps, keeping pages out, the honeypot link, your own domain and cookies.',
+    nav: { id: 'docs.catalog.install.nav' },
+    kicker: { id: 'docs.catalog.install.kicker' },
+    blurb: { id: 'docs.catalog.install.blurb' },
   };
 
   static readonly GOALS: DocsEntry = {
     path: '/docs/track-conversion-goals',
-    nav: 'Goals & revenue',
-    kicker: 'CONVERSIONS',
-    blurb: 'Turn a page or an event into a goal, add revenue, and see which sources bring the people who convert. Conversions from bots are kept apart.',
+    nav: { id: 'docs.catalog.goals.nav' },
+    kicker: { id: 'docs.catalog.goals.kicker' },
+    blurb: { id: 'docs.catalog.goals.blurb' },
   };
 
   static readonly FUNNELS: DocsEntry = {
     path: '/docs/set-up-conversion-funnel',
-    nav: 'Funnels',
-    kicker: 'CONVERSIONS',
-    blurb: 'Line up 2 to 8 steps, in one visit or within 7 days, and see where people drop off on the way.',
+    nav: { id: 'docs.catalog.funnels.nav' },
+    kicker: { id: 'docs.catalog.funnels.kicker' },
+    blurb: { id: 'docs.catalog.funnels.blurb' },
   };
 
   static readonly USERS: DocsEntry = {
     path: '/docs/track-logged-in-users',
-    nav: 'Signed-in users & retention',
-    kicker: 'PEOPLE',
-    blurb: 'Call identify() after sign-in and reset() after sign-out, then read weekly cohorts and who comes back.',
+    nav: { id: 'docs.catalog.users.nav' },
+    kicker: { id: 'docs.catalog.users.kicker' },
+    blurb: { id: 'docs.catalog.users.blurb' },
   };
 
   static readonly TRAFFIC: DocsEntry = {
     path: '/docs/traffic-sources-report',
-    nav: 'Traffic sources & quality',
-    kicker: 'REPORTS',
-    blurb:
-      'Channels, UTM campaigns, entry and exit pages, your audience, the clean / suspect / bot / crawler split, the last 30 minutes, and filters.',
+    nav: { id: 'docs.catalog.traffic.nav' },
+    kicker: { id: 'docs.catalog.traffic.kicker' },
+    blurb: { id: 'docs.catalog.traffic.blurb' },
   };
 
   /** 文章页的顺序（不含总览）：导航、总览卡片按这个排；安装是第一步。 */

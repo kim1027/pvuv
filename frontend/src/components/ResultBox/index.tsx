@@ -1,6 +1,7 @@
 import { observer } from 'mobx-react';
 import type React from 'react';
 import { useId } from 'react';
+import { useIntl } from 'react-intl';
 import { ButtonStyle } from '@/components/Button';
 import { Kicker } from '@/components/Card';
 import { Clipboard } from '@/core/ui/clipboard';
@@ -32,11 +33,12 @@ interface ResultBoxProps {
  */
 export const ResultBox: React.FC<ResultBoxProps> = observer(({ label, value, waiting, copyLabel, copiedMessage, children }) => {
   const { ui } = useStores();
+  const intl = useIntl();
   const waitId = useId();
   const copy = async () => {
     if (!value) return;
     const copied = await Clipboard.write(value);
-    ui.toast(copied ? copiedMessage : 'Couldn’t copy automatically. Select the link and copy it');
+    ui.toast(copied ? copiedMessage : intl.formatMessage({ id: 'tools.resultBox.copyFailed' }));
   };
 
   return (

@@ -1,5 +1,6 @@
 import { observer } from 'mobx-react';
 import type React from 'react';
+import { FormattedMessage, useIntl } from 'react-intl';
 import { Button } from '@/components/Button';
 import { Clipboard } from '@/core/ui/clipboard';
 import { useStores } from '@/stores';
@@ -44,9 +45,15 @@ class SnippetParts {
  */
 export const CodeSnippet: React.FC<CodeSnippetProps> = observer(({ code, showCopy = true, label, copiedMessage, mark }) => {
   const { ui } = useStores();
+  const intl = useIntl();
   const copy = async () => {
     const copied = await Clipboard.write(code);
-    ui.toast(copied ? (copiedMessage ?? 'Copied. Paste it into your site’s <head>') : 'Couldn’t copy automatically. Select the code and copy it');
+    // `<head>` 作为参数传：写进消息会被 react-intl 当成富文本标签
+    ui.toast(
+      copied
+        ? (copiedMessage ?? intl.formatMessage({ id: 'common.codeSnippet.copied' }, { head: '<head>' }))
+        : intl.formatMessage({ id: 'common.codeSnippet.copyFailed' }),
+    );
   };
 
   if (label) {
@@ -60,7 +67,7 @@ export const CodeSnippet: React.FC<CodeSnippetProps> = observer(({ code, showCop
               onClick={copy}
               className="min-h-8 cursor-pointer rounded-lg border border-line bg-surface px-2.5 text-xs font-semibold text-ink hover:bg-raised"
             >
-              Copy
+              <FormattedMessage id="common.codeSnippet.copy" />
             </button>
           ) : null}
         </div>
@@ -77,7 +84,7 @@ export const CodeSnippet: React.FC<CodeSnippetProps> = observer(({ code, showCop
       {showCopy ? (
         <div>
           <Button kind="ghost" onClick={copy}>
-            Copy code
+            <FormattedMessage id="common.codeSnippet.copyCode" />
           </Button>
         </div>
       ) : null}

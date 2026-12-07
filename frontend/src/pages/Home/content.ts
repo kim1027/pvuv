@@ -1,10 +1,12 @@
+import type { IntlShape } from 'react-intl';
 import { SiteConfig } from '@/core/site/config';
 import type { FaqItem } from '@/core/site/structured-data';
 
 /**
  * 首页的文案数据（设计稿 01 Home）。只放「同一份内容被两处用到」的部分：
  * FAQ 同时画在页面上、写进 FAQPage 结构化数据，必须是同一份，否则搜索引擎看到的问答与页面不一致。
- * 计费问答不在这里：它们只在定价页（`PricingContent.FAQ`），两组不重叠。
+ * 计费问答不在这里：它们只在定价页（`PricingContent.faq`），两组不重叠。
+ * 问答的字在语言包 `home.faq.*`（2026-12-07 i18n 第 1 期）：页面传 `useIntl()`，`head()` 传 `AppLocale.forPage('/')`，两处同一份。
  *
  * 诚实规则（设计稿保留的）：不写 guaranteed、不点名竞品、不说 cookieless、不写自托管。
  *
@@ -14,33 +16,25 @@ import type { FaqItem } from '@/core/site/structured-data';
  * 网络层检测失效、暂不推荐（SOON）。两页不能互相矛盾，以指南的诚实说法为准（2026-12-03 起就是这样）。
  */
 export class HomeContent {
-  static readonly FAQ: readonly FaqItem[] = [
-    {
-      question: `Does ${SiteConfig.NAME} count bots in my visitors or conversions?`,
-      answer:
-        'No. Every number — visitors, pageviews, goals, revenue, funnels, retention — counts only visits judged clean. Suspect visits, bots and crawlers are shown separately in Traffic quality, so you can see what was left out and why.',
-    },
-    {
-      question: 'How is a conversion rate worked out?',
-      answer:
-        'Human visitors who reached the goal ÷ all human visitors in the same period. A visitor who converts twice counts once in the rate; the conversion count shows both.',
-    },
-    {
-      question: 'Does it work with single-page apps?',
-      answer:
-        'Yes. Page changes made with the browser’s history API are counted as pageviews by default, so React, Vue and similar apps need no extra code. The install guide shows how to turn it off.',
-      link: { text: 'install guide', to: '/docs/install-analytics-script' },
-    },
-    {
-      question: 'Where is my data kept?',
-      answer: `Visits are collected on Cloudflare’s network and stored in ${SiteConfig.NAME}’s database. IP addresses are hashed at the edge and never stored, and raw visits are deleted after 24 months. The Privacy Policy lists everything we keep.`,
-      link: { text: 'Privacy Policy', to: '/privacy' },
-    },
-    {
-      question: 'Will ad blockers stop it?',
-      answer:
-        'Some might. Serving the script from your own domain, so it isn’t on shared blocklists, is planned. A do-it-yourself proxy works today but weakens bot detection; the install guide explains why.',
-      link: { text: 'install guide', to: '/docs/install-analytics-script' },
-    },
+  /** 各问答：语言包 key 的中段、答案里要变成站内链接的那几个字（`link`，语言包 `.link`）与去向。 */
+  private static readonly ITEMS: ReadonlyArray<{ key: string; to?: NonNullable<FaqItem['link']>['to'] }> = [
+    { key: 'bots' },
+    { key: 'rate' },
+    { key: 'spa', to: '/docs/install-analytics-script' },
+    { key: 'data', to: '/privacy' },
+    { key: 'blockers', to: '/docs/install-analytics-script' },
   ];
+
+  /**
+   * @param intl 这一页的 react-intl 实例
+   * @returns 首页 FAQ（页面与 FAQPage 结构化数据共用）
+   */
+  static faq(intl: IntlShape): FaqItem[] {
+    const values = { brand: SiteConfig.NAME };
+    return HomeContent.ITEMS.map(({ key, to }) => ({
+      question: intl.formatMessage({ id: `home.faq.${key}.question` }, values),
+      answer: intl.formatMessage({ id: `home.faq.${key}.answer` }, values),
+      ...(to ? { link: { text: intl.formatMessage({ id: `home.faq.${key}.link` }), to } } : {}),
+    }));
+  }
 }

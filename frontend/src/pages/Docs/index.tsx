@@ -1,5 +1,6 @@
 import { observer } from 'mobx-react';
 import { useEffect, useState } from 'react';
+import { FormattedMessage } from 'react-intl';
 import DocsLayout from '@/layouts/DocsLayout';
 import { DocsContent } from '@/pages/Docs/content';
 import {
@@ -42,8 +43,7 @@ const Docs = observer(() => {
       toc={DocsContent.TOC}
       lead={
         <p>
-          To add Uvmeter to your website, paste one script tag into the <code>&lt;head&gt;</code> of every page. Within a minute your first
-          visit shows up on the dashboard, already labelled clean, suspect, bot or crawler.
+          <FormattedMessage id="docs.install.lead" values={{ head: <code>{DocsContent.HEAD_TAG}</code> }} />
         </p>
       }
     >

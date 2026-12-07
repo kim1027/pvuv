@@ -1,6 +1,5 @@
 import { DocsArticleSeo } from '@/core/docs/docs-article-seo';
 import { DocsCatalog } from '@/core/docs/docs-catalog';
-import { SiteConfig } from '@/core/site/config';
 
 /**
  * 「Goals & revenue」文档页的 `<head>`（2026-12-07 从安装指南拆出来成页；选词见 `docs/seo/2026-12-07-docs-guides-serp.md`）。
@@ -14,10 +13,9 @@ import { SiteConfig } from '@/core/site/config';
 export const DocsGoalsSeo = new DocsArticleSeo(
   {
     path: DocsCatalog.GOALS.path,
-    title: `How to Track Conversion Goals and Revenue — ${SiteConfig.NAME}`,
-    h1: `Track conversion goals and revenue in ${SiteConfig.NAME}`,
-    description:
-      'Turn signups, purchases and thank-you pages into goals. See conversions, conversion rate, revenue and the sources behind them, counted from humans only.',
+    title: { id: 'docs.goals.seo.title' },
+    h1: { id: 'docs.goals.seo.h1' },
+    description: { id: 'docs.goals.seo.description' },
     updated: '2026-12-07',
   },
   DocsCatalog.GOALS,

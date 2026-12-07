@@ -1,6 +1,7 @@
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { observer } from 'mobx-react';
 import { useEffect } from 'react';
+import { useIntl } from 'react-intl';
 import { Card } from '@/components/Card';
 import { LoadFailedNotice } from '@/components/LoadFailedNotice';
 import { ReportHeader } from '@/components/ReportHeader';
@@ -39,6 +40,7 @@ const SiteRetention = observer(() => {
   const { siteId } = useParams({ strict: false }) as { siteId: string };
   const search = useSearch({ strict: false }) as RetentionSearchState;
   const navigate = useNavigate();
+  const intl = useIntl();
   const { retention, sites } = useStores();
   const site = sites.find(siteId);
   const page = SitePages.of('retention');
@@ -58,13 +60,14 @@ const SiteRetention = observer(() => {
   const go = (next: RetentionSearchState) => void navigate({ to: '.', search: next as never });
   const data = retention.status === 'ready' ? retention.data : null;
   const view = data ? RetentionCase.of(data) : null;
+  const label = intl.formatMessage(page.label);
 
   return (
-    <main data-screen-label={`${page.num} ${page.label}`} className="flex flex-col gap-5 px-8 py-7">
+    <main data-screen-label={`${page.num} ${label}`} className="flex flex-col gap-5 px-8 py-7">
       <ReportHeader
-        title={page.label}
+        title={label}
         siteName={site?.name ?? '…'}
-        purpose={page.purpose}
+        purpose={page.purpose ? intl.formatMessage(page.purpose) : ''}
         days={days}
         onDays={(next) => go(ReportSearch.withDays(search, next))}
         filters={filters}
@@ -73,7 +76,7 @@ const SiteRetention = observer(() => {
 
       {retention.status === 'error' ? (
         <div data-screen-label="17d Couldn't load">
-          <LoadFailedNotice title="Couldn’t load Retention" failure={retention.failure} onRetry={retention.retry} />
+          <LoadFailedNotice title={intl.formatMessage({ id: 'retention.loadFailed' })} failure={retention.failure} onRetry={retention.retry} />
         </div>
       ) : null}
       {retention.status === 'loading' ? <RetentionSkeleton /> : null}
@@ -83,7 +86,7 @@ const SiteRetention = observer(() => {
           <CohortCard
             report={data}
             view={view}
-            siteName={site?.name ?? 'This site'}
+            siteName={site?.name ?? intl.formatMessage({ id: 'retention.young.thisSite' })}
             today={RetentionCase.today()}
             onWho={(next) => go(RetentionSearch.withWho(search, next))}
           />

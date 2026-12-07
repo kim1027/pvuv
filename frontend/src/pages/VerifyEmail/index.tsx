@@ -1,8 +1,11 @@
-import { Link, useNavigate } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { observer } from 'mobx-react';
 import { useEffect, useState } from 'react';
+import { useIntl } from 'react-intl';
+import { Link } from '@/core/router';
 import { AuthMessage, AuthPage, AuthSpinner } from '@/components/AuthLayout';
 import { AuthCopy } from '@/components/AuthLayout/copy';
+import { AuthScreen } from '@/components/AuthLayout/screen';
 import { Notice } from '@/components/Notice';
 import { LinkToken } from '@/core/auth/link-token';
 import { useStores } from '@/stores';
@@ -29,6 +32,7 @@ class VerifyClaim {
  */
 const VerifyEmail = observer(() => {
   const { auth, emailAuth, ui } = useStores();
+  const intl = useIntl();
   const navigate = useNavigate();
   const [token] = useState(() => LinkToken.take());
   const [error, setError] = useState<EmailAuthError | null>(token ? null : 'linkExpired');
@@ -40,40 +44,40 @@ const VerifyEmail = observer(() => {
         setError(failed);
         return;
       }
-      ui.toast(`Email confirmed — signed in as ${auth.user?.email ?? 'you'}`);
+      ui.toast(AuthCopy.toast(intl, 'emailConfirmed', auth.user?.email));
       void navigate({ href: GoogleOAuth.DEFAULT_REDIRECT, replace: true });
     });
   }, [token, emailAuth, auth, ui, navigate]);
 
   if (error === 'linkExpired') {
     return (
-      <AuthPage label="02n Link expired">
+      <AuthPage label={AuthScreen.LINK_EXPIRED}>
         <AuthMessage
           icon="expired"
-          title="This link has expired"
-          body="Confirmation links work for 24 hours and only once. Your account is waiting — sign in and we’ll send a fresh one."
-          note="Already confirmed? Just sign in."
-          primary={{ label: 'Sign in', onClick: () => void navigate({ to: '/login' }) }}
+          title={intl.formatMessage({ id: 'auth.verify.expiredTitle' })}
+          body={intl.formatMessage({ id: 'auth.verify.expiredBody' })}
+          note={intl.formatMessage({ id: 'auth.verify.expiredNote' })}
+          primary={{ label: intl.formatMessage({ id: 'auth.action.signIn' }), onClick: () => void navigate({ to: '/login' }) }}
         />
       </AuthPage>
     );
   }
 
   if (error) {
-    const notice = AuthCopy.notice(error, '') ?? AuthCopy.UNAVAILABLE;
+    const notice = AuthCopy.notice(intl, error, '') ?? AuthCopy.unavailable(intl);
     return (
-      <AuthPage label="02e Sign-in unavailable">
+      <AuthPage label={AuthScreen.UNAVAILABLE}>
         <Notice title={notice.title}>{notice.body}</Notice>
         <p className="m-0 text-center text-[13px]">
-          <Link to="/login">Back to sign in</Link>
+          <Link to="/login">{intl.formatMessage({ id: 'auth.action.backToSignIn' })}</Link>
         </p>
       </AuthPage>
     );
   }
 
   return (
-    <AuthPage label="02m Confirming your email">
-      <AuthSpinner title="Confirming your email…">One moment — then you’re in.</AuthSpinner>
+    <AuthPage label={AuthScreen.CONFIRMING}>
+      <AuthSpinner title={intl.formatMessage({ id: 'auth.verify.confirming' })}>{intl.formatMessage({ id: 'auth.verify.moment' })}</AuthSpinner>
     </AuthPage>
   );
 });

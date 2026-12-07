@@ -1,7 +1,6 @@
 import { DocShots } from '@/core/docs/doc-shots';
 import { DocsArticleSeo } from '@/core/docs/docs-article-seo';
 import { DocsCatalog } from '@/core/docs/docs-catalog';
-import { SiteConfig } from '@/core/site/config';
 import { DocsFunnelsContent } from '@/pages/DocsFunnels/content';
 
 /**
@@ -17,10 +16,9 @@ import { DocsFunnelsContent } from '@/pages/DocsFunnels/content';
 export const DocsFunnelsSeo = new DocsArticleSeo(
   {
     path: DocsCatalog.FUNNELS.path,
-    title: `How to Set Up a Conversion Funnel — ${SiteConfig.NAME}`,
-    h1: `Set up a conversion funnel in ${SiteConfig.NAME}`,
-    description:
-      'Line up two to eight pages or events, choose one visit or seven days, and see how many human visitors reach each step and where they drop off.',
+    title: { id: 'docs.funnels.seo.title' },
+    h1: { id: 'docs.funnels.seo.h1' },
+    description: { id: 'docs.funnels.seo.description' },
     updated: '2026-12-07',
     image: DocShots.find(DocsFunnelsContent.SHOTS_PAGE, DocsFunnelsContent.FIRST_SHOT, 'en')?.dark.path,
   },

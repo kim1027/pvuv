@@ -1,6 +1,7 @@
 import { HttpClient } from '@uvmeter/http-client';
 import { inject, injectable } from '@uvmeter/ioc';
 import { makeAutoObservable, runInAction } from 'mobx';
+import { AppLocale } from '@/core/locale';
 import { ComputingPoller } from '@/core/report/computing-poller';
 import { type FunnelsReportParams, FunnelsRepository } from '@/repositories/funnels/funnels.repository';
 import type { Funnel, FunnelInput, FunnelsReport } from '@/repositories/funnels/schema';
@@ -121,11 +122,11 @@ export class FunnelsStore {
     const res = await this.repo.create(siteId, input);
     runInAction(() => {
       this.addingStarter = false;
-      if (!this.http.isOk(res)) this.starterError = res.message || 'Couldn’t add the funnel. Try building your own.';
+      if (!this.http.isOk(res)) this.starterError = res.message || AppLocale.intl().formatMessage({ id: 'funnels.error.starterFailed' });
     });
     if (!this.http.isOk(res)) return;
     this.showSaved(res.data.funnel_id);
-    this.ui.toast('Funnel added. It covers your history too');
+    this.ui.toast(AppLocale.intl().formatMessage({ id: 'funnels.toast.added' }));
   }
 
   /** 同样的条件静默重拉。 */

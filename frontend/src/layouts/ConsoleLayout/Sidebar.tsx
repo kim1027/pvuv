@@ -1,7 +1,9 @@
-import { Link, useLocation, useNavigate, useParams, useSearch } from '@tanstack/react-router';
+import { useLocation, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { observer } from 'mobx-react';
 import type React from 'react';
 import { useEffect } from 'react';
+import { FormattedMessage, useIntl } from 'react-intl';
+import { Link } from '@/core/router';
 import { Logo } from '@/components/Logo';
 import { ReportSearch, type ReportSearchState } from '@/core/report/report-search';
 import { SiteConfig } from '@/core/site/config';
@@ -20,6 +22,7 @@ import { useStores } from '@/stores';
  */
 const Sidebar = observer(() => {
   const { sites, billing } = useStores();
+  const intl = useIntl();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const params = useParams({ strict: false }) as { siteId?: string };
@@ -41,7 +44,7 @@ const Sidebar = observer(() => {
 
   return (
     <aside data-screen-label="W0 Sidebar" className="sticky top-0 flex min-h-screen flex-col gap-1.5 px-3.5 py-[18px]">
-      <Link to="/" aria-label={`${SiteConfig.NAME} home`} className="px-2 pt-1 pb-4 no-underline">
+      <Link to="/" aria-label={intl.formatMessage({ id: 'shell.header.homeLabel' }, { brand: SiteConfig.NAME })} className="px-2 pt-1 pb-4 no-underline">
         <Logo />
       </Link>
       <button
@@ -52,10 +55,10 @@ const Sidebar = observer(() => {
         <span aria-hidden="true" className="text-base leading-none text-brand-text">
           +
         </span>
-        New site
+        <FormattedMessage id="console.sidebar.newSite" />
       </button>
 
-      <nav aria-label="Console" className="flex flex-col gap-0.5">
+      <nav aria-label={intl.formatMessage({ id: 'console.sidebar.navLabel' })} className="flex flex-col gap-0.5">
         <Link
           to="/sites"
           aria-current={onList ? 'page' : undefined}
@@ -64,15 +67,21 @@ const Sidebar = observer(() => {
           <span aria-hidden="true" className="w-4 text-center text-xs text-muted">
             ▦
           </span>
-          All sites
+          <FormattedMessage id="console.crumb.allSites" />
           {sites.loaded ? <span className="ml-auto font-mono text-[11px] text-muted">{sites.sites.length}</span> : null}
         </Link>
       </nav>
 
       <div className="mx-1.5 my-2.5 h-px bg-line" />
-      <span className="px-3 pt-1 pb-1.5 font-mono text-[10px] tracking-[0.12em] text-muted">YOUR SITES</span>
+      <span className="px-3 pt-1 pb-1.5 font-mono text-[10px] tracking-[0.12em] text-muted">
+        <FormattedMessage id="console.sidebar.yourSites" />
+      </span>
       {/* 只有列表真的拿到了、而且是空的才说「没有站点」：加载中或加载失败时这么说是错的（失败的提示在外壳顶部） */}
-      {sites.loaded && sites.sites.length === 0 ? <span className="px-3 py-1 text-[12.5px] text-muted">No sites yet</span> : null}
+      {sites.loaded && sites.sites.length === 0 ? (
+        <span className="px-3 py-1 text-[12.5px] text-muted">
+          <FormattedMessage id="console.sidebar.noSites" />
+        </span>
+      ) : null}
       {sites.sites.map((site) => {
         const current = site.site_id === params.siteId;
         const domain =
@@ -94,11 +103,15 @@ const Sidebar = observer(() => {
             </Link>
             {current ? (
               <div className="flex flex-col gap-px pb-1.5 pl-3">
-                <span className="px-3 pt-1.5 pb-1 font-mono text-[9.5px] tracking-[0.12em] text-muted">ANALYTICS</span>
+                <span className="px-3 pt-1.5 pb-1 font-mono text-[9.5px] tracking-[0.12em] text-muted">
+                  <FormattedMessage id="console.sidebar.analytics" />
+                </span>
                 {SitePages.group('ANALYTICS').map((item) => (
                   <SitePageLink key={item.key} page={item} siteId={site.site_id} active={item.key === currentPage.key} search={reportSearch} />
                 ))}
-                <span className="px-3 pt-2.5 pb-1 font-mono text-[9.5px] tracking-[0.12em] text-muted">CONVERSIONS</span>
+                <span className="px-3 pt-2.5 pb-1 font-mono text-[9.5px] tracking-[0.12em] text-muted">
+                  <FormattedMessage id="console.sidebar.conversions" />
+                </span>
                 {SitePages.group('CONVERSIONS').map((item) => (
                   <SitePageLink key={item.key} page={item} siteId={site.site_id} active={item.key === currentPage.key} search={reportSearch} />
                 ))}
@@ -115,10 +128,10 @@ const Sidebar = observer(() => {
         {/* Flow v2：安装指南已有真页面（06），Help 改成 Contact support（没有帮助中心，就是一封邮件） */}
         <div className="flex flex-col gap-0.5">
           <Link to="/docs/install-analytics-script" className={Cx.join(row, 'text-[13px] text-muted no-underline')}>
-            Install guide
+            <FormattedMessage id="console.sidebar.installGuide" />
           </Link>
           <a href={`mailto:${SiteConfig.SUPPORT_EMAIL}`} className={Cx.join(row, 'text-[13px] text-muted no-underline')}>
-            Contact support
+            <FormattedMessage id="console.sidebar.contactSupport" />
           </a>
         </div>
       </div>
@@ -145,7 +158,7 @@ const SitePageLink: React.FC<{ page: SitePage; siteId: string; active: boolean; 
       active ? 'font-semibold text-brand-text' : 'text-muted',
     )}
   >
-    {page.label}
+    <FormattedMessage {...page.label} />
   </Link>
 );
 

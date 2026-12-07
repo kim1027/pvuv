@@ -1,6 +1,7 @@
 import { observer } from 'mobx-react';
 import type React from 'react';
 import { useEffect, useRef } from 'react';
+import { FormattedMessage, useIntl } from 'react-intl';
 import { Button } from '@/components/Button';
 import { Kicker } from '@/components/Card';
 import { Dialog } from '@/components/Dialog';
@@ -15,39 +16,50 @@ import { useStores } from '@/stores';
 import { FunnelEditorStore } from '@/stores/funnel-editor';
 
 /**
- * 漏斗弹窗（设计稿 FunnelModal · M5 新建 / 编辑 · M5a 不够两步 · M5b 删除确认 · M5c 到 8 步）。状态都在 `FunnelEditorStore`。
+ * 漏斗弹窗（设计稿 FunnelModal · M5 新建 / 编辑 · M5a 不够两步 · M5b 删除确认 · M5c 到 8 步）。状态都在 `FunnelEditorStore`，
+ * 文案在语言包 `funnels.modal.*`。按钮的字（「Add funnel」「+ Add step」）文档截图脚本 `scripts/docs-shots/` 也按它找，改语言包要同步那边。
  *
  * 步骤与目标同两种（页面路径 / 事件名），所以目标的规则可以直接填进来。下面的预览是近 7 天按当前草稿算的漏斗，
  * 边改边算：拼错的路径在保存前就显示成 0。保存后按全部历史重算（16c）。
  */
 export const FunnelModal: React.FC = observer(() => {
+  const intl = useIntl();
   const { funnelEditor: editor } = useStores();
   if (!editor.open) return null;
   const { draft, error } = editor;
   const editing = editor.open === 'edit';
   const busy = editor.state.of('save').loading || editor.state.of('remove').loading;
+  // 设计稿屏号（也是弹窗的无障碍名称），不译
   const label = editor.confirmDelete
-    ? 'M5b Delete funnel — confirm'
+    ? FunnelModalCopy.SCREEN.confirm
     : error?.tooFew
-      ? 'M5a Too few steps'
+      ? FunnelModalCopy.SCREEN.tooFew
       : error?.field === 'name'
-        ? 'M5 Name taken'
+        ? FunnelModalCopy.SCREEN.nameTaken
         : editor.full
-          ? 'M5c 8 steps'
+          ? FunnelModalCopy.SCREEN.full
           : editing
-            ? 'M5 Edit funnel'
-            : 'M5 New funnel';
+            ? FunnelModalCopy.SCREEN.edit
+            : FunnelModalCopy.SCREEN.add;
   const within = FunnelView.WITHINS.find((item) => item.key === draft.within) ?? FunnelView.WITHINS[0];
+  const title = editing
+    ? draft.name
+      ? intl.formatMessage({ id: 'funnels.modal.title.edit' }, { name: draft.name })
+      : intl.formatMessage({ id: 'funnels.modal.title.editUnnamed' })
+    : intl.formatMessage({ id: 'funnels.modal.title.add' });
+  const happen = intl.formatMessage({ id: 'funnels.modal.within' });
 
   return (
     <Dialog label={label} onClose={editor.close} width={620} locked={busy}>
       <div className="flex flex-col gap-1.5">
-        <Kicker>{editing ? 'Edit funnel' : 'New funnel'}</Kicker>
-        <h2 className="m-0 font-display text-[22px] font-bold">{editing ? `Edit ${draft.name || 'funnel'}` : 'Build a funnel'}</h2>
+        <Kicker>
+          <FormattedMessage id={editing ? 'funnels.modal.kicker.edit' : 'funnels.modal.kicker.new'} />
+        </Kicker>
+        <h2 className="m-0 font-display text-[22px] font-bold">{title}</h2>
       </div>
 
       <TextField
-        label="Name"
+        label={intl.formatMessage({ id: 'funnels.modal.name' })}
         value={draft.name}
         maxLength={FunnelEditorStore.NAME_MAX}
         onChange={(event) => editor.setName(event.target.value)}
@@ -57,23 +69,23 @@ export const FunnelModal: React.FC = observer(() => {
       <StepsEditor />
 
       <div className="flex flex-col gap-1.5">
-        <span className="text-[13px] font-semibold text-ink">Steps happen</span>
+        <span className="text-[13px] font-semibold text-ink">{happen}</span>
         <div>
           <Segmented
-            label="Steps happen"
+            label={happen}
             value={draft.within}
             onPick={editor.setWithin}
-            options={FunnelView.WITHINS.map((item) => ({ value: item.key, label: item.label }))}
+            options={FunnelView.WITHINS.map((item) => ({ value: item.key, label: intl.formatMessage(item.label) }))}
           />
         </div>
-        <span className="text-xs text-muted">{within.hint}</span>
+        <span className="text-xs text-muted">{intl.formatMessage(within.hint)}</span>
       </div>
 
       <FunnelPreviewBox />
 
       {editor.confirmDelete ? <DeleteConfirm /> : null}
 
-      {error?.field === 'form' ? <Notice title="Not saved">{error.message}</Notice> : null}
+      {error?.field === 'form' ? <Notice title={intl.formatMessage({ id: 'funnels.modal.notSaved' })}>{error.message}</Notice> : null}
 
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <span>
@@ -83,16 +95,18 @@ export const FunnelModal: React.FC = observer(() => {
               onClick={editor.askDelete}
               className="cursor-pointer appearance-none border-0 bg-transparent p-0 text-[13px] font-semibold text-red hover:underline"
             >
-              Delete funnel
+              <FormattedMessage id="funnels.modal.delete" />
             </button>
           ) : null}
         </span>
         <span className="flex gap-2.5">
           <Button kind="ghost" onClick={editor.close} disabled={busy}>
-            Cancel
+            <FormattedMessage id="funnels.modal.cancel" />
           </Button>
           <Button onClick={() => void editor.save()} disabled={!editor.canSave} busy={editor.state.of('save').loading}>
-            {editor.state.of('save').loading ? 'Saving…' : editing ? 'Save' : 'Add funnel'}
+            <FormattedMessage
+              id={editor.state.of('save').loading ? 'funnels.modal.saving' : editing ? 'funnels.modal.save' : 'funnels.modal.add'}
+            />
           </Button>
         </span>
       </div>
@@ -105,6 +119,7 @@ export const FunnelModal: React.FC = observer(() => {
  * 步骤的错误（M5a，或后端说某一步的路径不对）与写法提示。M5a 时没填的输入框标红。
  */
 const StepsEditor: React.FC = observer(() => {
+  const intl = useIntl();
   const { funnelEditor: editor } = useStores();
   const { draft, error } = editor;
   const last = draft.steps.length - 1;
@@ -112,7 +127,9 @@ const StepsEditor: React.FC = observer(() => {
     'grid size-[30px] cursor-pointer place-items-center appearance-none rounded-lg border-0 bg-transparent text-muted hover:bg-line2 hover:text-ink disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent';
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-[13px] font-semibold text-ink">Steps, in order</span>
+      <span className="text-[13px] font-semibold text-ink">
+        <FormattedMessage id="funnels.modal.steps" />
+      </span>
       <ol className="m-0 flex list-none flex-col gap-2 p-0">
         {draft.steps.map((step, i) => {
           const n = i + 1;
@@ -125,37 +142,48 @@ const StepsEditor: React.FC = observer(() => {
                 {n}
               </span>
               <Segmented<GoalKind>
-                label={`Step ${n} kind`}
+                label={intl.formatMessage({ id: 'funnels.modal.step.kind' }, { n })}
                 value={step.kind}
                 onPick={(kind) => editor.setKind(i, kind)}
                 options={[
-                  { value: 'page', label: 'Page' },
-                  { value: 'event', label: 'Event' },
+                  { value: 'page', label: intl.formatMessage({ id: 'funnels.modal.step.page' }) },
+                  { value: 'event', label: intl.formatMessage({ id: 'funnels.modal.step.event' }) },
                 ]}
               />
               <input
                 type="text"
                 value={step.pattern}
-                aria-label={`Step ${n} ${step.kind === 'page' ? 'page path' : 'event name'}`}
+                aria-label={intl.formatMessage({ id: 'funnels.modal.step.pattern' }, { n, kind: step.kind })}
                 aria-invalid={error?.tooFew && empty ? true : undefined}
-                placeholder={step.kind === 'page' ? '/pricing' : 'signup'}
+                placeholder={FunnelModalCopy.PLACEHOLDER[step.kind]}
                 onChange={(event) => editor.setPattern(i, event.target.value)}
                 className={FieldStyle.compact(!!error?.tooFew && empty)}
               />
               <span className="inline-flex gap-0.5">
-                <button type="button" aria-label={`Move step ${n} up`} disabled={i === 0} onClick={() => editor.moveStep(i, -1)} className={icon}>
+                <button
+                  type="button"
+                  aria-label={intl.formatMessage({ id: 'funnels.modal.step.up' }, { n })}
+                  disabled={i === 0}
+                  onClick={() => editor.moveStep(i, -1)}
+                  className={icon}
+                >
                   ↑
                 </button>
                 <button
                   type="button"
-                  aria-label={`Move step ${n} down`}
+                  aria-label={intl.formatMessage({ id: 'funnels.modal.step.down' }, { n })}
                   disabled={i === last}
                   onClick={() => editor.moveStep(i, 1)}
                   className={icon}
                 >
                   ↓
                 </button>
-                <button type="button" aria-label={`Remove step ${n}`} onClick={() => editor.removeStep(i)} className={icon}>
+                <button
+                  type="button"
+                  aria-label={intl.formatMessage({ id: 'funnels.modal.step.remove' }, { n })}
+                  onClick={() => editor.removeStep(i)}
+                  className={icon}
+                >
                   ✕
                 </button>
               </span>
@@ -170,11 +198,11 @@ const StepsEditor: React.FC = observer(() => {
           disabled={editor.full}
           className="cursor-pointer appearance-none rounded-input border border-dashed border-field bg-transparent px-3 py-2 text-[13px] text-ink hover:bg-line2 disabled:cursor-default disabled:opacity-45 disabled:hover:bg-transparent"
         >
-          + Add step
+          <FormattedMessage id="funnels.modal.addStep" />
         </button>
         {editor.full ? (
-          <span data-screen-label="M5c 8 steps" className="text-xs text-muted">
-            {FunnelEditorStore.MAX_STEPS} steps is the most. Long paths read better as two funnels.
+          <span data-screen-label={FunnelModalCopy.SCREEN.full} className="text-xs text-muted">
+            <FormattedMessage id="funnels.modal.full" values={{ max: FunnelEditorStore.MAX_STEPS }} />
           </span>
         ) : null}
       </div>
@@ -184,8 +212,7 @@ const StepsEditor: React.FC = observer(() => {
         </span>
       ) : null}
       <span className="text-xs leading-normal text-muted">
-        Page: the path without the domain, <span className="font-mono">*</span> matches anything. Event: the name your site sends, exactly.
-        Your goals’ pages and events work as steps too.
+        <FormattedMessage id="funnels.modal.stepsHint" values={{ any: <span className="font-mono">*</span> }} />
       </span>
     </div>
   );
@@ -193,11 +220,12 @@ const StepsEditor: React.FC = observer(() => {
 
 /** 预览框：近 7 天、真人访客，`5,200  →  285  →  51`；有一步是 0 时琥珀色提醒查拼写；某一步的规则不对时说后端那句话。 */
 const FunnelPreviewBox: React.FC = observer(() => {
+  const intl = useIntl();
   const { funnelEditor: editor } = useStores();
   const enough = editor.filled.length >= FunnelEditorStore.MIN_STEPS;
   const preview = editor.preview;
   const text = !enough
-    ? 'Fill in two steps to see the numbers'
+    ? intl.formatMessage({ id: 'funnels.modal.preview.fill' })
     : editor.previewError
       ? null
       : preview
@@ -205,11 +233,15 @@ const FunnelPreviewBox: React.FC = observer(() => {
         : '…';
   return (
     <div aria-live="polite" className="flex flex-col gap-1 rounded-input bg-line2 px-3 py-2.5">
-      <span className="font-mono text-[10px] tracking-[0.08em] text-muted">PREVIEW · LAST 7 DAYS · HUMAN VISITORS</span>
+      <span className="font-mono text-[10px] tracking-[0.08em] text-muted">
+        <FormattedMessage id="funnels.modal.preview" />
+      </span>
       {text ? <span className={Cx.join('font-mono text-[13px] whitespace-pre-wrap', enough ? 'text-ink' : 'text-muted')}>{text}</span> : null}
       {enough && editor.previewError ? <span className="text-xs text-amber">{editor.previewError}</span> : null}
       {enough && preview?.slice(1).some((count) => count === 0) ? (
-        <span className="text-xs text-amber">A step with 0: check its path or event name.</span>
+        <span className="text-xs text-amber">
+          <FormattedMessage id="funnels.modal.preview.zero" />
+        </span>
       ) : null}
     </div>
   );
@@ -228,21 +260,36 @@ const DeleteConfirm: React.FC = observer(() => {
     <div
       ref={box}
       role="alert"
-      data-screen-label="M5b Delete funnel — confirm"
+      data-screen-label={FunnelModalCopy.SCREEN.confirm}
       className="flex flex-col gap-2.5 rounded-xl border border-red-line bg-red-bg px-4 py-3.5"
     >
-      <span className="text-sm font-semibold text-red">Delete “{editor.draft.name}”?</span>
+      <span className="text-sm font-semibold text-red">
+        <FormattedMessage id="funnels.modal.confirm.title" values={{ name: editor.draft.name }} />
+      </span>
       <span className="text-[13px] leading-relaxed text-body">
-        The funnel leaves this page. Your pages and events stay; build it again and every number comes back.
+        <FormattedMessage id="funnels.modal.confirm.body" />
       </span>
       <div className="flex flex-wrap justify-end gap-2.5">
         <Button kind="ghost" onClick={editor.cancelDelete} disabled={removing}>
-          Keep it
+          <FormattedMessage id="funnels.modal.confirm.keep" />
         </Button>
         <Button kind="ink" onClick={() => void editor.remove()} busy={removing}>
-          {removing ? 'Deleting…' : 'Delete funnel'}
+          <FormattedMessage id={removing ? 'funnels.modal.confirm.deleting' : 'funnels.modal.delete'} />
         </Button>
       </div>
     </div>
   );
 });
+
+/** 不译的字：设计稿屏号（弹窗的 `data-screen-label` 兼无障碍名称）与输入框的示例路径 / 事件名。 */
+class FunnelModalCopy {
+  static readonly SCREEN = {
+    confirm: 'M5b Delete funnel — confirm',
+    tooFew: 'M5a Too few steps',
+    nameTaken: 'M5 Name taken',
+    full: 'M5c 8 steps',
+    edit: 'M5 Edit funnel',
+    add: 'M5 New funnel',
+  } as const;
+  static readonly PLACEHOLDER: Record<GoalKind, string> = { page: '/pricing', event: 'signup' };
+}

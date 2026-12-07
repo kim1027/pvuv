@@ -1,6 +1,7 @@
-import { Link } from '@tanstack/react-router';
 import { observer } from 'mobx-react';
 import { useEffect } from 'react';
+import { FormattedMessage, useIntl } from 'react-intl';
+import { Link } from '@/core/router';
 import { Button, ButtonStyle } from '@/components/Button';
 import { Callout } from '@/components/Callout';
 import { Card } from '@/components/Card';
@@ -25,6 +26,7 @@ import { useStores } from '@/stores';
  */
 const Billing = observer(() => {
   const { auth, billing } = useStores();
+  const intl = useIntl();
   const beta = auth.beta;
 
   useEffect(() => {
@@ -34,25 +36,30 @@ const Billing = observer(() => {
   const plan = billing.plan;
   const usage = billing.usage;
   const ready = billing.ready && plan !== null && usage !== null;
-  const banner = ready ? BillingContent.banner(beta, plan, usage.pageviews) : null;
+  const banner = ready ? BillingContent.banner(intl, beta, plan, usage.pageviews) : null;
 
   return (
     <main data-screen-label="10 Plan & usage" className="flex min-h-[calc(100vh-60px)] flex-col gap-5 px-8 pt-7 pb-12">
       <div className="flex flex-col gap-1">
-        <h1 className="m-0 font-display text-[22px] tracking-[-0.01em] text-ink">Plan &amp; usage</h1>
-        <span className="text-[13px] text-muted">{BillingContent.SUBTITLE}</span>
+        {/* 标题与面包屑、侧栏套餐块同一个名字 */}
+        <h1 className="m-0 font-display text-[22px] tracking-[-0.01em] text-ink">
+          <FormattedMessage id="console.crumb.billing" />
+        </h1>
+        <span className="text-[13px] text-muted">
+          <FormattedMessage id="billing.subtitle" />
+        </span>
       </div>
 
       {billing.status === 'error' ? (
         <Notice
-          title="Couldn’t load your plan and usage"
+          title={intl.formatMessage({ id: 'billing.loadFailed.title' })}
           action={
             <Button kind="ghost" onClick={billing.load}>
-              Try again
+              <FormattedMessage id="common.tryAgain" />
             </Button>
           }
         >
-          The server didn’t answer. Your plan and your data are unchanged.
+          <FormattedMessage id="billing.loadFailed.body" />
         </Notice>
       ) : null}
 
@@ -90,7 +97,7 @@ const Billing = observer(() => {
             </Callout>
           ) : null}
           <div className="flex flex-wrap items-stretch gap-4">
-            <CurrentPlanCard card={BillingContent.planCard(beta, plan, billing.overview?.subscription ?? null)} />
+            <CurrentPlanCard card={BillingContent.planCard(intl, beta, plan, billing.overview?.subscription ?? null)} />
             {/* 内测时没有上限：不给 meter，卡片只报数 */}
             <UsageCard usage={usage} meter={beta.on ? null : billing.meter} />
           </div>

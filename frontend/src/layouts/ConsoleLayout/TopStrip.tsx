@@ -1,6 +1,8 @@
-import { Link, useLocation, useNavigate, useParams } from '@tanstack/react-router';
+import { useLocation, useNavigate, useParams } from '@tanstack/react-router';
 import { observer } from 'mobx-react';
 import { Fragment } from 'react';
+import { FormattedMessage, useIntl } from 'react-intl';
+import { Link } from '@/core/router';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { SitePages } from '@/core/site/site-pages';
 import { useStores } from '@/stores';
@@ -11,6 +13,7 @@ import { useStores } from '@/stores';
  */
 const TopStrip = observer(() => {
   const { auth, sites, ui } = useStores();
+  const intl = useIntl();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const params = useParams({ strict: false }) as { siteId?: string };
@@ -18,21 +21,23 @@ const TopStrip = observer(() => {
 
   // Plan & usage 不属于哪个站点：面包屑是「Account › Plan & usage」（设计稿 10）
   const crumbs: Array<{ label: string; to?: string }> =
-    pathname === '/billing' ? [{ label: 'Account' }, { label: 'Plan & usage' }] : [{ label: 'All sites', to: '/sites' }];
+    pathname === '/billing'
+      ? [{ label: intl.formatMessage({ id: 'console.crumb.account' }) }, { label: intl.formatMessage({ id: 'console.crumb.billing' }) }]
+      : [{ label: intl.formatMessage({ id: 'console.crumb.allSites' }), to: '/sites' }];
   if (params.siteId) {
     crumbs.push({ label: site?.name ?? params.siteId, to: `/sites/${params.siteId}` });
-    crumbs.push({ label: SitePages.current(pathname).label });
+    crumbs.push({ label: intl.formatMessage(SitePages.current(pathname).label) });
   }
 
   const signOut = async () => {
     await auth.logout();
     await navigate({ to: '/' });
-    ui.toast('Signed out');
+    ui.toast(intl.formatMessage({ id: 'console.signedOut' }));
   };
 
   return (
     <header className="flex h-[60px] flex-none items-center gap-4 border-b border-line px-7">
-      <nav aria-label="Breadcrumb" className="flex min-w-0 flex-auto items-center gap-2 overflow-hidden text-[13px] whitespace-nowrap">
+      <nav aria-label={intl.formatMessage({ id: 'console.crumb.label' })} className="flex min-w-0 flex-auto items-center gap-2 overflow-hidden text-[13px] whitespace-nowrap">
         {crumbs.map((crumb, i) => {
           const last = i === crumbs.length - 1;
           return (
@@ -68,7 +73,7 @@ const TopStrip = observer(() => {
         )}
         <span className="text-[13px] text-body">{auth.user?.email}</span>
         <button type="button" onClick={signOut} className="cursor-pointer px-1 py-1.5 text-[13px] text-muted hover:text-ink">
-          Sign out
+          <FormattedMessage id="console.signOut" />
         </button>
       </div>
     </header>

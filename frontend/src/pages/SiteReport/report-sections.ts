@@ -1,5 +1,7 @@
+import type { MessageDescriptor } from 'react-intl';
 import type { ReportColumn, ReportTableRow } from '@/components/ReportTable';
 import { DateFormat } from '@/core/format/number-format';
+import { AppLocale } from '@/core/locale';
 import { ReportLabels } from '@/core/report/report-labels';
 import { type FilterDimension, ReportSearch } from '@/core/report/report-search';
 import { SignalMeta } from '@/core/stats/signal';
@@ -22,7 +24,7 @@ export interface ReportView {
   columns: ReportColumn[];
   rows: ReportTableRow[];
   foot: string;
-  /** 这个 view 没有行时画的说明（设计稿 12a / 12b / 14b）；不给就说一句通用的「这段时间里没有」。 */
+  /** 这个 view 没有行时画的说明（设计稿 12a / 12b / 14b）；不给就说一句通用的「这段时间里没有」。`label` 是设计稿编号，不译。 */
   empty?: { label: string; title: string; text: string; code?: string };
 }
 
@@ -37,7 +39,9 @@ export type ReportSection =
 
 /**
  * 报表数据 → 区块（设计稿 AnalyticsReport 的 `REPORTS`：每页的区块、列、筛选、脚注照它）。页面只按这里给的画，
- * 表格组件也不认识报表；改一张表的列或脚注只改这一个文件。
+ * 表格组件也不认识报表；改一张表的列或脚注只改这一个文件（字在语言包 `report.*`：表头 `report.head.*`、tab `report.view.*`、
+ * 各页的标题与脚注 `report.pages|sources|audience|quality.*`，脚注的出处注释跟着搬到了语言包里那条 key 的上方）。
+ * 字取当前界面语言（`AppLocale.intl()`）：区块是每次渲染现算的，切语言后下一次渲染就是新语言。
  *
  * 与设计稿不同的地方（2026-12-04 第 2 期，回写设计稿）：
  * - 11.4 外链、14.2 异常日、14.4 三栏的行**不能点成筛选**：外链 / 天 / 信号 / 网络 / 爬虫都不是访问级的维度，
@@ -60,20 +64,29 @@ export class ReportSections {
     }
   }
 
-  private static readonly PAGE: ReportColumn = { head: 'PAGE', kind: 'label', width: 'minmax(0,2fr)' };
+  /** 取一条文案（当前界面语言）。收 `{ id }` 而不是裸 key：`locales:check` 只认 `id: '…'` 的写法，这样拼错的 key 能被门禁拦住。 */
+  private static t(message: MessageDescriptor, values?: Record<string, string | number>): string {
+    return AppLocale.intl().formatMessage(message, values);
+  }
+
+  private static pageColumn(): ReportColumn {
+    return { head: ReportSections.t({ id: 'report.head.page' }), kind: 'label', width: 'minmax(0,2fr)' };
+  }
 
   private static pages(report: PagesReport): ReportSection[] {
+    const t = ReportSections.t;
+    const all = t({ id: 'report.view.all' });
     return [
-      ReportSections.table('11.1', 'All pages', true, {
+      ReportSections.table('11.1', t({ id: 'report.pages.all' }), true, {
         key: 'all',
-        label: 'All',
+        label: all,
         columns: [
-          ReportSections.PAGE,
-          { head: 'VISITORS', kind: 'n', width: '90px', fewVisits: true },
-          { head: 'VIEWS', kind: 'n', width: '80px' },
-          { head: 'VISIBLE TIME', kind: 'dur', width: '110px' },
-          { head: 'BOUNCE', kind: 'p', width: '80px' },
-          { head: 'EXIT', kind: 'p', width: '70px' },
+          ReportSections.pageColumn(),
+          { head: t({ id: 'report.head.visitors' }), kind: 'n', width: '90px', fewVisits: true },
+          { head: t({ id: 'report.head.views' }), kind: 'n', width: '80px' },
+          { head: t({ id: 'report.head.visibleTime' }), kind: 'dur', width: '110px' },
+          { head: t({ id: 'report.head.bounce' }), kind: 'p', width: '80px' },
+          { head: t({ id: 'report.head.exit' }), kind: 'p', width: '70px' },
         ],
         rows: report.all_pages.map((row) => ({
           key: row.path,
@@ -88,71 +101,80 @@ export class ReportSections {
             row.pageviews > 0 ? row.exits / row.pageviews : null,
           ],
         })),
-        foot: `${report.all_pages.length} of ${report.pages_total} pages. Visible time: how long the tab was in front, per view. Bounce: visits that entered here and saw only this page. Exit: views that ended the visit.`,
+        foot: t({ id: 'report.pages.all.foot' }, { shown: report.all_pages.length, total: report.pages_total }),
       }),
-      ReportSections.table('11.2', 'Entry pages', false, {
+      ReportSections.table('11.2', t({ id: 'report.pages.entry' }), false, {
         key: 'all',
-        label: 'All',
-        columns: [ReportSections.PAGE, { head: 'ENTRIES', kind: 'n', width: '80px' }, { head: 'BOUNCE', kind: 'p', width: '80px' }],
+        label: all,
+        columns: [
+          ReportSections.pageColumn(),
+          { head: t({ id: 'report.head.entries' }), kind: 'n', width: '80px' },
+          { head: t({ id: 'report.head.bounce' }), kind: 'p', width: '80px' },
+        ],
         rows: report.entry_pages.map((row) => ({
           key: row.path,
           title: row.path,
           filter: ReportSearch.term('landing_page', row.path),
           cells: [row.path, row.entries, row.entries > 0 ? row.bounces / row.entries : null],
         })),
-        foot: 'The first page of each visit: where people get their first impression.',
+        foot: t({ id: 'report.pages.entry.foot' }),
       }),
-      ReportSections.table('11.3', 'Exit pages', false, {
+      ReportSections.table('11.3', t({ id: 'report.pages.exit' }), false, {
         key: 'all',
-        label: 'All',
-        columns: [ReportSections.PAGE, { head: 'EXITS', kind: 'n', width: '80px' }, { head: 'EXIT RATE', kind: 'p', width: '90px' }],
+        label: all,
+        columns: [
+          ReportSections.pageColumn(),
+          { head: t({ id: 'report.head.exits' }), kind: 'n', width: '80px' },
+          { head: t({ id: 'report.head.exitRate' }), kind: 'p', width: '90px' },
+        ],
         rows: report.exit_pages.map((row) => ({
           key: row.path,
           title: row.path,
           filter: ReportSearch.term('exit_page', row.path),
           cells: [row.path, row.exits, row.pageviews > 0 ? row.exits / row.pageviews : null],
         })),
-        foot: 'The last page of each visit. A thank-you page with a high exit rate is fine; a pricing page isn’t.',
+        foot: t({ id: 'report.pages.exit.foot' }),
       }),
-      ReportSections.table('11.4', 'Outbound links', true, {
+      ReportSections.table('11.4', t({ id: 'report.pages.outbound' }), true, {
         key: 'all',
-        label: 'All',
+        label: all,
         columns: [
-          { head: 'LINK', kind: 'label', width: 'minmax(0,2fr)' },
-          { head: 'CLICKS', kind: 'n', width: '80px' },
-          { head: 'VISITORS', kind: 'n', width: '90px' },
-          { head: 'MOSTLY FROM', kind: 'txt', width: 'minmax(0,1.2fr)' },
+          { head: t({ id: 'report.head.link' }), kind: 'label', width: 'minmax(0,2fr)' },
+          { head: t({ id: 'report.head.clicks' }), kind: 'n', width: '80px' },
+          { head: t({ id: 'report.head.visitors' }), kind: 'n', width: '90px' },
+          { head: t({ id: 'report.head.mostlyFrom' }), kind: 'txt', width: 'minmax(0,1.2fr)' },
         ],
         rows: report.outbound_links.map((row) => ({
           key: row.url,
           title: row.url,
           cells: [row.url.replace(/^https?:\/\//, ''), row.clicks, row.visitors, row.top_path],
         })),
-        foot: 'Links to other sites that visitors clicked. Collected automatically, nothing to add to your pages.',
+        foot: t({ id: 'report.pages.outbound.foot' }),
       }),
     ];
   }
 
   private static sources(report: SourcesReport): ReportSection[] {
+    const t = ReportSections.t;
     const total = report.totals.visitors;
     const campaigns = {
       label: '12a No campaigns yet',
-      title: 'No campaigns yet',
-      text: 'Add UTM tags to the links you share (newsletter, social posts, ads) to see each one here. Links without tags still show under Channels and Referring sites.',
+      title: t({ id: 'report.sources.campaigns.empty.title' }),
+      text: t({ id: 'report.sources.campaigns.empty.text' }),
       code: 'https://example.com/?utm_source=newsletter&utm_medium=email&utm_campaign=dec',
     };
     const utm = (key: string, label: string, head: string, dimension: FilterDimension, rows: DimensionRow[], foot: string) =>
       ReportSections.humanView(key, label, head, dimension, rows, null, foot, campaigns);
     return [
-      ReportSections.table('12.1', 'Channels', true, {
+      ReportSections.table('12.1', t({ id: 'report.sources.channels' }), true, {
         key: 'all',
-        label: 'All',
+        label: t({ id: 'report.view.all' }),
         columns: [
-          { head: 'CHANNEL', kind: 'label', width: 'minmax(0,1.2fr)' },
-          { head: 'VISITORS', kind: 'n', width: '90px', fewVisits: true },
-          { head: 'SHARE', kind: 'share', width: 'minmax(140px,1.6fr)' },
-          { head: 'CHANGE', kind: 'delta', width: '80px' },
-          { head: 'HUMAN SHARE', kind: 'human', width: '150px' },
+          { head: t({ id: 'report.head.channel' }), kind: 'label', width: 'minmax(0,1.2fr)' },
+          { head: t({ id: 'report.head.visitors' }), kind: 'n', width: '90px', fewVisits: true },
+          { head: t({ id: 'report.head.share' }), kind: 'share', width: 'minmax(140px,1.6fr)' },
+          { head: t({ id: 'report.head.change' }), kind: 'delta', width: '80px' },
+          { head: t({ id: 'report.head.humanShare' }), kind: 'human', width: '150px' },
         ],
         rows: report.channels.map((row) => ({
           key: row.value,
@@ -165,38 +187,55 @@ export class ReportSections {
             ReportSections.ratio(row.visitors, row.all_visitors),
           ],
         })),
-        // AI 渠道（2026-12-07，系统设计 site-reports §18；设计稿 AnalyticsReport 12.1 同日的底注）：渠道判定只在 uvmeter-core 的
-        // `ChannelClassifier`，前端不枚举渠道，这里只解释 AI 怎么认出来，以及 AI 爬虫不执行脚本、本来就不在报表里（§18 第 5 条）。
-        // 设计稿底注没有「Change: …」那句，这里保留：CHANGE 列只在这张表有，说明它比的是什么仍有用。
-        // 设计稿写「AI crawlers don’t run the script, so they’re never here」：「never」太满——`CrawlerCatalog` 认得 GPTBot 等，
-        // 个别执行了脚本的会以爬虫身份进 14 的 Crawlers（不算访客、不进这张表），所以改成「多数不执行、执行了的算爬虫」
-        foot: 'Search, Social, Email, Paid and AI are worked out from the referrer, UTM tags and ad click ids; AI = links clicked in AI assistants (ChatGPT, Perplexity, Gemini…), known by their address or the utm_source they add. AI crawlers aren’t here: most don’t run the script, and those that do are listed as crawlers in Traffic quality. Direct = no referrer. Change: against the same number of days just before. Human share = human visitors ÷ all visitors from that channel.',
+        // AI 渠道的底注（2026-12-07）：为什么这么写、与设计稿的出入，见语言包这条 key 上方的注释
+        foot: t({ id: 'report.sources.channels.foot' }),
       }),
-      ReportSections.table('12.2', 'Referring sites', false, [
+      ReportSections.table('12.2', t({ id: 'report.sources.referrers' }), false, [
         ReportSections.humanView(
           'all',
-          'All',
-          'SITE',
+          t({ id: 'report.view.all' }),
+          t({ id: 'report.head.site' }),
           'source',
           report.referrers,
           null,
-          'Open a site to see the exact pages that linked here (it becomes a filter; then look at Pages).',
+          t({ id: 'report.sources.referrers.foot' }),
         ),
       ]),
-      ReportSections.table('12.3', 'Campaigns', false, [
-        utm('campaign', 'Campaign', 'CAMPAIGN', 'utm_campaign', report.utm_campaigns, 'From utm_campaign.'),
-        utm('source', 'Source', 'UTM SOURCE', 'utm_source', report.utm_sources, 'From utm_source.'),
-        utm('medium', 'Medium', 'UTM MEDIUM', 'utm_medium', report.utm_mediums, 'From utm_medium.'),
+      ReportSections.table('12.3', t({ id: 'report.sources.campaigns' }), false, [
+        utm(
+          'campaign',
+          t({ id: 'report.view.campaign' }),
+          t({ id: 'report.head.campaign' }),
+          'utm_campaign',
+          report.utm_campaigns,
+          t({ id: 'report.sources.campaigns.foot' }),
+        ),
+        utm(
+          'source',
+          t({ id: 'report.view.source' }),
+          t({ id: 'report.head.utmSource' }),
+          'utm_source',
+          report.utm_sources,
+          t({ id: 'report.sources.utmSource.foot' }),
+        ),
+        utm(
+          'medium',
+          t({ id: 'report.view.medium' }),
+          t({ id: 'report.head.utmMedium' }),
+          'utm_medium',
+          report.utm_mediums,
+          t({ id: 'report.sources.utmMedium.foot' }),
+        ),
       ]),
-      ReportSections.table('12.4', 'Paid clicks', true, {
+      ReportSections.table('12.4', t({ id: 'report.sources.paid' }), true, {
         key: 'all',
-        label: 'All',
+        label: t({ id: 'report.view.all' }),
         columns: [
-          { head: 'AD NETWORK', kind: 'label', width: 'minmax(0,1.4fr)' },
-          { head: 'AD CLICKS', kind: 'n', width: '90px' },
-          { head: 'HUMAN', kind: 'n', width: '80px' },
-          { head: 'NOT HUMAN', kind: 'n', width: '100px' },
-          { head: 'HUMAN SHARE', kind: 'human', width: '150px' },
+          { head: t({ id: 'report.head.adNetwork' }), kind: 'label', width: 'minmax(0,1.4fr)' },
+          { head: t({ id: 'report.head.adClicks' }), kind: 'n', width: '90px' },
+          { head: t({ id: 'report.head.human' }), kind: 'n', width: '80px' },
+          { head: t({ id: 'report.head.notHuman' }), kind: 'n', width: '100px' },
+          { head: t({ id: 'report.head.humanShare' }), kind: 'human', width: '150px' },
         ],
         rows: report.paid_clicks.map((row) => ({
           key: row.value,
@@ -209,70 +248,104 @@ export class ReportSections {
             ReportSections.ratio(row.human, row.clicks),
           ],
         })),
-        // fbclid 不在这里：Facebook 给自然分享的链接也加它，单看它会把自然流量记成广告（系统设计 §5，2026-12-04）
-        foot: 'Recognised by the click id the ad network adds to the link (gclid, msclkid, ttclid): no setup. A paid click from a bot is money spent on nobody; your ad network’s invalid-click report is where to ask for it back.',
+        // 为什么没有 fbclid：见语言包这条 key 上方的注释
+        foot: t({ id: 'report.sources.paid.foot' }),
         empty: {
           label: '12b No paid clicks',
-          title: 'No ad clicks in this period',
-          text: 'Clicks from Google Ads, Microsoft Ads and TikTok Ads show here by themselves: they’re recognised by the click id the network adds to the link. Nothing to set up.',
+          title: t({ id: 'report.sources.paid.empty.title' }),
+          text: t({ id: 'report.sources.paid.empty.text' }),
         },
       }),
     ];
   }
 
   private static audience(report: AudienceReport): ReportSection[] {
+    const t = ReportSections.t;
     const total = report.totals;
-    const location = (key: string, label: string, dimension: FilterDimension, rows: DimensionRow[], foot: string) =>
-      ReportSections.humanView(key, label, label.toUpperCase(), dimension, rows, total, foot);
+    const location = (key: string, label: string, head: string, dimension: FilterDimension, rows: DimensionRow[], foot: string) =>
+      ReportSections.humanView(key, label, head, dimension, rows, total, foot);
     const share = (key: string, label: string, head: string, dimension: FilterDimension, rows: DimensionRow[], foot: string) =>
       ReportSections.shareView(key, label, head, dimension, rows, total, foot);
     // 屏宽按档位从窄到宽排（设计稿 13.5），不按人数
-    const order = ReportLabels.SCREENS.map((bucket) => bucket.key);
+    const order = ReportLabels.SCREENS;
     const screens = [...report.screens].sort((a, b) => ReportSections.rank(order, a.value) - ReportSections.rank(order, b.value));
+    const all = t({ id: 'report.view.all' });
+    const userAgent = t({ id: 'report.audience.userAgent.foot' });
     return [
-      ReportSections.table('13.1', 'Location', true, [
-        location('country', 'Country', 'country', report.countries, 'From Cloudflare’s location of the visit; no IP is stored.'),
-        location('region', 'Region', 'region', report.regions, 'Region as Cloudflare reports it (state, province, nation).'),
-        location('city', 'City', 'city', report.cities, 'Cities with fewer than 30 human visitors are marked FEW VISITS.'),
+      ReportSections.table('13.1', t({ id: 'report.audience.location' }), true, [
+        location(
+          'country',
+          t({ id: 'report.view.country' }),
+          t({ id: 'report.head.country' }),
+          'country',
+          report.countries,
+          t({ id: 'report.audience.country.foot' }),
+        ),
+        location(
+          'region',
+          t({ id: 'report.view.region' }),
+          t({ id: 'report.head.region' }),
+          'region',
+          report.regions,
+          t({ id: 'report.audience.region.foot' }),
+        ),
+        location('city', t({ id: 'report.view.city' }), t({ id: 'report.head.city' }), 'city', report.cities, t({ id: 'report.audience.city.foot' })),
       ]),
-      ReportSections.table('13.2', 'Devices', false, [
-        share('all', 'All', 'DEVICE', 'device', report.devices, 'From the screen width: under 768 px phone, under 1024 px tablet, else desktop.'),
+      ReportSections.table('13.2', t({ id: 'report.audience.devices' }), false, [
+        share('all', all, t({ id: 'report.head.device' }), 'device', report.devices, t({ id: 'report.audience.devices.foot' })),
       ]),
-      ReportSections.table('13.3', 'Browsers & systems', false, [
-        share('browser', 'Browser', 'BROWSER', 'browser', report.browsers, 'From the browser’s user agent, read when the visit arrives.'),
-        share('os', 'System', 'SYSTEM', 'os', report.systems, 'From the browser’s user agent, read when the visit arrives.'),
+      ReportSections.table('13.3', t({ id: 'report.audience.browsers' }), false, [
+        share('browser', t({ id: 'report.view.browser' }), t({ id: 'report.head.browser' }), 'browser', report.browsers, userAgent),
+        share('os', t({ id: 'report.view.system' }), t({ id: 'report.head.system' }), 'os', report.systems, userAgent),
       ]),
-      ReportSections.table('13.4', 'Languages', false, [
-        share('all', 'All', 'LANGUAGE', 'lang', report.languages, 'The browser’s preferred language, not the country.'),
+      ReportSections.table('13.4', t({ id: 'report.audience.languages' }), false, [
+        share('all', all, t({ id: 'report.head.language' }), 'lang', report.languages, t({ id: 'report.audience.languages.foot' })),
       ]),
-      ReportSections.table('13.5', 'Screen widths', false, [
-        share('all', 'All', 'WIDTH', 'screen', screens, 'CSS pixels, for layout decisions: what to test first.'),
+      ReportSections.table('13.5', t({ id: 'report.audience.screens' }), false, [
+        share('all', all, t({ id: 'report.head.width' }), 'screen', screens, t({ id: 'report.audience.screens.foot' })),
       ]),
     ];
   }
 
   private static quality(report: QualityReport): ReportSection[] {
+    const t = ReportSections.t;
+    const all = t({ id: 'report.view.all' });
+    const unknown = t({ id: 'report.value.unknown' });
+    const humanHeads = {
+      human: t({ id: 'report.head.human' }),
+      notHuman: t({ id: 'report.head.notHuman' }),
+      humanShare: t({ id: 'report.head.humanShare' }),
+    };
     const clean = {
       label: '14b Nothing flagged',
-      title: 'Nothing flagged in this period',
-      text: 'Every pageview passed the checks. If you run ads, this is the number to keep an eye on.',
+      title: t({ id: 'report.quality.clean.title' }),
+      text: t({ id: 'report.quality.clean.text' }),
     };
-    const by = (key: string, label: string, dimension: FilterDimension, rows: HumanShareRow[], unknown: string, foot: string): ReportView => ({
+    const by = (
+      key: string,
+      label: string,
+      head: string,
+      dimension: FilterDimension,
+      rows: HumanShareRow[],
+      unknownLabel: string,
+      foot: string,
+    ): ReportView => ({
       key,
       label,
       columns: [
-        { head: label.toUpperCase(), kind: 'label', width: 'minmax(0,1.6fr)' },
-        { head: 'HUMAN', kind: 'n', width: '90px' },
-        { head: 'NOT HUMAN', kind: 'n', width: '100px' },
-        { head: 'HUMAN SHARE', kind: 'human', width: '150px' },
+        { head, kind: 'label', width: 'minmax(0,1.6fr)' },
+        { head: humanHeads.human, kind: 'n', width: '90px' },
+        { head: humanHeads.notHuman, kind: 'n', width: '100px' },
+        { head: humanHeads.humanShare, kind: 'human', width: '150px' },
       ],
       rows: rows.map((row) => ({
-        key: row.value ?? `(${unknown})`,
+        // 没有值的行只有一行，key 用固定的占位（不随语言变）
+        key: row.value ?? '(unknown)',
         muted: row.value === null,
         title: row.value ?? undefined,
         filter: row.value === null ? undefined : ReportSearch.term(dimension, row.value),
         cells: [
-          row.value === null ? unknown : ReportLabels.value(dimension, row.value),
+          row.value === null ? unknownLabel : ReportLabels.value(dimension, row.value),
           row.human,
           row.not_human,
           ReportSections.ratio(row.human, row.human + row.not_human),
@@ -283,16 +356,16 @@ export class ReportSections {
     });
     const crawlerTotal = report.breakdown.crawlers.reduce((sum, row) => sum + row.pageviews, 0);
     return [
-      { kind: 'verdicts', id: '14.1', title: 'Verdicts', wide: true, verdicts: report.verdicts, daily: report.daily },
-      ReportSections.table('14.2', 'Unusual days', true, {
+      { kind: 'verdicts', id: '14.1', title: t({ id: 'report.quality.verdicts' }), wide: true, verdicts: report.verdicts, daily: report.daily },
+      ReportSections.table('14.2', t({ id: 'report.quality.unusual' }), true, {
         key: 'all',
-        label: 'All',
+        label: all,
         columns: [
-          { head: 'DAY', kind: 'label', width: '130px' },
-          { head: 'NOT HUMAN', kind: 'p', width: '100px' },
-          { head: 'USUAL', kind: 'p', width: '80px' },
-          { head: 'TOP REASON', kind: 'txt', width: 'minmax(0,1.2fr)' },
-          { head: 'TOP NETWORK', kind: 'txt', width: 'minmax(0,1.2fr)' },
+          { head: t({ id: 'report.head.day' }), kind: 'label', width: '130px' },
+          { head: humanHeads.notHuman, kind: 'p', width: '100px' },
+          { head: t({ id: 'report.head.usual' }), kind: 'p', width: '80px' },
+          { head: t({ id: 'report.head.topReason' }), kind: 'txt', width: 'minmax(0,1.2fr)' },
+          { head: t({ id: 'report.head.topNetwork' }), kind: 'txt', width: 'minmax(0,1.2fr)' },
         ],
         rows: report.unusual_days.map((row) => ({
           key: row.date,
@@ -304,70 +377,111 @@ export class ReportSections {
             ReportSections.network(row.top_as_organization, row.top_asn),
           ],
         })),
-        foot: 'A day is unusual when its not-human share is at least twice the median day, 5 points above it, and it had 50 pageviews or more (the amber dots in the chart above).',
-        empty: { label: '14b No unusual days', title: 'No unusual days', text: 'No day in this period stood out from the others.' },
+        foot: t({ id: 'report.quality.unusual.foot' }),
+        empty: {
+          label: '14b No unusual days',
+          title: t({ id: 'report.quality.unusual.empty.title' }),
+          text: t({ id: 'report.quality.unusual.empty.text' }),
+        },
       }),
-      ReportSections.table('14.3', 'Human share by', true, [
-        by('source', 'Source', 'source', report.by_source, '(direct)', 'Pageviews, by the site the visit came from. Sorted by not-human pageviews.'),
-        by('page', 'Page', 'page', report.by_page, 'Unknown', 'Pageviews. Pages that draw form spam or scrapers show up first.'),
-        by('country', 'Country', 'country', report.by_country, 'Unknown', 'Pageviews.'),
+      ReportSections.table('14.3', t({ id: 'report.quality.humanShare' }), true, [
+        by(
+          'source',
+          t({ id: 'report.view.source' }),
+          t({ id: 'report.head.source' }),
+          'source',
+          report.by_source,
+          t({ id: 'report.value.direct' }),
+          t({ id: 'report.quality.bySource.foot' }),
+        ),
+        by(
+          'page',
+          t({ id: 'report.view.page' }),
+          t({ id: 'report.head.page' }),
+          'page',
+          report.by_page,
+          unknown,
+          t({ id: 'report.quality.byPage.foot' }),
+        ),
+        by(
+          'country',
+          t({ id: 'report.view.country' }),
+          t({ id: 'report.head.country' }),
+          'country',
+          report.by_country,
+          unknown,
+          t({ id: 'report.quality.byCountry.foot' }),
+        ),
       ]),
-      ReportSections.table('14.4', 'Where the rest comes from', true, [
+      ReportSections.table('14.4', t({ id: 'report.quality.rest' }), true, [
         {
           key: 'crawlers',
-          label: 'Crawlers',
+          label: t({ id: 'report.view.crawlers' }),
           columns: [
-            { head: 'CRAWLER', kind: 'label', width: 'minmax(0,1.2fr)' },
-            { head: 'WHO', kind: 'txt', width: 'minmax(0,1.2fr)' },
-            { head: 'PAGEVIEWS', kind: 'n', width: '100px' },
-            { head: 'SHARE', kind: 'share', width: 'minmax(140px,1.4fr)' },
+            { head: t({ id: 'report.head.crawler' }), kind: 'label', width: 'minmax(0,1.2fr)' },
+            { head: t({ id: 'report.head.who' }), kind: 'txt', width: 'minmax(0,1.2fr)' },
+            { head: t({ id: 'report.head.pageviews' }), kind: 'n', width: '100px' },
+            { head: t({ id: 'report.head.share' }), kind: 'share', width: 'minmax(140px,1.4fr)' },
           ],
           rows: report.breakdown.crawlers.map((row) => ({
             key: row.name ?? '(other)',
             muted: row.name === null,
-            cells: [row.name ?? 'Other crawlers', row.operator ?? 'unrecognised or smaller', row.pageviews, ReportSections.ratio(row.pageviews, crawlerTotal)],
+            cells: [
+              row.name ?? t({ id: 'report.value.otherCrawlers' }),
+              row.operator ?? t({ id: 'report.value.crawlerOperatorUnknown' }),
+              row.pageviews,
+              ReportSections.ratio(row.pageviews, crawlerTotal),
+            ],
           })),
-          foot: 'Self-declared crawlers, by name. Bots that hide their name are under Why flagged.',
-          empty: { label: '14b No crawlers', title: 'No crawlers in this period', text: 'No search engine or other self-declared crawler visited.' },
+          foot: t({ id: 'report.quality.crawlers.foot' }),
+          empty: {
+            label: '14b No crawlers',
+            title: t({ id: 'report.quality.crawlers.empty.title' }),
+            text: t({ id: 'report.quality.crawlers.empty.text' }),
+          },
         },
         {
           key: 'reasons',
-          label: 'Why flagged',
+          label: t({ id: 'report.view.reasons' }),
           columns: [
-            { head: 'SIGNAL', kind: 'label', width: 'minmax(0,1fr)' },
-            { head: 'MEANING', kind: 'txt', width: 'minmax(0,2fr)' },
-            { head: 'PAGEVIEWS', kind: 'n', width: '100px' },
+            { head: t({ id: 'report.head.signal' }), kind: 'label', width: 'minmax(0,1fr)' },
+            { head: t({ id: 'report.head.meaning' }), kind: 'txt', width: 'minmax(0,2fr)' },
+            { head: t({ id: 'report.head.pageviews' }), kind: 'n', width: '100px' },
           ],
           rows: report.breakdown.signals.map((row) => {
             const look = SignalMeta.of(row.signal);
             return {
               key: row.signal,
-              cells: [row.hard ? `${look.name} · always bot` : look.name, look.help || null, row.bot_pageviews + row.suspect_pageviews],
+              cells: [
+                row.hard ? t({ id: 'report.value.alwaysBot' }, { signal: look.name }) : look.name,
+                look.help || null,
+                row.bot_pageviews + row.suspect_pageviews,
+              ],
             };
           }),
-          foot: 'Bot and suspect pageviews. One visit can fire several signals, so the rows add up to more than the total.',
+          foot: t({ id: 'report.quality.reasons.foot' }),
           empty: clean,
         },
         {
           key: 'networks',
-          label: 'Networks',
+          label: t({ id: 'report.view.networks' }),
           columns: [
-            { head: 'NETWORK', kind: 'label', width: 'minmax(0,1.6fr)' },
-            { head: 'ASN', kind: 'txt', width: '100px' },
-            { head: 'NOT HUMAN', kind: 'n', width: '100px' },
-            { head: 'TYPE', kind: 'txt', width: '110px' },
+            { head: t({ id: 'report.head.network' }), kind: 'label', width: 'minmax(0,1.6fr)' },
+            { head: t({ id: 'report.head.asn' }), kind: 'txt', width: '100px' },
+            { head: humanHeads.notHuman, kind: 'n', width: '100px' },
+            { head: t({ id: 'report.head.type' }), kind: 'txt', width: '110px' },
           ],
           rows: report.breakdown.networks.map((row) => ({
             key: row.is_other ? '(other)' : `AS${row.asn ?? '?'}`,
             muted: row.is_other,
             cells: [
-              row.is_other ? 'Other networks' : (row.as_organization ?? 'Unknown network'),
+              row.is_other ? t({ id: 'report.value.otherNetworks' }) : (row.as_organization ?? t({ id: 'report.value.unknownNetwork' })),
               row.asn === null || row.is_other ? null : `AS${row.asn}`,
               row.bot_pageviews + row.suspect_pageviews,
-              row.datacenter ? 'Data center' : null,
+              row.datacenter ? t({ id: 'report.value.dataCenter' }) : null,
             ],
           })),
-          foot: 'Who runs the network the bot and suspect visits came from, as Cloudflare sees it.',
+          foot: t({ id: 'report.quality.networks.foot' }),
           empty: clean,
         },
       ]),
@@ -385,12 +499,13 @@ export class ReportSections {
     foot: string,
     empty?: ReportView['empty'],
   ): ReportView {
+    const t = ReportSections.t;
     const columns: ReportColumn[] = [
       { head, kind: 'label', width: 'minmax(0,1.4fr)' },
-      { head: 'VISITORS', kind: 'n', width: '90px', fewVisits: true },
+      { head: t({ id: 'report.head.visitors' }), kind: 'n', width: '90px', fewVisits: true },
     ];
-    if (totals) columns.push({ head: 'SHARE', kind: 'share', width: 'minmax(120px,1.4fr)' });
-    columns.push({ head: 'HUMAN SHARE', kind: 'human', width: '150px' });
+    if (totals) columns.push({ head: t({ id: 'report.head.share' }), kind: 'share', width: 'minmax(120px,1.4fr)' });
+    columns.push({ head: t({ id: 'report.head.humanShare' }), kind: 'human', width: '150px' });
     return {
       key,
       label,
@@ -416,13 +531,14 @@ export class ReportSections {
     totals: ReportTotals,
     foot: string,
   ): ReportView {
+    const t = ReportSections.t;
     return {
       key,
       label,
       columns: [
         { head, kind: 'label', width: 'minmax(0,1.4fr)' },
-        { head: 'VISITORS', kind: 'n', width: '90px' },
-        { head: 'SHARE', kind: 'share', width: 'minmax(120px,1.4fr)' },
+        { head: t({ id: 'report.head.visitors' }), kind: 'n', width: '90px' },
+        { head: t({ id: 'report.head.share' }), kind: 'share', width: 'minmax(120px,1.4fr)' },
       ],
       rows: rows
         .filter((row) => row.visitors > 0)
@@ -448,7 +564,7 @@ export class ReportSections {
   }
 
   private static valueLabel(dimension: FilterDimension, value: string | null): string {
-    return value === null ? 'Unknown' : ReportLabels.value(dimension, value);
+    return value === null ? ReportSections.t({ id: 'report.value.unknown' }) : ReportLabels.value(dimension, value);
   }
 
   private static table(id: string, title: string, wide: boolean, views: ReportView | ReportView[]): ReportSection {

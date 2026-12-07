@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { SiteConfig } from '@/core/site/config';
+import { AuthDocumentTitle } from '@/components/AuthLayout/document-title';
 import ResetPassword from '@/pages/ResetPassword';
 
 /**
@@ -8,6 +8,6 @@ import ResetPassword from '@/pages/ResetPassword';
  */
 export const Route = createFileRoute('/reset-password')({
   ssr: false,
-  head: () => ({ meta: [{ title: `Set a new password — ${SiteConfig.NAME}` }, { name: 'robots', content: 'noindex' }] }),
+  head: () => AuthDocumentTitle.head('reset'),
   component: ResetPassword,
 });

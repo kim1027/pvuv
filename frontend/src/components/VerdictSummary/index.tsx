@@ -1,4 +1,5 @@
 import type React from 'react';
+import { useIntl } from 'react-intl';
 import { NumberFormat } from '@/core/format/number-format';
 import { VerdictMeta } from '@/core/stats/verdict';
 import type { QualityRow } from '@/repositories/stats/schema';
@@ -11,11 +12,22 @@ import type { QualityRow } from '@/repositories/stats/schema';
  * 14.4 的表格（`pages/SiteReport/report-sections`），`QualityBreakdown` 与 `BreakdownList` 随之删除，这一块抽出来两处共用。
  */
 export const VerdictSummary: React.FC<{ rows: QualityRow[] }> = ({ rows }) => {
+  const intl = useIntl();
   const count = (verdict: string) => rows.find((row) => row.verdict === verdict)?.pageviews ?? 0;
   const total = rows.reduce((sum, row) => sum + row.pageviews, 0);
-  const items = VerdictMeta.ORDER.map((look) => ({ ...look, views: count(look.verdict) }));
+  const items = VerdictMeta.ORDER.map((look) => ({
+    verdict: look.verdict,
+    swatch: look.swatch,
+    name: intl.formatMessage(look.name),
+    help: intl.formatMessage(look.help),
+    views: count(look.verdict),
+  }));
   const visible = items.filter((item) => item.views > 0);
-  const label = items.map((item) => `${item.name} ${NumberFormat.percent(item.views, total)}`).join(', ');
+  // 读屏用的一串「Human 92.0%, Suspect 3.1%, …」：列表的连接按语言走 `Intl.ListFormat`（英文 unit / short 就是「, 」连起来，与原来的 join 一致）
+  const label = intl.formatList(
+    items.map((item) => intl.formatMessage({ id: 'report.verdictSummary.item' }, { name: item.name, percent: NumberFormat.percent(item.views, total) })),
+    { type: 'unit', style: 'short' },
+  );
 
   return (
     <div className="flex flex-col gap-3.5">

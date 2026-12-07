@@ -1,5 +1,7 @@
-import { Link } from '@tanstack/react-router';
+import type React from 'react';
+import { FormattedMessage, useIntl } from 'react-intl';
 import { DocsCatalog } from '@/core/docs/docs-catalog';
+import { Link } from '@/core/router';
 import DocSection from '@/layouts/DocsLayout/DocSection';
 import { DocsTrafficContent } from '@/pages/DocsTraffic/content';
 
@@ -9,27 +11,32 @@ import { DocsTrafficContent } from '@/pages/DocsTraffic/content';
  * 筛选只能点表格行加（没有自由输入），只有「等于」、AND 组合、最多 10 个：`modules/report` 的 `ReportFilter` 一处实现。
  * 不是每张表的行都能点（2026-12-07 评审）：`pages/SiteReport/report-sections.ts` 里 Outbound links、Unusual days、Crawlers、
  * Why flagged、Networks 的行没有 `filter`（外链与判定原因不是访问的维度，日期由周期管），所以列出例外，不写「any table」。
+ * 文案在语言包 `docs.traffic.filters.*`。
  */
-export const FiltersSection = () => (
-  <DocSection id={DocsTrafficContent.FILTERS_ID} title="Do filters carry across reports?">
-    <p>
-      Yes. Filters and the period live in the page address, so they stay on as you move between this site’s reports, and{' '}
-      <Link to={DocsCatalog.GOALS.path}>Goals</Link> follow them too.
-    </p>
-    <ul>
-      <li>The period is the last 7, 30 or 90 days, counted in UTC days and including today.</li>
-      <li>
-        Click a row in most tables (channels, referring sites, campaigns, pages, locations, devices and the like) to filter every report by
-        it. Rows in Outbound links, Unusual days, Crawlers, Why flagged and Networks don’t filter. Filters match exactly and combine with AND,
-        up to 10 at a time; remove one with its ✕.
-      </li>
-      <li>
-        Only <strong className="text-ink">Channels</strong> has a CHANGE column, comparing with the previous period of the same length.
-      </li>
-      <li>
-        Each table shows its top 20 rows. Rows with fewer than 30 human visitors are tagged FEW VISITS, and rows where less than half the
-        traffic is human are tagged MOSTLY NOT HUMAN.
-      </li>
-    </ul>
-  </DocSection>
-);
+export const FiltersSection = () => {
+  const intl = useIntl();
+  return (
+    <DocSection id={DocsTrafficContent.FILTERS_ID} title={intl.formatMessage({ id: 'docs.traffic.filters.title' })}>
+      <p>
+        <FormattedMessage
+          id="docs.traffic.filters.p1"
+          values={{ link: (chunks: React.ReactNode[]) => <Link to={DocsCatalog.GOALS.path}>{chunks}</Link> }}
+        />
+      </p>
+      <ul>
+        <li>
+          <FormattedMessage id="docs.traffic.filters.period" />
+        </li>
+        <li>
+          <FormattedMessage id="docs.traffic.filters.rows" />
+        </li>
+        <li>
+          <FormattedMessage id="docs.traffic.filters.change" />
+        </li>
+        <li>
+          <FormattedMessage id="docs.traffic.filters.top" />
+        </li>
+      </ul>
+    </DocSection>
+  );
+};

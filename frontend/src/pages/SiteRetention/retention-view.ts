@@ -1,5 +1,6 @@
 import type { ReportColumn } from '@/components/ReportTable';
 import { DateFormat, NumberFormat } from '@/core/format/number-format';
+import { AppLocale } from '@/core/locale';
 import type { RetentionCohort, RetentionCohorts, RetentionWho } from '@/repositories/reports/schema';
 
 /** 17.1 表格的一格。空格（还没到的周）`rate` 为空。 */
@@ -21,7 +22,9 @@ export interface CohortRowView {
 }
 
 /**
- * 17 页面的数怎么摆、怎么说（与组件分开：组件只画，口径与文案在这里）。
+ * 17 页面的数怎么摆、怎么说（与组件分开：组件只画，口径与文案在这里；文案在语言包 `retention.*`，
+ * 2026-12-07 i18n 第 1 期起取当前界面语言 `AppLocale.intl()`，所以表头 / 列也是方法而不是模块加载时算好的常量）。
+ * 「访客 / 登录用户」在各句里用 ICU select（`{who, select, users {…} other {…}}`），不拼一个名词进去：译文的语序与量词各不相同。
  *
  * 与设计稿 RetentionScreen 的出入（记在系统设计 §16）：
  * - 每行最后一格是**本周**（还在进行）：设计稿照画、不区分；这里照画，但悬停说「so far」，图例下面也写明，免得把还在长的数读成低谷。
@@ -31,34 +34,37 @@ export interface CohortRowView {
 export class RetentionView {
   /** 表格固定 8 列（W1–W8，设计稿）。最老的同期群最多到 W7（本周），W8 留空，与设计稿一致。 */
   static readonly WEEKS = 8;
-  static readonly WEEK_HEADS: readonly string[] = Array.from({ length: RetentionView.WEEKS }, (_, i) => `W${i + 1}`);
+
+  /** 表头的 W1–W8。 */
+  static weekHeads(): string[] {
+    const intl = AppLocale.intl();
+    return Array.from({ length: RetentionView.WEEKS }, (_, i) => intl.formatMessage({ id: 'retention.grid.week' }, { n: i + 1 }));
+  }
 
   /** 17.3 的列（设计稿）：NEW 是同期群人数，小于 30 标 FEW VISITS（比例别当真）；RATE 的条按样本够的行归一。 */
-  static readonly SOURCE_COLUMNS: ReportColumn[] = [
-    { head: 'FIRST CAME FROM', kind: 'label', width: 'minmax(0,1.2fr)' },
-    { head: 'NEW', kind: 'n', width: '110px', fewVisits: true },
-    { head: 'BACK IN WEEK 4', kind: 'n', width: '120px' },
-    { head: 'RATE', kind: 'rate', width: 'minmax(160px,1.6fr)' },
-  ];
-
-  static who(who: RetentionWho): { word: string; cap: string; head: string } {
-    return who === 'users'
-      ? { word: 'signed-in users', cap: 'Signed-in users', head: 'USERS' }
-      : { word: 'visitors', cap: 'Visitors', head: 'VISITORS' };
+  static sourceColumns(): ReportColumn[] {
+    const intl = AppLocale.intl();
+    return [
+      { head: intl.formatMessage({ id: 'retention.sources.col.from' }), kind: 'label', width: 'minmax(0,1.2fr)' },
+      { head: intl.formatMessage({ id: 'retention.sources.col.new' }), kind: 'n', width: '110px', fewVisits: true },
+      { head: intl.formatMessage({ id: 'retention.sources.col.back' }), kind: 'n', width: '120px' },
+      { head: intl.formatMessage({ id: 'retention.sources.col.rate' }), kind: 'rate', width: 'minmax(160px,1.6fr)' },
+    ];
   }
 
   /** 表格：第一行 All cohorts（各周已过完的同期群加权平均），其后从旧到新。 */
   static rows(cohorts: RetentionCohorts, who: RetentionWho): CohortRowView[] {
+    const intl = AppLocale.intl();
     const average: CohortRowView = {
       key: 'all',
-      label: 'All cohorts',
+      label: intl.formatMessage({ id: 'retention.grid.all' }),
       size: NumberFormat.int(cohorts.rows.reduce((sum, row) => sum + row.size, 0)),
       strong: true,
       cells: Array.from({ length: RetentionView.WEEKS }, (_, i) => RetentionView.averageCell(cohorts.rows, i + 1)),
     };
     const rows = cohorts.rows.map((row) => ({
       key: row.week,
-      label: `Week of ${DateFormat.shortDay(row.week)}`,
+      label: intl.formatMessage({ id: 'retention.grid.weekOf' }, { date: DateFormat.shortDay(row.week) }),
       size: NumberFormat.int(row.size),
       strong: false,
       cells: Array.from({ length: RetentionView.WEEKS }, (_, i) => RetentionView.cell(row, i + 1, who)),
@@ -98,43 +104,52 @@ export class RetentionView {
   }
 
   /**
-   * 17b 那句话。
+   * 17b 那句话。有没有访问 × 知不知道第一行哪天有数，各一整句（不拼半句）；「N days ago / today」是 ICU 复数。
    * @param today UTC 今天（`YYYY-MM-DD`）
    */
   static young(siteName: string, historyFrom: string | null, readyOn: string | null, today: string): string {
-    const fills = readyOn ? ` The first row fills in once a full week has passed after a full first week, on ${DateFormat.shortDay(readyOn)}.` : '';
-    if (!historyFrom) return `${siteName} hasn’t had a human visit yet.${fills} New vs returning, below, works as soon as people arrive.`;
+    const intl = AppLocale.intl();
+    const date = readyOn ? DateFormat.shortDay(readyOn) : null;
+    const suffix = date ? '.ready' : '';
+    if (!historyFrom) return intl.formatMessage({ id: `retention.young.none${suffix}` }, { site: siteName, date });
     const days = Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${historyFrom}T00:00:00Z`)) / 86_400_000);
-    const ago = days <= 0 ? 'today' : `${NumberFormat.count(days, 'day')} ago`;
-    return `${siteName} started collecting ${ago}.${fills} New vs returning, below, works already.`;
+    // 0 或负数（时钟差）都说 today
+    return intl.formatMessage({ id: `retention.young.started${suffix}` }, { site: siteName, date, days: Math.max(0, days) });
   }
 
   /** 17.3 下面那句：这些同期群是哪几周来的。 */
   static sourcesCaption(who: RetentionWho, from: string, to: string): string {
-    return `${RetentionView.who(who).cap} who first came ${DateFormat.shortDay(from)} – ${DateFormat.shortDay(to)} (the newest cohorts with a finished week 4), by the channel of that first visit.`;
+    return AppLocale.intl().formatMessage(
+      { id: 'retention.sources.caption' },
+      { who, from: DateFormat.shortDay(from), to: DateFormat.shortDay(to) },
+    );
   }
 
   private static cell(row: RetentionCohort, k: number, who: RetentionWho): CohortCell {
+    const intl = AppLocale.intl();
     const back = row.returned[k - 1];
     const week = DateFormat.shortDay(row.week);
-    if (back === undefined) return { week: k, rate: null, text: '', title: `${week}: week ${k} hasn’t happened yet` };
-    if (row.size <= 0) return { week: k, rate: null, text: '–', title: `No ${RetentionView.who(who).word} first came the week of ${week}` };
+    if (back === undefined) return { week: k, rate: null, text: '', title: intl.formatMessage({ id: 'retention.cell.notYet' }, { week, k }) };
+    if (row.size <= 0) return { week: k, rate: null, text: '–', title: intl.formatMessage({ id: 'retention.cell.nobody' }, { week, who }) };
     // 每行最后一格是本周，还在进行：数还在长
     const running = k === row.returned.length;
     const text = NumberFormat.percent(back, row.size);
-    const when = running ? `so far in week ${k} (still running)` : `in week ${k}`;
     return {
       week: k,
       rate: back / row.size,
       text,
-      title: `First came the week of ${week}: ${NumberFormat.int(back)} of ${NumberFormat.int(row.size)} came back ${when} (${text})`,
+      title: intl.formatMessage(
+        { id: running ? 'retention.cell.running' : 'retention.cell.done' },
+        { week, k, back: NumberFormat.int(back), size: NumberFormat.int(row.size), rate: text },
+      ),
     };
   }
 
   private static averageCell(rows: RetentionCohort[], k: number): CohortCell {
+    const intl = AppLocale.intl();
     // 第 k 周已过完 = 后面还有更晚的周
     const finished = rows.filter((row) => row.returned.length > k && row.size > 0);
-    if (finished.length === 0) return { week: k, rate: null, text: '', title: `No cohort has finished week ${k} yet` };
+    if (finished.length === 0) return { week: k, rate: null, text: '', title: intl.formatMessage({ id: 'retention.cell.averageNone' }, { k }) };
     const back = finished.reduce((sum, row) => sum + row.returned[k - 1], 0);
     const size = finished.reduce((sum, row) => sum + row.size, 0);
     const text = NumberFormat.percent(back, size);
@@ -142,7 +157,10 @@ export class RetentionView {
       week: k,
       rate: back / size,
       text,
-      title: `Week ${k}, across the ${NumberFormat.count(finished.length, 'cohort')} that finished it: ${NumberFormat.int(back)} of ${NumberFormat.int(size)} came back (${text})`,
+      title: intl.formatMessage(
+        { id: 'retention.cell.average' },
+        { k, count: finished.length, back: NumberFormat.int(back), size: NumberFormat.int(size), rate: text },
+      ),
     };
   }
 }

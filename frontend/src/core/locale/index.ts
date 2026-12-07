@@ -1,0 +1,129 @@
+import { observable, runInAction } from 'mobx';
+import { createIntl, createIntlCache, type IntlShape } from 'react-intl';
+import type { ContentLanguage, LocaleMessages } from '@/core/locale/domain';
+import { LocaleBundles } from '@/core/locale/locale-bundles';
+import { LocaleTags } from '@/core/locale/locale-tags';
+import { PageLanguage } from '@/core/locale/page-language';
+
+/**
+ * 界面语言的**唯一规则出处**（照 meme 的 `AppLocale`，系统设计 `docs/design/2026-12-07-i18n-zh.md` §2）：当前是哪种、怎么切，
+ * 以及 React 之外取文案的 {@link intl}（store 里的 toast、`FailureMessage`、公开页 `head()` 的标题与描述）。
+ *
+ * ## 判定顺序（应用页）
+ *
+ * 1. 账号上的 `locale`（第 3 期，由 `AuthStore` 经 {@link apply} 写到这里）；
+ * 2. 用户选过 → localStorage `uvmeter-locale`（`LocaleTags.STORAGE_KEY`；打开过 `/zh` 公开页的访客也记成 zh，第 2 期）；
+ * 3. 没选过 → 浏览器语言（`zh*` → zh）；
+ * 4. 都认不出 → 英文。
+ *
+ * 这种语言还没发布（`PageLanguage.isLive`）或没有语言包（`LocaleBundles.available`）时不切过去，给英文：
+ * 第 1 期（2026-12-07）中文是草稿，所以控制台永远是英文，与抽语言包之前一致。
+ *
+ * ## 只管应用页
+ *
+ * **公开页的语言由地址决定**（`PageLanguage`），不看这里；根路由的 `IntlProvider` 在公开页上按地址给语言（`PageLanguage.ofPublicPage`）。
+ * 应用页（控制台、登录注册）只在浏览器渲染，渲染前先 {@link prepare}（`RouteGuards`），所以不会先闪一下英文。
+ *
+ * ## 先英文接管，再换语言
+ *
+ * 当前语言一开始永远是英文（服务端 / 预渲染也是），接管之后才 {@link prepare}：预渲染的英文 HTML 必须在同样的英文上接管。
+ */
+export class AppLocale {
+  /** 界面正在用的语言（MobX 可观察：根路由的 `IntlProvider` 跟着它换文案）。服务端 / 预渲染永远是英文。 */
+  private static readonly active = observable.box<ContentLanguage>(LocaleTags.FALLBACK);
+
+  /** `createIntl` 的缓存：同一种语言只建一次。 */
+  private static readonly cache = createIntlCache();
+  private static readonly intls = new Map<ContentLanguage, IntlShape>();
+
+  /** 界面当前用的语言。 */
+  static current(): ContentLanguage {
+    return AppLocale.active.get();
+  }
+
+  /** 这种语言的文案表（`IntlProvider` 用）。 */
+  static messages(language: ContentLanguage = AppLocale.current()): LocaleMessages {
+    return LocaleBundles.loaded(language);
+  }
+
+  /**
+   * React 之外取文案：某种语言（缺省是当前界面语言）的 `IntlShape`。组件里照旧用 react-intl 的 `useIntl()`
+   * （由根路由的 `IntlProvider` 提供，两边同一份文案、同一个 locale）。
+   *
+   * 公开页的 `head()` 传这一页的语言（`PageLanguage.ofPublicPage(path)`）：`head()` 里读不到 `IntlProvider`，按地址算（§2）。
+   */
+  static intl(language: ContentLanguage = AppLocale.current()): IntlShape {
+    const existing = AppLocale.intls.get(language);
+    if (existing) return existing;
+    const intl = createIntl(
+      { locale: LocaleTags.intl(language), defaultLocale: LocaleTags.intl(LocaleTags.FALLBACK), messages: AppLocale.messages(language) },
+      AppLocale.cache,
+    );
+    AppLocale.intls.set(language, intl);
+    return intl;
+  }
+
+  /**
+   * 公开页 `head()` 用的 `IntlShape`：按这一页的地址取语言（`PageLanguage.ofPublicPage`；不是公开页的按英文）。
+   * `head()` 里读不到 `IntlProvider`（§2），各页的 `seo.ts` 一律经这里，不各自判语言。
+   * @param path 这一页的站内路径（与 `PublicHead.of` 的 `path` 同一个）
+   */
+  static forPage(path: string): IntlShape {
+    return AppLocale.intl(PageLanguage.ofPublicPage(path) ?? PageLanguage.DEFAULT);
+  }
+
+  /**
+   * 应用页渲染前调（`RouteGuards`）：目标语言是英文以外的就下载、切过去。下载失败**不挡页面**：停在英文，
+   * 但不存成用户的选择，下次打开再试。返回时界面已经是最终的语言。
+   */
+  static async prepare(): Promise<void> {
+    const language = AppLocale.detect();
+    if (language === AppLocale.current()) return;
+    try {
+      await AppLocale.switchTo(language);
+    } catch {
+      // 停在当前语言（见上）
+    }
+  }
+
+  /** 切换语言并**记住这个选择**。下载失败时抛出，界面停在原来的语言。 */
+  static async apply(language: ContentLanguage): Promise<void> {
+    await AppLocale.switchTo(language);
+    try {
+      window.localStorage.setItem(LocaleTags.STORAGE_KEY, language);
+    } catch {
+      // 隐私模式 / 禁用存储时存不下选择，这一次照样切
+    }
+  }
+
+  /** 用户选过的或浏览器的语言；还没发布或没有语言包的给英文。 */
+  private static detect(): ContentLanguage {
+    const language = AppLocale.stored() ?? AppLocale.fromBrowser();
+    return PageLanguage.isLive(language) && LocaleBundles.available(language) ? language : LocaleTags.FALLBACK;
+  }
+
+  private static async switchTo(language: ContentLanguage): Promise<void> {
+    await LocaleBundles.ensure(language);
+    runInAction(() => AppLocale.active.set(language));
+  }
+
+  private static stored(): ContentLanguage | null {
+    try {
+      const value = window.localStorage.getItem(LocaleTags.STORAGE_KEY);
+      return LocaleTags.isSupported(value) ? value : null;
+    } catch {
+      // 服务端没有 window；隐私模式 / 禁用存储时访问 localStorage 本身会抛
+      return null;
+    }
+  }
+
+  private static fromBrowser(): ContentLanguage {
+    if (typeof navigator === 'undefined') return LocaleTags.FALLBACK;
+    const candidates = navigator.languages?.length ? navigator.languages : [navigator.language];
+    for (const tag of candidates) {
+      const language = LocaleTags.normalize(tag);
+      if (language) return language;
+    }
+    return LocaleTags.FALLBACK;
+  }
+}

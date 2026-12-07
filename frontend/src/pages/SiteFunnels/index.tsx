@@ -1,6 +1,7 @@
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { observer } from 'mobx-react';
 import { useEffect } from 'react';
+import { useIntl } from 'react-intl';
 import { Card } from '@/components/Card';
 import { LoadFailedNotice } from '@/components/LoadFailedNotice';
 import { ReportHeader } from '@/components/ReportHeader';
@@ -28,6 +29,7 @@ const SiteFunnels = observer(() => {
   const { siteId } = useParams({ strict: false }) as { siteId: string };
   const search = useSearch({ strict: false }) as FunnelsSearchState;
   const navigate = useNavigate();
+  const intl = useIntl();
   const { funnels, funnelEditor, sites } = useStores();
   const site = sites.find(siteId);
   const page = SitePages.of('funnels');
@@ -58,23 +60,25 @@ const SiteFunnels = observer(() => {
     const funnel = data?.funnels.find((item) => item.funnel_id === funnelId);
     if (funnel) funnelEditor.openEdit(siteId, funnel);
   };
+  const label = intl.formatMessage(page.label);
+  const action = page.action ? intl.formatMessage(page.action) : null;
 
   return (
-    <main data-screen-label={`${page.num} ${page.label}`} className="flex flex-col gap-5 px-8 py-7">
+    <main data-screen-label={`${page.num} ${label}`} className="flex flex-col gap-5 px-8 py-7">
       <ReportHeader
-        title={page.label}
+        title={label}
         siteName={site?.name ?? '…'}
-        purpose={page.purpose}
+        purpose={page.purpose ? intl.formatMessage(page.purpose) : ''}
         days={days}
         onDays={(next) => go(ReportSearch.withDays(search, next))}
         filters={filters}
         onRemoveFilter={(term) => go(ReportSearch.withoutFilter(search, term))}
-        action={page.action ? { label: page.action, onClick: () => funnelEditor.openNew(siteId) } : undefined}
+        action={action ? { label: action, onClick: () => funnelEditor.openNew(siteId) } : undefined}
       />
 
       {funnels.status === 'error' ? (
         <div data-screen-label="16e Couldn't load">
-          <LoadFailedNotice title="Couldn’t load your funnels" failure={funnels.failure} onRetry={funnels.retry} />
+          <LoadFailedNotice title={intl.formatMessage({ id: 'funnels.loadFailed' })} failure={funnels.failure} onRetry={funnels.retry} />
         </div>
       ) : null}
       {funnels.status === 'loading' ? <FunnelsSkeleton /> : null}

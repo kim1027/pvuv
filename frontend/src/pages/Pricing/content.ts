@@ -1,3 +1,4 @@
+import type { IntlShape } from 'react-intl';
 import { PlanCatalog } from '@/core/billing/plan-catalog';
 import { SiteConfig } from '@/core/site/config';
 import type { FaqItem } from '@/core/site/structured-data';
@@ -6,6 +7,7 @@ import type { FaqItem } from '@/core/site/structured-data';
  * 定价页的文案数据（设计稿 07 Pricing）。计费问答**只在这里**（首页 FAQ 一条都没有），同时画在页面上、写进 FAQPage。
  * 每条规则都是 2026-12-03 产品负责人定的：只算 clean · 80% / 100% 发邮件 · 200% 暂停到下月 1 日、升级 1 分钟内恢复 ·
  * 连续两个月超额请升级 · 扣款失败邮件 + Waffo 重试、仍失败回免费档 · 取消与降级当期结束生效。
+ * 字在语言包 `pricing.*`（2026-12-07 i18n 第 1 期）：页面传 `useIntl()`，`head()` 传 `AppLocale.forPage('/pricing')`，两处同一份。
  */
 export class PricingContent {
   /**
@@ -13,55 +15,36 @@ export class PricingContent {
    * 2026-12-07 去掉了「Ad guard for AdSense · Soon」一行（用户「AdSense 先不提，等我们把功能上了」，设计稿 07 同日）：
    * 功能上线时再加回来、不带 SOON。这里只剩已上线的，所以不再有 `soon` 标记。
    */
-  static readonly INCLUDES: readonly string[] = [
-    'A verdict on every pageview: clean, suspect, bot or crawler',
-    'Crawlers by name, why visits were flagged, and the networks they came from',
-    'Visitors, pageviews, sources, UTM tags and ad click IDs, time on page',
-    'Custom events and signed-in users recorded',
-    'IP addresses hashed at the edge, never stored; raw visits kept 24 months',
-  ];
+  private static readonly INCLUDE_KEYS: readonly string[] = ['verdict', 'crawlers', 'reports', 'events', 'privacy'];
 
-  /** 「How usage is counted」。 */
-  static readonly COUNTING: readonly string[] = [
-    'Only pageviews judged clean count, across all your sites, per calendar month (UTC).',
-    'We email you at 80% and at 100% of your plan.',
-    `Going over keeps recording up to twice your plan. At ${PlanCatalog.CAP_MULTIPLE * 100}%, collection pauses until the 1st of next month, or until you upgrade.`,
-    'If you’re over two months in a row, we’ll ask you to move to a plan that fits.',
-    'Upgrades start at once. Downgrades and cancellations take effect when the period you paid for ends.',
-  ];
+  /** 「How usage is counted」的五条。 */
+  private static readonly COUNTING_KEYS: readonly string[] = ['clean', 'emails', 'cap', 'overTwice', 'changes'];
 
-  static readonly FAQ: readonly FaqItem[] = [
-    {
-      question: 'What counts as a pageview?',
-      answer:
-        'Each page a person opens on one of your sites, including address changes in single-page apps. Only pageviews judged clean count toward your plan. Custom events and time-on-page reports are free.',
-    },
-    {
-      question: 'Do bots count toward my plan?',
-      answer: 'No. Visits judged suspect, bot or crawler are shown on your dashboard but never billed, so a bot attack doesn’t raise your bill.',
-    },
-    {
-      question: 'What happens if I go over my plan?',
-      answer: `We email you at 80% and 100% and keep recording, with no extra charge. At ${PlanCatalog.CAP_MULTIPLE * 100}% of your plan we pause collection until the 1st of next month and email you again; upgrading restarts it within a minute. If you’re over two months in a row, we’ll ask you to move to a plan that fits.`,
-    },
-    {
-      question: 'What if a payment fails?',
-      answer:
-        'We email you, and Waffo Pancake tries the charge again over the next few days. If none of the tries goes through, your account moves to Free. Your sites and data stay.',
-    },
-    {
-      question: 'Can I cancel anytime?',
-      answer:
-        'Yes, from Plan & usage in your account. Your plan stays active until the end of the period you paid for, then your account moves to Free. Your data stays.',
-    },
-    {
-      question: 'Who handles payment?',
-      answer:
-        'Waffo Pancake is the merchant of record: it runs checkout, charges your card and handles sales tax and VAT. Prices are in US dollars.',
-    },
-    {
-      question: 'Do you offer refunds?',
-      answer: `Payments are final, except duplicate charges, charges after a cancellation took effect, and where consumer law in your country requires one. Email ${SiteConfig.SUPPORT_EMAIL} before disputing a charge with your bank.`,
-    },
-  ];
+  /** 计费问答的各条（语言包 `pricing.faq.<key>.question / .answer`）。 */
+  private static readonly FAQ_KEYS: readonly string[] = ['pageview', 'bots', 'over', 'failed', 'cancel', 'payment', 'refunds'];
+
+  /** 句中会用到的数：暂停线（`CAP_MULTIPLE` 倍，写成百分数）与支持邮箱。 */
+  private static values() {
+    return { cap: PlanCatalog.CAP_MULTIPLE * 100, email: SiteConfig.SUPPORT_EMAIL };
+  }
+
+  static includes(intl: IntlShape): string[] {
+    return PricingContent.INCLUDE_KEYS.map((key) => intl.formatMessage({ id: `pricing.includes.${key}` }));
+  }
+
+  static counting(intl: IntlShape): string[] {
+    return PricingContent.COUNTING_KEYS.map((key) => intl.formatMessage({ id: `pricing.counting.${key}` }, PricingContent.values()));
+  }
+
+  /**
+   * @param intl 这一页的 react-intl 实例
+   * @returns 计费问答（页面与 FAQPage 结构化数据共用）
+   */
+  static faq(intl: IntlShape): FaqItem[] {
+    const values = PricingContent.values();
+    return PricingContent.FAQ_KEYS.map((key) => ({
+      question: intl.formatMessage({ id: `pricing.faq.${key}.question` }),
+      answer: intl.formatMessage({ id: `pricing.faq.${key}.answer` }, values),
+    }));
+  }
 }

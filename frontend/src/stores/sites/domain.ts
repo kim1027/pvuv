@@ -1,4 +1,5 @@
 import type { HttpResponse } from '@uvmeter/http-client';
+import { AppLocale } from '@/core/locale';
 import { SiteErrorCode } from '@/repositories/sites/schema';
 
 /**
@@ -37,7 +38,7 @@ export type SiteFormError = { kind: 'invalid'; message: string } | { kind: 'edge
 /** 把失败的信封归成表单能画的三类（新建弹窗与设置页共用）。 */
 export class SiteFormErrors {
   static of(res: HttpResponse<unknown> | undefined): SiteFormError {
-    if (!res) return { kind: 'other', message: 'Something went wrong. Please try again.' };
+    if (!res) return { kind: 'other', message: AppLocale.intl().formatMessage({ id: 'sites.error.unknown' }) };
     if (res.code === SiteErrorCode.INVALID) return { kind: 'invalid', message: res.message };
     if (res.code === SiteErrorCode.EDGE_SYNC) return { kind: 'edge' };
     return { kind: 'other', message: res.message };

@@ -1,4 +1,5 @@
 import type React from 'react';
+import { FormattedMessage } from 'react-intl';
 import { Tag } from '@/components/Tag';
 import { type DocShotFile, type DocShotLang, DocShots } from '@/core/docs/doc-shots';
 import { Cx } from '@/core/ui/cx';
@@ -35,7 +36,7 @@ interface HowToStepsProps {
  * 步骤文字与图说里的界面名字（「+ New funnel」「Sources」）：照控制台的写法加粗（KitV2 08）。步骤文字里是 ink，
  * 图说本身是 muted 小字，里面的界面名字用 body（`caption`），层级比步骤文字低一档。各页的步骤都用它，不各写一份。
  */
-export const UiName: React.FC<{ children: string; caption?: boolean }> = ({ children, caption }) => (
+export const UiName: React.FC<{ children: React.ReactNode; caption?: boolean }> = ({ children, caption }) => (
   <strong className={caption ? 'text-body' : 'text-ink'}>{children}</strong>
 );
 
@@ -45,13 +46,15 @@ class ShotTheme {
   static readonly LIGHT = 'hidden [[data-theme=light]_&]:block';
 }
 
-/** 截图框：标题条（截的是什么 + SAMPLE）· 图 · 图说 + 「Open full size ↗」。 */
+/** 截图框：标题条（截的是什么 + SAMPLE）· 图 · 图说 + 「Open full size ↗」。框上自带的两处字在语言包 `docs.howTo.*`，其余由各页传入。 */
 const ShotFrame: React.FC<{ shot: HowToShot; dark: DocShotFile; light: DocShotFile }> = ({ shot, dark, light }) => (
   <figure className="m-0 overflow-hidden rounded-[12px] border border-line bg-surface">
     <div className="flex items-center justify-between gap-3 border-b border-line py-2 pr-2.5 pl-3.5">
       <span className="text-xs text-muted">{shot.strip}</span>
       {/* SAMPLE 放在标题条里、不压在图上：控制台的主按钮在右上角，压上去会挡住第 1 步要点的那个按钮（KitV2 08） */}
-      <Tag>Sample</Tag>
+      <Tag>
+        <FormattedMessage id="docs.howTo.sample" />
+      </Tag>
     </div>
     {[
       { file: dark, show: ShotTheme.DARK },
@@ -72,10 +75,10 @@ const ShotFrame: React.FC<{ shot: HowToShot; dark: DocShotFile; light: DocShotFi
       <span className="min-w-0 flex-[1_1_380px]">{shot.caption}</span>
       {/* 点开看大图：就是图片文件本身（KitV2 08 不做灯箱脚本），新标签页打开当前主题那张 */}
       <a href={dark.path} target="_blank" rel="noopener" className={Cx.join('font-semibold whitespace-nowrap no-underline', ShotTheme.DARK)}>
-        Open full size ↗
+        <FormattedMessage id="docs.howTo.openFull" />
       </a>
       <a href={light.path} target="_blank" rel="noopener" className={Cx.join('font-semibold whitespace-nowrap no-underline', ShotTheme.LIGHT)}>
-        Open full size ↗
+        <FormattedMessage id="docs.howTo.openFull" />
       </a>
     </figcaption>
   </figure>

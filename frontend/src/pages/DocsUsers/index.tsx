@@ -1,3 +1,4 @@
+import { FormattedMessage } from 'react-intl';
 import { SiteConfig } from '@/core/site/config';
 import DocsLayout from '@/layouts/DocsLayout';
 import { DocsUsersContent } from '@/pages/DocsUsers/content';
@@ -23,9 +24,7 @@ const DocsUsers = () => (
     toc={DocsUsersContent.TOC}
     lead={
       <p>
-        In {SiteConfig.NAME}, you track logged-in users by calling <code>uvmeter.identify</code> after sign-in, and your site’s{' '}
-        <strong className="text-ink">Retention</strong> page then shows, week by week, how many people come back after their first visit.
-        Bots and crawlers are left out of every number, and you choose the ID, so no names or emails are needed.
+        <FormattedMessage id="docs.users.lead" values={{ brand: SiteConfig.NAME }} />
       </p>
     }
   >

@@ -1,6 +1,6 @@
-import { Link } from '@tanstack/react-router';
 import { observer } from 'mobx-react';
 import type React from 'react';
+import { Link } from '@/core/router';
 import { useStores } from '@/stores';
 
 interface EntryLinkProps {

@@ -1,16 +1,17 @@
-import { Link } from '@tanstack/react-router';
 import { observer } from 'mobx-react';
+import { FormattedMessage } from 'react-intl';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Tag } from '@/components/Tag';
 import { DateFormat } from '@/core/format/number-format';
+import { Link } from '@/core/router';
 import { SiteConfig } from '@/core/site/config';
 import { useStores } from '@/stores';
 
 /**
  * 站点列表（设计稿 03）：标题栏右上「+ New site」；加载中画骨架（03a）；没有站点时是居中的空状态卡（03b）。
  * 列表加载失败的提示 + 重试在控制台外壳（`ConsoleLayout`），这里失败时只是不画骨架。
- * 卡片上刻意不放每个站点的访客数（要每站一次统计请求；看板一点就到，设计稿 03 的决定）。
+ * 卡片上刻意不放每个站点的访客数（要每站一次统计请求；看板一点就到，设计稿 03 的决定）。文案在语言包 `sites.list.*`。
  */
 const Sites = observer(() => {
   const { sites } = useStores();
@@ -22,10 +23,18 @@ const Sites = observer(() => {
     <main data-screen-label="03 Sites" className="flex flex-col gap-6 px-8 py-7">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <h1 className="m-0 font-display text-[22px] font-bold tracking-[-0.01em] text-ink">Sites</h1>
-          <span className="text-[13px] text-muted">Each site has its own embed code and dashboard.</span>
+          <h1 className="m-0 font-display text-[22px] font-bold tracking-[-0.01em] text-ink">
+            <FormattedMessage id="sites.list.title" />
+          </h1>
+          <span className="text-[13px] text-muted">
+            <FormattedMessage id="sites.list.subtitle" />
+          </span>
         </div>
-        {sites.sites.length > 0 ? <Button onClick={sites.openCreate}>+ New site</Button> : null}
+        {sites.sites.length > 0 ? (
+          <Button onClick={sites.openCreate}>
+            <FormattedMessage id="sites.list.newSite" />
+          </Button>
+        ) : null}
       </div>
 
       {loading ? (
@@ -43,15 +52,17 @@ const Sites = observer(() => {
       {empty ? (
         <div data-screen-label="03b Empty" className="flex justify-center py-12">
           <Card className="flex max-w-[440px] flex-col items-center gap-3.5 p-8 text-center">
-            <h2 className="m-0 font-display text-xl font-bold text-ink">Add your first site</h2>
+            <h2 className="m-0 font-display text-xl font-bold text-ink">
+              <FormattedMessage id="sites.list.emptyTitle" />
+            </h2>
             <p className="m-0 text-sm leading-relaxed text-muted">
-              Tell us which domains to accept visits from. You’ll get one line of code to paste into your pages.
+              <FormattedMessage id="sites.list.emptyBody" />
             </p>
             <Button size="cta" onClick={sites.openCreate}>
-              + Add a site
+              <FormattedMessage id="sites.list.emptyAdd" />
             </Button>
             <Link to="/" hash="how" className="text-[13px]">
-              How {SiteConfig.NAME} works
+              <FormattedMessage id="sites.list.howItWorks" values={{ brand: SiteConfig.NAME }} />
             </Link>
           </Card>
         </div>
@@ -78,8 +89,12 @@ const Sites = observer(() => {
                 ))}
               </div>
               <div className="flex justify-between text-xs text-muted">
-                <span>Added {DateFormat.added(site.created_at)}</span>
-                <span className="font-semibold text-brand-text">Open dashboard →</span>
+                <span>
+                  <FormattedMessage id="sites.list.added" values={{ date: DateFormat.added(site.created_at) }} />
+                </span>
+                <span className="font-semibold text-brand-text">
+                  <FormattedMessage id="sites.list.openDashboard" />
+                </span>
               </div>
             </Link>
           ))}

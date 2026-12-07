@@ -1,20 +1,57 @@
-/** 界面上的数字与时长格式（英文界面，千分位逗号）。 */
-export class NumberFormat {
-  private static readonly INT = new Intl.NumberFormat('en-US');
+import { AppLocale } from '@/core/locale';
+import { LocaleTags } from '@/core/locale/locale-tags';
 
+/**
+ * 按当前界面语言建的 `Intl` 格式器的缓存（同一种语言、同一组选项只建一次）。
+ *
+ * 2026-12-07 i18n 第 1 期（系统设计 `docs/design/2026-12-07-i18n-zh.md` §2「数字 / 日期」）：原来写死 `'en-US'`，改成按
+ * `AppLocale.current()` 取 locale；英文的 locale 仍是 `en-US`（`LocaleTags.intl`），所以英文界面的写法一个字不变。
+ * 不改用 react-intl 的 `intl.formatNumber`：它遇到不认识的币种不抛错（交给 `onError` 后原样返回数字），`NumberFormat.money` 的退回写法就走不到了。
+ */
+class IntlFormats {
+  private static readonly numbers = new Map<string, Intl.NumberFormat>();
+  private static readonly dates = new Map<string, Intl.DateTimeFormat>();
+
+  /** 当前界面语言的 `Intl` locale。 */
+  static locale(): string {
+    return LocaleTags.intl(AppLocale.current());
+  }
+
+  static number(key: string, options?: Intl.NumberFormatOptions): Intl.NumberFormat {
+    const locale = IntlFormats.locale();
+    const id = `${locale}|${key}`;
+    const existing = IntlFormats.numbers.get(id);
+    if (existing) return existing;
+    const format = new Intl.NumberFormat(locale, options);
+    IntlFormats.numbers.set(id, format);
+    return format;
+  }
+
+  static date(key: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+    const locale = IntlFormats.locale();
+    const id = `${locale}|${key}`;
+    const existing = IntlFormats.dates.get(id);
+    if (existing) return existing;
+    const format = new Intl.DateTimeFormat(locale, options);
+    IntlFormats.dates.set(id, format);
+    return format;
+  }
+}
+
+/**
+ * 界面上的数字与时长格式（千分位、单位随界面语言；英文界面是逗号千分位与 `1m 48s`）。
+ * 带名词的个数（「12 conversions」）不在这里拼：写成语言包里的 ICU 复数（`{count, plural, one {# conversion} other {# conversions}}`），
+ * 各语言的复数规则由 `Intl` 管（抽语言包之前这里有过一个只会加 s 的 `count`，2026-12-07 删了）。
+ */
+export class NumberFormat {
   static int(value: number): string {
-    return NumberFormat.INT.format(value);
+    return IntlFormats.number('int').format(value);
   }
 
   /**
-   * 带单位的个数，单复数跟着数走：`1 conversion` / `12 conversions`（英文界面只有加 s 这一种规则用得到）。
-   * @param noun 单数形式
+   * 占比，一位小数；分母为 0 时给 0%。不走 `Intl` 的百分比：`toFixed` 与 `Intl` 的舍入在 .x5 上偶有不同，
+   * 抽语言包时要求英文逐字不变；中文的写法（`12.3%`）与英文相同。
    */
-  static count(value: number, noun: string): string {
-    return `${NumberFormat.int(value)} ${noun}${value === 1 ? '' : 's'}`;
-  }
-
-  /** 占比，一位小数；分母为 0 时给 0%。 */
   static percent(part: number, whole: number): string {
     if (whole <= 0) return '0%';
     return `${((part / whole) * 100).toFixed(1)}%`;
@@ -26,7 +63,7 @@ export class NumberFormat {
    */
   static money(value: number, currency: string): string {
     try {
-      return new Intl.NumberFormat('en-US', { style: 'currency', currency, maximumFractionDigits: 0, minimumFractionDigits: 0 }).format(value);
+      return new Intl.NumberFormat(IntlFormats.locale(), { style: 'currency', currency, maximumFractionDigits: 0, minimumFractionDigits: 0 }).format(value);
     } catch {
       return `${NumberFormat.int(Math.round(value))} ${currency}`;
     }
@@ -38,7 +75,10 @@ export class NumberFormat {
     const total = Math.round(ms / 1000);
     const minutes = Math.floor(total / 60);
     const seconds = total % 60;
-    return minutes > 0 ? `${minutes}m ${seconds}s` : `${seconds}s`;
+    const intl = AppLocale.intl();
+    return minutes > 0
+      ? intl.formatMessage({ id: 'common.duration.minutesSeconds' }, { minutes, seconds })
+      : intl.formatMessage({ id: 'common.duration.seconds' }, { seconds });
   }
 
   /**
@@ -48,35 +88,40 @@ export class NumberFormat {
   static elapsed(seconds: number): string {
     const total = Math.round(seconds);
     if (total < 3600) return NumberFormat.duration(total * 1000);
-    const [big, small, bigUnit, smallUnit] =
-      total < 86400 ? [Math.floor(total / 3600), Math.floor((total % 3600) / 60), 'h', 'm'] : [Math.floor(total / 86400), Math.floor((total % 86400) / 3600), 'd', 'h'];
-    return small > 0 ? `${big}${bigUnit} ${small}${smallUnit}` : `${big}${bigUnit}`;
+    const intl = AppLocale.intl();
+    if (total < 86400) {
+      const hours = Math.floor(total / 3600);
+      const minutes = Math.floor((total % 3600) / 60);
+      return minutes > 0
+        ? intl.formatMessage({ id: 'common.duration.hoursMinutes' }, { hours, minutes })
+        : intl.formatMessage({ id: 'common.duration.hours' }, { hours });
+    }
+    const days = Math.floor(total / 86400);
+    const hours = Math.floor((total % 86400) / 3600);
+    return hours > 0
+      ? intl.formatMessage({ id: 'common.duration.daysHours' }, { days, hours })
+      : intl.formatMessage({ id: 'common.duration.days' }, { days });
   }
 }
 
-/** 日期格式（统计按 UTC 天聚合，展示也按 UTC，否则跨时区的人会看到错一天的标签）。 */
+/** 日期格式（统计按 UTC 天聚合，展示也按 UTC，否则跨时区的人会看到错一天的标签）。月名、星期随界面语言。 */
 export class DateFormat {
-  private static readonly SHORT = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-  private static readonly LONG = new Intl.DateTimeFormat('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    timeZone: 'UTC',
-  });
-  private static readonly ADDED = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-  private static readonly CALENDAR = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
-  private static readonly CALENDAR_LONG = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
-  private static readonly MONTH = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' });
-  private static readonly CLOCK = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' });
+  private static readonly SHORT: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', timeZone: 'UTC' };
+  private static readonly LONG: Intl.DateTimeFormatOptions = { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' };
+  private static readonly ADDED: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', year: 'numeric' };
+  private static readonly CALENDAR: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' };
+  private static readonly CALENDAR_LONG: Intl.DateTimeFormatOptions = { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' };
+  private static readonly MONTH: Intl.DateTimeFormatOptions = { month: 'short', timeZone: 'UTC' };
+  private static readonly CLOCK: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' };
 
   /** `2026-12-02` → `Dec 2`。 */
   static shortDay(isoDate: string): string {
-    return DateFormat.SHORT.format(new Date(`${isoDate}T00:00:00Z`));
+    return IntlFormats.date('short', DateFormat.SHORT).format(new Date(`${isoDate}T00:00:00Z`));
   }
 
   /** `2026-12-02` → `Wed, Dec 2`。 */
   static longDay(isoDate: string): string {
-    return DateFormat.LONG.format(new Date(`${isoDate}T00:00:00Z`));
+    return IntlFormats.date('long', DateFormat.LONG).format(new Date(`${isoDate}T00:00:00Z`));
   }
 
   /**
@@ -85,22 +130,24 @@ export class DateFormat {
    * @param now 现在（传进来，便于和同一次渲染的其他时间对齐）
    */
   static ago(timestamp: string, now: Date): string {
+    const intl = AppLocale.intl();
     const minutes = Math.max(0, Math.round((now.getTime() - new Date(timestamp).getTime()) / 60_000));
-    if (minutes < 1) return 'just now';
-    if (minutes < 60) return `${NumberFormat.count(minutes, 'minute')} ago`;
+    if (minutes < 1) return intl.formatMessage({ id: 'common.ago.justNow' });
+    if (minutes < 60) return intl.formatMessage({ id: 'common.ago.minutes' }, { count: minutes });
     const hours = Math.round(minutes / 60);
-    if (hours < 48) return `${NumberFormat.count(hours, 'hour')} ago`;
-    return `${Math.round(hours / 24)} days ago`;
+    if (hours < 48) return intl.formatMessage({ id: 'common.ago.hours' }, { count: hours });
+    return intl.formatMessage({ id: 'common.ago.days' }, { count: Math.round(hours / 24) });
   }
 
   /** 时刻 → `7:41 pm UTC`（控制台统计一律按 UTC 说时间）。 */
   static clockUtc(timestamp: string | Date): string {
-    return `${DateFormat.CLOCK.format(new Date(timestamp)).toLowerCase()} UTC`;
+    const time = IntlFormats.date('clock', DateFormat.CLOCK).format(new Date(timestamp)).toLowerCase();
+    return AppLocale.intl().formatMessage({ id: 'common.time.utc' }, { time });
   }
 
   /** 时间戳 → `Nov 18, 2026`。 */
   static added(timestamp: string): string {
-    return DateFormat.ADDED.format(new Date(timestamp));
+    return IntlFormats.date('added', DateFormat.ADDED).format(new Date(timestamp));
   }
 
   /**
@@ -108,12 +155,12 @@ export class DateFormat {
    * @param isoDate `YYYY-MM-DD`
    */
   static calendarDay(isoDate: string): string {
-    return DateFormat.CALENDAR.format(new Date(`${isoDate}T00:00:00Z`));
+    return IntlFormats.date('calendar', DateFormat.CALENDAR).format(new Date(`${isoDate}T00:00:00Z`));
   }
 
   /** 同上，月份写全：`December 3, 2026`（条款与隐私的「Last updated」）。 */
   static calendarDayLong(isoDate: string): string {
-    return DateFormat.CALENDAR_LONG.format(new Date(`${isoDate}T00:00:00Z`));
+    return IntlFormats.date('calendarLong', DateFormat.CALENDAR_LONG).format(new Date(`${isoDate}T00:00:00Z`));
   }
 
   /**
@@ -124,7 +171,8 @@ export class DateFormat {
     const first = new Date(`${isoMonth.slice(0, 7)}-01T00:00:00Z`);
     const next = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 1));
     const lastDay = new Date(next.getTime() - 86_400_000).getUTCDate();
-    const name = DateFormat.MONTH.format(first);
-    return { name, span: `${name} 1–${lastDay}`, resets: DateFormat.SHORT.format(next) };
+    const name = IntlFormats.date('month', DateFormat.MONTH).format(first);
+    const span = AppLocale.intl().formatMessage({ id: 'common.month.span' }, { month: name, lastDay });
+    return { name, span, resets: IntlFormats.date('short', DateFormat.SHORT).format(next) };
   }
 }

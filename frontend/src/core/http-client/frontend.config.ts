@@ -1,4 +1,5 @@
 import { HttpClientConfig, type HttpResponse } from '@uvmeter/http-client';
+import { FailureMessage } from '@/core/locale/failure-message';
 
 /**
  * 本站连后端的配置（照 meme 的 `FrontendHttpClientConfig`，只覆盖与本站有关的项）。
@@ -17,11 +18,11 @@ export class FrontendHttpClientConfig extends HttpClientConfig {
     return { 'Content-Type': 'application/json' };
   }
 
-  /** 传输层失败（负码）给一句通用的话；业务失败用后端的 message（后端已写成给用户看的英文）。 */
+  /**
+   * 传输层失败（负码）给一句通用的话；业务失败按业务码翻译、查不到用后端的 message（后端已写成给用户看的英文）。
+   * 规则在 `FailureMessage`（2026-12-07 i18n 第 1 期从这里搬过去，文案进语言包 `errcode`）。
+   */
   override presentFailure(response: HttpResponse<unknown>): string {
-    if (response.code < 0) {
-      return 'Couldn’t reach the server. Check your connection and try again.';
-    }
-    return response.message;
+    return FailureMessage.of(response);
   }
 }

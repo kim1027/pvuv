@@ -1,9 +1,12 @@
-import { Link, useNavigate } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { observer } from 'mobx-react';
 import type React from 'react';
 import { useEffect, useState } from 'react';
+import { useIntl } from 'react-intl';
+import { Link } from '@/core/router';
 import { AuthHeading, AuthMessage, AuthPage, AuthSpinner, AuthSwitch } from '@/components/AuthLayout';
 import { AuthCopy } from '@/components/AuthLayout/copy';
+import { AuthScreen } from '@/components/AuthLayout/screen';
 import { Button } from '@/components/Button';
 import { PasswordField } from '@/components/Field';
 import { Notice } from '@/components/Notice';
@@ -24,6 +27,7 @@ type LinkState = { kind: 'checking' } | { kind: 'ok'; email: string } | { kind: 
  */
 const ResetPassword = observer(() => {
   const { auth, emailAuth, ui } = useStores();
+  const intl = useIntl();
   const navigate = useNavigate();
   const [token] = useState(() => LinkToken.take());
   const [link, setLink] = useState<LinkState>({ kind: 'checking' });
@@ -63,71 +67,75 @@ const ResetPassword = observer(() => {
       setError(failed);
       return;
     }
-    ui.toast(`Password set — signed in as ${auth.user?.email ?? 'you'}`);
+    ui.toast(AuthCopy.toast(intl, 'passwordSet', auth.user?.email));
     void navigate({ href: GoogleOAuth.DEFAULT_REDIRECT, replace: true });
   };
 
+  const backToSignIn = <Link to="/login">{intl.formatMessage({ id: 'auth.action.backToSignIn' })}</Link>;
+
   if (link.kind === 'checking') {
     return (
-      <AuthPage label="02q New password">
-        <AuthSpinner title="Checking your link…">One moment.</AuthSpinner>
+      <AuthPage label={AuthScreen.NEW_PASSWORD}>
+        <AuthSpinner title={intl.formatMessage({ id: 'auth.reset.checking' })}>{intl.formatMessage({ id: 'auth.reset.moment' })}</AuthSpinner>
       </AuthPage>
     );
   }
 
   if (link.kind === 'expired') {
     return (
-      <AuthPage label="02r Reset link expired">
+      <AuthPage label={AuthScreen.RESET_EXPIRED}>
         <AuthMessage
           icon="expired"
-          title="This reset link has expired"
-          body="Reset links work for 1 hour and only once. Your password hasn’t changed."
-          primary={{ label: 'Send a new link', onClick: () => void navigate({ to: '/forgot-password' }) }}
-          links={<Link to="/login">Back to sign in</Link>}
+          title={intl.formatMessage({ id: 'auth.reset.expiredTitle' })}
+          body={intl.formatMessage({ id: 'auth.reset.expiredBody' })}
+          primary={{
+            label: intl.formatMessage({ id: 'auth.action.sendNewLink' }),
+            onClick: () => void navigate({ to: '/forgot-password' }),
+          }}
+          links={backToSignIn}
         />
       </AuthPage>
     );
   }
 
   if (link.kind === 'unavailable') {
+    const unavailable = AuthCopy.unavailable(intl);
     return (
-      <AuthPage label="02e Sign-in unavailable">
-        <Notice title={AuthCopy.UNAVAILABLE.title}>{AuthCopy.UNAVAILABLE.body}</Notice>
-        <AuthSwitch text="Changed your mind?">
-          <Link to="/login">Back to sign in</Link>
-        </AuthSwitch>
+      <AuthPage label={AuthScreen.UNAVAILABLE}>
+        <Notice title={unavailable.title}>{unavailable.body}</Notice>
+        <AuthSwitch text={intl.formatMessage({ id: 'auth.action.changedMind' })}>{backToSignIn}</AuthSwitch>
       </AuthPage>
     );
   }
 
   const passwordShort = error === 'passwordLength';
-  const notice = error && !passwordShort ? AuthCopy.notice(error, link.email) : null;
+  const notice = error && !passwordShort ? AuthCopy.notice(intl, error, link.email) : null;
   return (
-    <AuthPage label="02q New password">
-      <AuthHeading title="Set a new password">For {link.email}. You’ll be signed in, and other devices will be signed out.</AuthHeading>
+    <AuthPage label={AuthScreen.NEW_PASSWORD}>
+      <AuthHeading title={intl.formatMessage({ id: 'auth.reset.title' })}>
+        {intl.formatMessage({ id: 'auth.reset.lead' }, { email: link.email })}
+      </AuthHeading>
       {notice ? <Notice title={notice.title}>{notice.body}</Notice> : null}
       <form noValidate onSubmit={(e) => void submit(e)} className="flex flex-col gap-5">
         {/* 隐藏的用户名框：密码管理器靠它知道新密码属于哪个账号 */}
         <input type="email" name="email" autoComplete="username" value={link.email} readOnly hidden />
         <PasswordField
-          label="New password"
+          label={intl.formatMessage({ id: 'auth.field.newPassword' })}
           autoComplete="new-password"
           value={password}
           invalid={passwordShort}
-          hint={passwordShort ? undefined : AuthCopy.PASSWORD_HINT}
-          error={passwordShort ? AuthCopy.PASSWORD_SHORT : null}
+          hint={passwordShort ? undefined : intl.formatMessage(AuthCopy.PASSWORD_HINT)}
+          error={passwordShort ? intl.formatMessage(AuthCopy.PASSWORD_SHORT) : null}
           onChange={(e) => {
             setPassword(e.target.value);
             setError(null);
           }}
         />
         <Button type="submit" size="l" className="w-full" busy={busy}>
-          {busy ? 'Setting password…' : 'Set password and sign in'}
+          {intl.formatMessage({ id: busy ? 'auth.reset.setting' : 'auth.reset.submit' })}
         </Button>
       </form>
-      <AuthSwitch text="Changed your mind?">
-        <Link to="/login">Back to sign in</Link>
-      </AuthSwitch>
+      <AuthSwitch text={intl.formatMessage({ id: 'auth.action.changedMind' })}>{backToSignIn}</AuthSwitch>
     </AuthPage>
   );
 });

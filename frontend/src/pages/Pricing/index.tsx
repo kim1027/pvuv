@@ -1,5 +1,6 @@
 import { observer } from 'mobx-react';
 import { useState } from 'react';
+import { type IntlShape, type MessageDescriptor, useIntl } from 'react-intl';
 import { Kicker } from '@/components/Card';
 import { FaqList } from '@/components/FaqList';
 import { Segmented } from '@/components/Segmented';
@@ -11,12 +12,17 @@ import { PricingContent } from '@/pages/Pricing/content';
 import PlanCard from '@/pages/Pricing/PlanCard';
 import { useStores } from '@/stores';
 
-/** 计费周期切换的两项。 */
+/** 计费周期切换的两项（语言包 `pricing.period.*`）。 */
 class PeriodOptions {
-  static readonly OPTIONS: Array<{ value: BillingPeriod; label: string }> = [
-    { value: 'month', label: 'Monthly' },
-    { value: 'year', label: 'Yearly · 2 months free' },
+  static readonly OPTIONS: ReadonlyArray<{ value: BillingPeriod; label: MessageDescriptor }> = [
+    { value: 'month', label: { id: 'pricing.period.month' } },
+    { value: 'year', label: { id: 'pricing.period.year' } },
   ];
+
+  /** `Segmented` 要的是画好的字。 */
+  static of(intl: IntlShape): Array<{ value: BillingPeriod; label: string }> {
+    return PeriodOptions.OPTIONS.map((option) => ({ value: option.value, label: intl.formatMessage(option.label) }));
+  }
 }
 
 /**
@@ -33,27 +39,38 @@ class PeriodOptions {
  * 代价是内测时横幅在加载后才出现。
  */
 const Pricing = observer(() => {
+  const intl = useIntl();
   const [period, setPeriod] = useState<BillingPeriod>('month');
   const beta = useStores().auth.beta;
   const free = PlanCatalog.free();
   const top = PlanCatalog.top();
+  const faq = PricingContent.faq(intl);
 
   return (
     <PublicLayout current="pricing">
       <main className="flex-auto">
         <section className="mx-auto flex max-w-[1200px] flex-col items-center gap-[18px] px-6 pt-16 pb-8 text-center">
-          <Kicker>Pricing</Kicker>
-          <h1 className="m-0 font-display text-5xl leading-[1.05] font-bold tracking-[-0.03em] text-ink max-md:text-[38px]">{SiteConfig.NAME} pricing</h1>
+          <Kicker>{intl.formatMessage({ id: 'pricing.kicker' })}</Kicker>
+          <h1 className="m-0 font-display text-5xl leading-[1.05] font-bold tracking-[-0.03em] text-ink max-md:text-[38px]">
+            {intl.formatMessage({ id: 'pricing.title' }, { brand: SiteConfig.NAME })}
+          </h1>
           <p className="m-0 max-w-[640px] text-[17px] leading-[1.65]">
-            Start free with {PlanCatalog.pageviewsText(free)} human pageviews a month. Paid plans start at ${PlanCatalog.cheapestPaid().monthUsd} a
-            month and count only clean pageviews — bots, suspect visits and crawlers are never billed.
+            {intl.formatMessage(
+              { id: 'pricing.lead' },
+              { pageviews: PlanCatalog.pageviewsText(free), price: PlanCatalog.usd(intl, PlanCatalog.cheapestPaid().monthUsd) },
+            )}
           </p>
           <div className="mt-1.5">
-            <Segmented label="Billing period" options={PeriodOptions.OPTIONS} value={period} onPick={setPeriod} />
+            <Segmented
+              label={intl.formatMessage({ id: 'pricing.period.label' })}
+              options={PeriodOptions.of(intl)}
+              value={period}
+              onPick={setPeriod}
+            />
           </div>
         </section>
 
-        <section aria-label="Plans" className="mx-auto max-w-[1200px] px-6 pt-2 pb-6">
+        <section aria-label={intl.formatMessage({ id: 'pricing.plansLabel' })} className="mx-auto max-w-[1200px] px-6 pt-2 pb-6">
           {beta.on ? <BetaBanner beta={beta} /> : null}
           <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] items-stretch gap-4">
             {PlanCatalog.PLANS.map((plan) => (
@@ -61,32 +78,27 @@ const Pricing = observer(() => {
             ))}
           </div>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[18px] border border-line bg-surface px-[22px] py-[18px]">
-            <span className="text-[15px]">
-              <strong className="text-ink">More than {PlanCatalog.pageviewsText(top)} human pageviews a month?</strong> We’ll set up a plan
-              that fits.
-            </span>
+            <span className="text-[15px]">{intl.formatMessage({ id: 'pricing.larger' }, { pageviews: PlanCatalog.pageviewsText(top) })}</span>
             <a href={`mailto:${SiteConfig.SUPPORT_EMAIL}?subject=Larger%20plan`} className="text-sm font-semibold">
               {SiteConfig.SUPPORT_EMAIL}
             </a>
           </div>
-          <p className="mt-3.5 mb-0 text-center text-[13px] text-muted">
-            Prices in US dollars. Waffo Pancake handles checkout and sales tax as the merchant of record.
-          </p>
+          <p className="mt-3.5 mb-0 text-center text-[13px] text-muted">{intl.formatMessage({ id: 'pricing.currencyNote' })}</p>
         </section>
 
         <section className="mx-auto flex max-w-[1200px] flex-wrap gap-5 px-6 py-10">
           <div className="flex min-w-0 flex-[1_1_340px] flex-col gap-3 rounded-[18px] border border-line bg-surface p-6">
-            <h2 className="m-0 font-display text-[22px] font-bold text-ink">Every plan includes</h2>
+            <h2 className="m-0 font-display text-[22px] font-bold text-ink">{intl.formatMessage({ id: 'pricing.includes.title' })}</h2>
             <ul className="m-0 flex list-none flex-col gap-2 p-0 text-sm leading-normal">
-              {PricingContent.INCLUDES.map((item) => (
+              {PricingContent.includes(intl).map((item) => (
                 <li key={item}>{item}</li>
               ))}
             </ul>
           </div>
           <div className="flex min-w-0 flex-[1_1_340px] flex-col gap-3 rounded-[18px] border border-line bg-surface p-6">
-            <h2 className="m-0 font-display text-[22px] font-bold text-ink">How usage is counted</h2>
+            <h2 className="m-0 font-display text-[22px] font-bold text-ink">{intl.formatMessage({ id: 'pricing.counting.title' })}</h2>
             <ul className="m-0 flex list-none flex-col gap-2 p-0 text-sm leading-normal">
-              {PricingContent.COUNTING.map((line) => (
+              {PricingContent.counting(intl).map((line) => (
                 <li key={line}>{line}</li>
               ))}
             </ul>
@@ -94,8 +106,8 @@ const Pricing = observer(() => {
         </section>
 
         <section id="faq" className="mx-auto flex max-w-[860px] flex-col gap-5 px-6 pt-6 pb-[72px]">
-          <h2 className="m-0 font-display text-[30px] font-bold tracking-[-0.02em] text-ink">Billing questions</h2>
-          <FaqList items={beta.on ? [beta.faq, ...PricingContent.FAQ] : PricingContent.FAQ} />
+          <h2 className="m-0 font-display text-[30px] font-bold tracking-[-0.02em] text-ink">{intl.formatMessage({ id: 'pricing.faq.title' })}</h2>
+          <FaqList items={beta.on ? [beta.faq(intl), ...faq] : faq} />
         </section>
       </main>
     </PublicLayout>

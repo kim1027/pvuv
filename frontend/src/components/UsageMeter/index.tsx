@@ -1,4 +1,5 @@
 import type React from 'react';
+import { useIntl } from 'react-intl';
 import { Cx } from '@/core/ui/cx';
 import type { UsageLevel, UsageMeter } from '@/stores/billing/domain';
 
@@ -19,14 +20,17 @@ export class UsageTone {
  * @param meter 本月用量相对套餐量
  * @param thick Plan & usage 页上的粗条
  */
-export const UsageMeterBar: React.FC<{ meter: UsageMeter; thick?: boolean }> = ({ meter, thick }) => (
-  <>
-    <meter className="sr-only" aria-label="Human pageviews used this month" min={0} max={meter.limit} value={meter.used} />
-    <span aria-hidden="true" className={Cx.join('block w-full bg-line', thick ? 'h-2.5 rounded-[5px]' : 'h-1.5 rounded-[3px]')}>
-      <span
-        className={Cx.join('block h-full', thick ? 'rounded-[5px]' : 'rounded-[3px]', UsageTone.BAR[meter.level])}
-        style={{ width: meter.width }}
-      />
-    </span>
-  </>
-);
+export const UsageMeterBar: React.FC<{ meter: UsageMeter; thick?: boolean }> = ({ meter, thick }) => {
+  const intl = useIntl();
+  return (
+    <>
+      <meter className="sr-only" aria-label={intl.formatMessage({ id: 'common.usageMeter.label' })} min={0} max={meter.limit} value={meter.used} />
+      <span aria-hidden="true" className={Cx.join('block w-full bg-line', thick ? 'h-2.5 rounded-[5px]' : 'h-1.5 rounded-[3px]')}>
+        <span
+          className={Cx.join('block h-full', thick ? 'rounded-[5px]' : 'rounded-[3px]', UsageTone.BAR[meter.level])}
+          style={{ width: meter.width }}
+        />
+      </span>
+    </>
+  );
+};

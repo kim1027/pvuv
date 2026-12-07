@@ -1,10 +1,12 @@
+import type { MessageDescriptor } from 'react-intl';
+
 /** 免费工具页的地址：字面量联合，TanStack `Link` 的 `to` 要静态可知的地址。发布后永不改（`docs/standards/seo-geo.md` 第 2 条）。 */
 export type ToolPath = '/utm-builder';
 
-/** 一张工具页在页脚 TOOLS 栏与面包屑里的短名。 */
+/** 一张工具页在页脚 TOOLS 栏与面包屑里的短名（语言包 `tools.catalog.*`，读的地方 `intl.formatMessage(entry.nav)`，同 `DocsEntry.nav`）。 */
 export interface ToolEntry {
   readonly path: ToolPath;
-  readonly nav: string;
+  readonly nav: MessageDescriptor;
 }
 
 /**
@@ -14,7 +16,7 @@ export interface ToolEntry {
  * 放在 core：页脚在 `layouts/`，不该去 import 某个 page。
  */
 export class ToolCatalog {
-  static readonly UTM_BUILDER: ToolEntry = { path: '/utm-builder', nav: 'UTM builder' };
+  static readonly UTM_BUILDER: ToolEntry = { path: '/utm-builder', nav: { id: 'tools.catalog.utmBuilder.nav' } };
 
   static readonly ALL: readonly ToolEntry[] = [ToolCatalog.UTM_BUILDER];
 }

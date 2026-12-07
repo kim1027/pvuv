@@ -1,3 +1,4 @@
+import { FormattedMessage } from 'react-intl';
 import { SiteConfig } from '@/core/site/config';
 import DocsLayout from '@/layouts/DocsLayout';
 import { DocsFunnelsContent } from '@/pages/DocsFunnels/content';
@@ -23,9 +24,7 @@ const DocsFunnels = () => (
     toc={DocsFunnelsContent.TOC}
     lead={
       <p>
-        In {SiteConfig.NAME}, you build a conversion funnel on your site’s <strong className="text-ink">Funnels</strong> page and see how many human
-        visitors reach each step and where the rest drop off. Line up two to eight pages or events in the order you expect, choose whether they
-        must happen in one visit or within 7 days, and the numbers cover your whole history as soon as you save.
+        <FormattedMessage id="docs.funnels.lead" values={{ brand: SiteConfig.NAME }} />
       </p>
     }
   >

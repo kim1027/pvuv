@@ -1,4 +1,5 @@
 import type React from 'react';
+import { FormattedMessage, useIntl } from 'react-intl';
 import { Card, CardTitle } from '@/components/Card';
 import { ReportTable } from '@/components/ReportTable';
 import { Segmented } from '@/components/Segmented';
@@ -18,12 +19,19 @@ export const FunnelDropCard: React.FC<{
   onBy: (by: FunnelBy) => void;
   onFilter: (term: string) => void;
 }> = ({ funnel, detail, by, onBy, onFilter }) => {
+  const intl = useIntl();
   const table = FunnelView.breakdown(funnel, detail, by);
+  const title = intl.formatMessage({ id: 'funnels.drop.title' });
   return (
     <Card as="section" aria-labelledby="uv-funnel-drop" className="flex flex-col gap-3 p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <CardTitle id="uv-funnel-drop">Where they drop</CardTitle>
-        <Segmented label="Split by" value={by} onPick={onBy} options={FunnelView.BYS.map((tab) => ({ value: tab.key, label: tab.label }))} />
+        <CardTitle id="uv-funnel-drop">{title}</CardTitle>
+        <Segmented
+          label={intl.formatMessage({ id: 'funnels.drop.splitBy' })}
+          value={by}
+          onPick={onBy}
+          options={FunnelView.BYS.map((tab) => ({ value: tab.key, label: intl.formatMessage(tab.label) }))}
+        />
       </div>
       {detail.breakdown_computing ? (
         <div aria-busy="true" className="flex flex-col gap-2.5">
@@ -33,14 +41,15 @@ export const FunnelDropCard: React.FC<{
         </div>
       ) : table.rows.length ? (
         <div className="overflow-x-auto">
-          <ReportTable label="Where they drop" columns={table.columns} rows={table.rows} onFilter={onFilter} />
+          <ReportTable label={title} columns={table.columns} rows={table.rows} onFilter={onFilter} />
         </div>
       ) : (
-        <span className="text-[13px] text-muted">No human visitor started this funnel in this period.</span>
+        <span className="text-[13px] text-muted">
+          <FormattedMessage id="funnels.drop.empty" />
+        </span>
       )}
       <span className="text-xs leading-normal text-muted">
-        Each column: the share of visitors on the step before who made this step. <span className="text-red">Red</span> = under ¾ of the
-        funnel’s own rate for that step, where this group stalls. Click a row to filter every report by it.
+        <FormattedMessage id="funnels.drop.note" values={{ red: (chunks) => <span className="text-red">{chunks}</span> }} />
       </span>
     </Card>
   );

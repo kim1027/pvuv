@@ -1,42 +1,40 @@
+import { AppLocale } from '@/core/locale';
+import { LocaleTags } from '@/core/locale/locale-tags';
 import { type FilterDimension, ReportSearch } from '@/core/report/report-search';
 
 /**
  * 报表里的「值」怎么显示：后端给原始值（国家代码、语言子标签、屏宽档的键、点击 id 类型），名字在这里取，
  * 表格行与筛选胶囊用同一套，点哪一行、胶囊上就写哪一行的字。
+ *
+ * 控制台专用：文案取当前界面语言（`AppLocale.intl()`，语言包 `report.chip.*` / `report.screen.*` / `report.device.*`，2026-12-07 i18n 第 1 期）；
+ * 国家名与语言名用 `Intl.DisplayNames` 按当前语言给（原来写死英文）。
  */
 export class ReportLabels {
-  /** 筛选胶囊的前半句（设计稿各表的 `filter` 文案）。 */
-  private static readonly PREFIX: Readonly<Record<FilterDimension, string>> = {
-    channel: 'Channel is',
-    source: 'Source is',
-    utm_source: 'UTM source is',
-    utm_medium: 'UTM medium is',
-    utm_campaign: 'Campaign is',
-    ad_network: 'Ad network is',
-    landing_page: 'Entry page is',
-    exit_page: 'Exit page is',
-    country: 'Country is',
-    region: 'Region is',
-    city: 'City is',
-    device: 'Device is',
-    browser: 'Browser is',
-    os: 'System is',
-    lang: 'Language is',
-    screen: 'Screen width is',
-    page: 'Page is',
-  };
+  /** 筛选胶囊有专门说法的维度（设计稿各表的 `filter` 文案，语言包 `report.chip.<维度>`）；其余按 `report.chip.other`。 */
+  private static readonly CHIPS: ReadonlySet<FilterDimension> = new Set<FilterDimension>([
+    'channel',
+    'source',
+    'utm_source',
+    'utm_medium',
+    'utm_campaign',
+    'ad_network',
+    'landing_page',
+    'exit_page',
+    'country',
+    'region',
+    'city',
+    'device',
+    'browser',
+    'os',
+    'lang',
+    'screen',
+    'page',
+  ]);
 
-  /** 屏宽档（后端 `ScreenBucket::ALL`），顺序即从窄到宽。 */
-  static readonly SCREENS: ReadonlyArray<{ key: string; label: string }> = [
-    { key: 'lt400', label: 'under 400 px' },
-    { key: '400-767', label: '400–767 px' },
-    { key: '768-1023', label: '768–1023 px' },
-    { key: '1024-1439', label: '1024–1439 px' },
-    { key: '1440-1919', label: '1440–1919 px' },
-    { key: 'ge1920', label: '1920 px and up' },
-  ];
+  /** 屏宽档的键（后端 `ScreenBucket::ALL`），顺序即从窄到宽；显示名在语言包 `report.screen.<键>`。 */
+  static readonly SCREENS: readonly string[] = ['lt400', '400-767', '768-1023', '1024-1439', '1440-1919', 'ge1920'];
 
-  /** 广告点击 id → 广告网络（12.4）。 */
+  /** 广告点击 id → 广告网络（12.4）。品牌名不译。 */
   private static readonly AD_NETWORKS: Readonly<Record<string, string>> = {
     gclid: 'Google Ads',
     msclkid: 'Microsoft Ads',
@@ -44,38 +42,53 @@ export class ReportLabels {
     fbclid: 'Meta',
   };
 
-  private static readonly DEVICES: Readonly<Record<string, string>> = { phone: 'Phone', tablet: 'Tablet', desktop: 'Desktop' };
+  /** 设备档的键；显示名在语言包 `report.device.<键>`。 */
+  private static readonly DEVICES: ReadonlySet<string> = new Set(['phone', 'tablet', 'desktop']);
 
-  private static readonly REGIONS = new Intl.DisplayNames(['en'], { type: 'region' });
-  private static readonly LANGUAGES = new Intl.DisplayNames(['en'], { type: 'language' });
+  /** `Intl.DisplayNames` 按语言缓存（国家名、语言名随界面语言）。 */
+  private static readonly displayNames = new Map<string, Intl.DisplayNames>();
 
   /** 筛选胶囊：`Country is Ireland`。 */
   static chip(term: string): string {
-    const [dimension, value] = ReportSearch.split(term);
-    const prefix = ReportLabels.PREFIX[dimension] ?? `${dimension} is`;
-    return `${prefix} ${ReportLabels.value(dimension, value)}`;
+    const [dimension, raw] = ReportSearch.split(term);
+    const value = ReportLabels.value(dimension, raw);
+    const intl = AppLocale.intl();
+    if (!ReportLabels.CHIPS.has(dimension)) return intl.formatMessage({ id: 'report.chip.other' }, { dimension, value });
+    return intl.formatMessage({ id: `report.chip.${dimension}` }, { value });
   }
 
   /** 一个维度的值的显示名；不认识的值原样显示。 */
   static value(dimension: FilterDimension, value: string): string {
     switch (dimension) {
       case 'country':
-        return ReportLabels.safe(() => ReportLabels.REGIONS.of(value.toUpperCase())) ?? value;
+        return ReportLabels.safe(() => ReportLabels.names('region').of(value.toUpperCase())) ?? value;
       case 'lang': {
-        const name = ReportLabels.safe(() => ReportLabels.LANGUAGES.of(value));
+        const name = ReportLabels.safe(() => ReportLabels.names('language').of(value));
         return name && name !== value ? `${name} · ${value}` : value;
       }
       case 'screen':
-        return ReportLabels.SCREENS.find((bucket) => bucket.key === value)?.label ?? value;
+        return ReportLabels.SCREENS.includes(value) ? AppLocale.intl().formatMessage({ id: `report.screen.${value}` }) : value;
       case 'ad_network': {
         const network = ReportLabels.AD_NETWORKS[value];
         return network ? `${network} · ${value}` : value;
       }
       case 'device':
-        return ReportLabels.DEVICES[value] ?? value;
+        return ReportLabels.DEVICES.has(value) ? AppLocale.intl().formatMessage({ id: `report.device.${value}` }) : value;
       default:
         return value;
     }
+  }
+
+  /** 当前界面语言的国家名 / 语言名表。英文按 `en`（与抽语言包之前的 `new Intl.DisplayNames(['en'], …)` 一致）。 */
+  private static names(type: 'region' | 'language'): Intl.DisplayNames {
+    const language = AppLocale.current();
+    const locale = language === LocaleTags.FALLBACK ? 'en' : LocaleTags.intl(language);
+    const id = `${locale}|${type}`;
+    const existing = ReportLabels.displayNames.get(id);
+    if (existing) return existing;
+    const names = new Intl.DisplayNames([locale], { type });
+    ReportLabels.displayNames.set(id, names);
+    return names;
   }
 
   /** `Intl.DisplayNames.of` 对不合法的代码会抛错（如 Cloudflare 的 `T1` = Tor）。 */

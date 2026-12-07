@@ -1,4 +1,5 @@
 import { observer } from 'mobx-react';
+import { useIntl } from 'react-intl';
 import { useStores } from '@/stores';
 
 /**
@@ -6,6 +7,7 @@ import { useStores } from '@/stores';
  */
 export const GlobalToast = observer(() => {
   const { ui } = useStores();
+  const intl = useIntl();
   if (!ui.toastText) return null;
   return (
     <div
@@ -18,7 +20,7 @@ export const GlobalToast = observer(() => {
       {ui.toastText}
       <button
         type="button"
-        aria-label="Close"
+        aria-label={intl.formatMessage({ id: 'common.close' })}
         onClick={ui.closeToast}
         className="grid size-6 cursor-pointer place-items-center rounded-full bg-black/20 text-xs text-on-brand"
       >

@@ -1,29 +1,37 @@
 import { observer } from 'mobx-react';
+import { type IntlShape, useIntl } from 'react-intl';
 import { Kicker } from '@/components/Card';
 import { ChannelChip, ChannelRail } from '@/components/ChannelChip';
 import { ToolUtmBuilderContent } from '@/pages/ToolUtmBuilder/content';
 import { useStores } from '@/stores';
 import type { ChannelState } from '@/stores/utm-builder/domain';
 
-/** 各状态下胶囊里的渠道与旁边那句话。 */
+/** 各状态下胶囊里的渠道与旁边那句话（语言包 `tools.utm.result.*`、`tools.utm.reason.*`）。 */
 class ChannelLine {
   /**
    * @returns 渠道（null 画「—」）与说明；接口失败 / 地址被拒时只有 `note`：契约说这时不显示渠道（不猜），整块换成一句说明
    */
-  static of(state: ChannelState): { channel: string | null; reason: string } | { note: string } {
+  static of(state: ChannelState, intl: IntlShape): { channel: string | null; reason: string } | { note: string } {
     switch (state.kind) {
       case 'idle':
-        return { channel: null, reason: 'Fill in utm_source or utm_medium to see the channel.' };
+        return { channel: null, reason: intl.formatMessage({ id: 'tools.utm.result.idle' }) };
       case 'checking':
-        return { channel: null, reason: 'Checking the channel…' };
+        return { channel: null, reason: intl.formatMessage({ id: 'tools.utm.result.checking' }) };
       case 'ready':
-        return { channel: state.check.channel, reason: ToolUtmBuilderContent.REASONS[state.check.channel] ?? '' };
+        return { channel: state.check.channel, reason: ChannelLine.reason(state.check.channel, intl) };
       case 'rejected':
         // 错误本身已在网址框下就地写了，这里只说渠道为什么空着
-        return { note: 'Fix the page address to see the channel.' };
+        return { note: intl.formatMessage({ id: 'tools.utm.result.rejected' }) };
       case 'failed':
-        return { note: 'Couldn’t check the channel just now. The link works as it is.' };
+        return { note: intl.formatMessage({ id: 'tools.utm.result.failed' }) };
     }
+  }
+
+  /** 后端将来多出的渠道没有这一句（`REASONS` 里没有），只显示胶囊。 */
+  private static reason(channel: string, intl: IntlShape): string {
+    const reason = ToolUtmBuilderContent.REASONS[channel];
+    if (!reason) return '';
+    return intl.formatMessage(reason);
   }
 }
 
@@ -33,11 +41,12 @@ class ChannelLine {
  */
 const ChannelResult = observer(() => {
   const { utmBuilder: store } = useStores();
-  const line = ChannelLine.of(store.channel);
+  const intl = useIntl();
+  const line = ChannelLine.of(store.channel, intl);
 
   return (
     <div className="flex flex-col gap-3 border-t border-line2 pt-4">
-      <Kicker tone="muted">In Uvmeter this lands in</Kicker>
+      <Kicker tone="muted">{intl.formatMessage({ id: 'tools.utm.result.kicker' })}</Kicker>
       {'note' in line ? (
         <p role="status" className="m-0 text-[13px] leading-normal text-muted">
           {line.note}
@@ -50,13 +59,14 @@ const ChannelResult = observer(() => {
             </span>
             <span className="min-w-0 flex-[1_1_220px] text-[13px] leading-normal text-body">{line.reason}</span>
           </div>
-          <ChannelRail order={ToolUtmBuilderContent.CHANNEL_ORDER} current={line.channel} label="Channel rules, first match wins" />
+          <ChannelRail
+            order={ToolUtmBuilderContent.CHANNEL_ORDER}
+            current={line.channel}
+            label={intl.formatMessage({ id: 'tools.utm.result.rail' })}
+          />
         </>
       )}
-      <span className="text-xs leading-normal text-muted">
-        The rules the Sources report uses, first match wins. They read the tags and the address; a link without tags is decided by the site it
-        was clicked on.
-      </span>
+      <span className="text-xs leading-normal text-muted">{intl.formatMessage({ id: 'tools.utm.result.rules' })}</span>
     </div>
   );
 });

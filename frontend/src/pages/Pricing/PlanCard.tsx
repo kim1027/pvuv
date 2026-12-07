@@ -1,3 +1,4 @@
+import { useIntl } from 'react-intl';
 import { ButtonStyle } from '@/components/Button';
 import { type BillingPeriod, type Plan, PlanCatalog } from '@/core/billing/plan-catalog';
 import EntryLink from '@/layouts/PublicLayout/EntryLink';
@@ -11,9 +12,12 @@ import EntryLink from '@/layouts/PublicLayout/EntryLink';
  *
  * 免费内测（`beta`，设计稿 07d / 07e）：价签照常（让人知道内测之后的价），按钮换成虚线框的一句说明——内测里什么都不卖
  * （后端结账回 40331），主操作只有横幅上那一个。
+ *
+ * 文案在语言包 `pricing.card.*`；套餐名不译（取 `PlanCatalog`）。
  */
 const PlanCard = ({ plan, period, beta }: { plan: Plan; period: BillingPeriod; beta: boolean }) => {
-  const tag = PlanCatalog.priceTag(plan, period);
+  const intl = useIntl();
+  const tag = PlanCatalog.priceTag(intl, plan, period);
   const free = plan.monthUsd === 0;
   return (
     <div className="flex flex-col gap-3.5 rounded-[18px] border border-line bg-surface p-[22px]">
@@ -30,30 +34,28 @@ const PlanCard = ({ plan, period, beta }: { plan: Plan; period: BillingPeriod; b
           <span aria-hidden="true" className="text-brand-text">
             ✓
           </span>
-          <span>
-            <strong className="text-ink">{PlanCatalog.pageviewsText(plan)}</strong> human pageviews a month
-          </span>
+          <span>{intl.formatMessage({ id: 'pricing.card.pageviews' }, { pageviews: PlanCatalog.pageviewsText(plan) })}</span>
         </li>
         <li className="flex gap-2">
           <span aria-hidden="true" className="text-brand-text">
             ✓
           </span>
-          <span>Up to {plan.sites} sites</span>
+          <span>{intl.formatMessage({ id: 'pricing.card.sites' }, { sites: plan.sites })}</span>
         </li>
         <li className="flex gap-2">
           <span aria-hidden="true" className="text-brand-text">
             ✓
           </span>
-          <span>Bots and crawlers never billed</span>
+          <span>{intl.formatMessage({ id: 'pricing.card.botsFree' })}</span>
         </li>
       </ul>
       {beta ? (
         <span className="rounded-btn border border-dashed border-field py-3 text-center text-sm font-semibold text-muted">
-          {free ? 'Stays free after the beta' : 'Available after the beta'}
+          {intl.formatMessage({ id: free ? 'pricing.card.beta.free' : 'pricing.card.beta.paid' })}
         </span>
       ) : (
         <EntryLink className={`${ButtonStyle.of(free ? 'ghost' : 'primary', 'l')} w-full no-underline ${free ? 'hover:text-ink' : 'hover:text-on-brand'}`}>
-          {free ? 'Start free' : `Choose ${plan.name}`}
+          {free ? intl.formatMessage({ id: 'pricing.startFree' }) : intl.formatMessage({ id: 'pricing.card.choose' }, { plan: plan.name })}
         </EntryLink>
       )}
     </div>

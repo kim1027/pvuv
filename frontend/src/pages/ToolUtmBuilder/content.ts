@@ -1,3 +1,4 @@
+import type { IntlShape, MessageDescriptor } from 'react-intl';
 import type { UtmFields } from '@/core/tools/domain';
 import { UtmLink } from '@/core/tools/utm-link';
 import type { FaqItem } from '@/core/site/structured-data';
@@ -6,28 +7,29 @@ import type { FaqItem } from '@/core/site/structured-data';
 export interface UtmScenario {
   /** 节的锚点；发布后不改。 */
   readonly id: string;
-  readonly h2: string;
-  readonly lead: string;
-  /** 参数表：参数名 · 值 · 为什么这么填。 */
-  readonly rows: ReadonlyArray<readonly [string, string, string]>;
+  readonly h2: MessageDescriptor;
+  readonly lead: MessageDescriptor;
+  /** 参数表：参数名 · 值（两者是要进链接的代码值，不译）· 为什么这么填。 */
+  readonly rows: ReadonlyArray<readonly [string, string, MessageDescriptor]>;
   /** 生成器的一组值：链接由 `UtmLink` 从它拼出，「Try these values」也填它，页面上的链接与生成器的结果是同一种写法。 */
   readonly values: UtmFields;
-  /** 归到的渠道（写死在文案里：每条都对过 `ChannelClassifier`，见各条注释）。 */
+  /** 归到的渠道（后端的线上值，原样显示；写死在这里：每条都对过 `ChannelClassifier`，见各条注释）。 */
   readonly channel: string;
-  readonly reason: string;
-  readonly tip: string;
+  readonly reason: MessageDescriptor;
+  readonly tip: MessageDescriptor;
 }
 
 /**
- * `/utm-builder` 的固定文案（设计稿 T1 `ToolUtmBuilder` / `UtmBuilderCard`，版本 `1796628523-cca9`，画板里的文案就是上线文案）。
- * 只放数据；排版在 `sections/*` 与 `builder/*`。
+ * `/utm-builder` 的固定内容（设计稿 T1 `ToolUtmBuilder` / `UtmBuilderCard`，版本 `1796628523-cca9`，画板里的文案就是上线文案）。
+ * 只放数据；排版在 `sections/*` 与 `builder/*`。字在语言包 `tools.utm.*`（2026-12-07 i18n 第 1 期），这里只留结构、渠道名与示例值
+ * （渠道名是后端的线上值，参数名与示例值是要原样进链接的代码值，都不译）。
  *
  * **渠道一律以 `crates/uvmeter-core/src/classify/channel.rs` 的 `ChannelClassifier` 为准**（2026-12-07 逐条核对）：
  * 判定顺序 Paid → Email → Social → AI → Search → Referral → Direct，取第一个命中；source / medium 先转小写再比；
  * Paid = `PAID_CLICK_IDS`（gclid / msclkid / ttclid，fbclid 单独不算）或 `PAID_MEDIUMS`；Email = `EMAIL_MEDIUMS`、utm_source 含 newsletter、
  * 或来源主机在 `EMAIL_HOSTS`；Social = `SOCIAL_MEDIUMS`、utm_source 在 `SOCIAL_SOURCES`、或社交主机；AI（系统设计 site-reports §18）= 来源主机在
  * `AI_HOSTS`，或 utm_source 正好等于其中一个域名；Search = `SEARCH_MEDIUMS`（organic）或搜索主机；Referral = 其余带了 source / medium 或有来源主机的；
- * Direct = 都没有。产品改了规则，这里与生成器的说明句要一起改；生成器本身的渠道不读这里，问后端。
+ * Direct = 都没有。产品改了规则，语言包里的规则表与生成器的说明句要一起改；生成器本身的渠道不读这里，问后端。
  */
 export class ToolUtmBuilderContent {
   /** 生成器在页面上的锚点（「Try these values in the builder ↑」跳回这里）。 */
@@ -37,42 +39,34 @@ export class ToolUtmBuilderContent {
   private static readonly BLANK = UtmLink.EMPTY;
 
   /**
-   * 「How does Uvmeter pick the channel?」的规则表，也是生成器下面规则链（`ChannelRail`）的顺序。
-   * 与设计稿的出入：Direct 那句设计稿写「No tags and no site the click came from.」，但只带 utm_campaign（或只带 fbclid）的链接也是 Direct
-   * （`classify` 的 Referral 分支只看来源主机、source 与 medium），照规则改写，不写笼统的「No tags」。
+   * 「How does Uvmeter pick the channel?」的规则表（渠道名 · 什么时候算它），也是生成器下面规则链（`ChannelRail`）的顺序。
+   * Direct 那句与设计稿的出入见语言包 `tools.utm.rule.*` 上方的注释。
    */
-  static readonly RULES: ReadonlyArray<readonly [string, string]> = [
-    [
-      'Paid',
-      'utm_medium is cpc, ppc, paid, paid_search, paid_social, display, cpm, banner, retargeting or affiliate — or the address carries an ad click id: gclid, msclkid or ttclid.',
-    ],
-    ['Email', 'utm_medium is email, e-mail or newsletter, or utm_source contains “newsletter”. Without tags: clicked in a webmail.'],
-    [
-      'Social',
-      'utm_medium is social (or social_media, social-network, sm), or utm_source is a network: facebook, instagram, x, linkedin, pinterest, reddit, youtube, tiktok… Without tags: clicked on a social site.',
-    ],
-    ['AI', 'utm_source is the one an AI assistant adds, such as chatgpt.com or perplexity.ai. Without tags: clicked in an AI assistant.'],
-    ['Search', 'utm_medium is organic. Without tags: clicked on a search engine.'],
-    ['Referral', 'Any other utm_source or utm_medium, or a link on another site.'],
-    ['Direct', 'No utm_source or utm_medium, no ad click id and no site the click came from.'],
+  static readonly RULES: ReadonlyArray<readonly [string, MessageDescriptor]> = [
+    ['Paid', { id: 'tools.utm.rule.paid' }],
+    ['Email', { id: 'tools.utm.rule.email' }],
+    ['Social', { id: 'tools.utm.rule.social' }],
+    ['AI', { id: 'tools.utm.rule.ai' }],
+    ['Search', { id: 'tools.utm.rule.search' }],
+    ['Referral', { id: 'tools.utm.rule.referral' }],
+    ['Direct', { id: 'tools.utm.rule.direct' }],
   ];
 
   /** 规则链的顺序 = 规则表的顺序。 */
   static readonly CHANNEL_ORDER: readonly string[] = ToolUtmBuilderContent.RULES.map(([name]) => name);
 
   /**
-   * 生成器结果旁的一句「为什么」。接口只回渠道、不回命中的是哪一条（契约），所以按渠道给一句概括，不在前端再判一遍规则
-   * （设计稿是逐条说「utm_medium=email is an email medium.」，那要在前端复制一份规则，违背「判定只在 core 里有一份」）。
+   * 生成器结果旁的一句「为什么」，按渠道（为什么不逐条说见语言包 `tools.utm.reason.*` 上方的注释）。
    * 后端将来多出的渠道没有这一句，只显示胶囊。
    */
-  static readonly REASONS: Readonly<Record<string, string>> = {
-    Paid: 'A paid utm_medium, or an ad click id already in the address, makes the visit Paid.',
-    Email: 'An email utm_medium, or a utm_source that contains “newsletter”, makes it Email.',
-    Social: 'A social utm_medium, or a social network as utm_source, makes it Social.',
-    AI: 'utm_source is the value an AI assistant adds to its links, so it counts as AI.',
-    Search: 'utm_medium=organic counts as Search.',
-    Referral: 'Tagged, but neither tag is one Uvmeter files under Paid, Email, Social, AI or Search.',
-    Direct: 'No tag Uvmeter reads for the channel, so it counts as Direct.',
+  static readonly REASONS: Readonly<Record<string, MessageDescriptor>> = {
+    Paid: { id: 'tools.utm.reason.paid' },
+    Email: { id: 'tools.utm.reason.email' },
+    Social: { id: 'tools.utm.reason.social' },
+    AI: { id: 'tools.utm.reason.ai' },
+    Search: { id: 'tools.utm.reason.search' },
+    Referral: { id: 'tools.utm.reason.referral' },
+    Direct: { id: 'tools.utm.reason.direct' },
   };
 
   /**
@@ -89,13 +83,13 @@ export class ToolUtmBuilderContent {
     {
       // utm_medium=email ∈ EMAIL_MEDIUMS → Email（前面的 Paid 不命中）；webmail 主机在 EMAIL_HOSTS（mail.google.com、outlook.*、mail.yahoo.com、mail.proton.me）
       id: 'email',
-      h2: 'What UTM parameters should I use for an email newsletter?',
-      lead: 'Tag every link in the email the same way and change only utm_content from link to link. Many email apps open links without saying where the click came from, so untagged newsletter visits look like Direct.',
+      h2: { id: 'tools.utm.scenario.email.h2' },
+      lead: { id: 'tools.utm.scenario.email.lead' },
       rows: [
-        ['utm_source', 'newsletter', 'The list it went out to.'],
-        ['utm_medium', 'email', 'Makes it Email.'],
-        ['utm_campaign', 'dec-newsletter', 'This issue.'],
-        ['utm_content', 'header-link', 'Which link in the email.'],
+        ['utm_source', 'newsletter', { id: 'tools.utm.scenario.email.source' }],
+        ['utm_medium', 'email', { id: 'tools.utm.scenario.email.medium' }],
+        ['utm_campaign', 'dec-newsletter', { id: 'tools.utm.scenario.email.campaign' }],
+        ['utm_content', 'header-link', { id: 'tools.utm.scenario.email.content' }],
       ],
       values: {
         ...ToolUtmBuilderContent.BLANK,
@@ -106,19 +100,19 @@ export class ToolUtmBuilderContent {
         content: 'header-link',
       },
       channel: 'Email',
-      reason: 'utm_medium=email is an email medium.',
-      tip: 'A utm_source that contains “newsletter” is enough on its own. Untagged clicks from webmail on the web (Gmail, Outlook, Yahoo, Proton) count as Email too.',
+      reason: { id: 'tools.utm.scenario.email.reason' },
+      tip: { id: 'tools.utm.scenario.email.tip' },
     },
     {
       // paid_social ∈ PAID_MEDIUMS → Paid；去掉 medium 后 utm_source=facebook ∈ SOCIAL_SOURCES → Social；paid / cpc / paidsocial 都在 PAID_MEDIUMS
       id: 'facebook-ads',
-      h2: 'What UTM parameters should I use for Facebook and Instagram ads?',
-      lead: 'Put the tags in the ad’s website URL or its URL parameters field, with a paid medium. Facebook adds fbclid to every outbound link, paid or not, so Uvmeter doesn’t count fbclid alone as an ad click.',
+      h2: { id: 'tools.utm.scenario.facebookAds.h2' },
+      lead: { id: 'tools.utm.scenario.facebookAds.lead' },
       rows: [
-        ['utm_source', 'facebook', 'Or instagram, per placement.'],
-        ['utm_medium', 'paid_social', 'A paid medium: makes it Paid.'],
-        ['utm_campaign', 'winter-sale', 'The campaign name.'],
-        ['utm_content', 'carousel-a', 'Which ad, to compare them.'],
+        ['utm_source', 'facebook', { id: 'tools.utm.scenario.facebookAds.source' }],
+        ['utm_medium', 'paid_social', { id: 'tools.utm.scenario.facebookAds.medium' }],
+        ['utm_campaign', 'winter-sale', { id: 'tools.utm.scenario.facebookAds.campaign' }],
+        ['utm_content', 'carousel-a', { id: 'tools.utm.scenario.facebookAds.content' }],
       ],
       values: {
         ...ToolUtmBuilderContent.BLANK,
@@ -129,19 +123,19 @@ export class ToolUtmBuilderContent {
         content: 'carousel-a',
       },
       channel: 'Paid',
-      reason: 'utm_medium=paid_social is a paid medium.',
-      tip: 'Leave out utm_medium and the same link counts as Social, because utm_source=facebook names a social site. paid, cpc and paidsocial also make it Paid.',
+      reason: { id: 'tools.utm.scenario.facebookAds.reason' },
+      tip: { id: 'tools.utm.scenario.facebookAds.tip' },
     },
     {
       // cpc ∈ PAID_MEDIUMS → Paid；gclid / msclkid / ttclid ∈ PAID_CLICK_IDS；Sources › Paid clicks = 报表 12.4（按点击 ID 分组）
       id: 'google-ads',
-      h2: 'What UTM parameters should I use for Google Ads?',
-      lead: 'With auto-tagging on, Google adds gclid to every ad click, and Uvmeter already counts those visits as Paid and lists them under Sources › Paid clicks. Add UTM tags when you also want the campaign and keyword by name in Campaigns.',
+      h2: { id: 'tools.utm.scenario.googleAds.h2' },
+      lead: { id: 'tools.utm.scenario.googleAds.lead' },
       rows: [
-        ['utm_source', 'google', 'The ad network.'],
-        ['utm_medium', 'cpc', 'A paid medium: makes it Paid.'],
-        ['utm_campaign', 'winter-sale-search', 'The campaign name.'],
-        ['utm_term', 'winter recipes', 'The keyword; the space becomes +.'],
+        ['utm_source', 'google', { id: 'tools.utm.scenario.googleAds.source' }],
+        ['utm_medium', 'cpc', { id: 'tools.utm.scenario.googleAds.medium' }],
+        ['utm_campaign', 'winter-sale-search', { id: 'tools.utm.scenario.googleAds.campaign' }],
+        ['utm_term', 'winter recipes', { id: 'tools.utm.scenario.googleAds.term' }],
       ],
       values: {
         ...ToolUtmBuilderContent.BLANK,
@@ -152,33 +146,33 @@ export class ToolUtmBuilderContent {
         term: 'winter recipes',
       },
       channel: 'Paid',
-      reason: 'utm_medium=cpc is a paid medium; gclid alone would also make it Paid.',
-      tip: 'Microsoft Ads (msclkid) and TikTok ads (ttclid) work the same way: the click id on its own makes the visit Paid.',
+      reason: { id: 'tools.utm.scenario.googleAds.reason' },
+      tip: { id: 'tools.utm.scenario.googleAds.tip' },
     },
     {
       // social ∈ SOCIAL_MEDIUMS → Social；t.co、lnkd.in、linkedin.com 在 SOCIAL_HOSTS
       id: 'social-post',
-      h2: 'What UTM parameters should I use for an X or LinkedIn post?',
-      lead: 'For posts you don’t pay for, use utm_medium=social and the network as the source. Social apps often open links in their own browser and drop where the click came from, so the tag is how the campaign shows up.',
+      h2: { id: 'tools.utm.scenario.socialPost.h2' },
+      lead: { id: 'tools.utm.scenario.socialPost.lead' },
       rows: [
-        ['utm_source', 'linkedin', 'Or x, reddit, youtube…'],
-        ['utm_medium', 'social', 'Makes it Social.'],
-        ['utm_campaign', 'launch-week', 'The push it belongs to.'],
+        ['utm_source', 'linkedin', { id: 'tools.utm.scenario.socialPost.source' }],
+        ['utm_medium', 'social', { id: 'tools.utm.scenario.socialPost.medium' }],
+        ['utm_campaign', 'launch-week', { id: 'tools.utm.scenario.socialPost.campaign' }],
       ],
       values: { ...ToolUtmBuilderContent.BLANK, url: 'https://example.com/launch', source: 'linkedin', medium: 'social', campaign: 'launch-week' },
       channel: 'Social',
-      reason: 'utm_medium=social is a social medium.',
-      tip: 'Without tags, a click that still says where it came from (t.co, lnkd.in, linkedin.com…) counts as Social; it just has no campaign.',
+      reason: { id: 'tools.utm.scenario.socialPost.reason' },
+      tip: { id: 'tools.utm.scenario.socialPost.tip' },
     },
     {
       // affiliate ∈ PAID_MEDIUMS → Paid（§18 定 affiliate 仍归 Paid）；换成 referral：不在任何 medium 表、cookware-weekly 不是社交 / AI 来源、不含 newsletter → Referral
       id: 'affiliate',
-      h2: 'What UTM parameters should I use for a partner or affiliate link?',
-      lead: 'Give each partner their own utm_source. Use utm_medium=affiliate when you pay for the clicks or sales, so they sit with your other paid traffic; use referral for a mention you don’t pay for.',
+      h2: { id: 'tools.utm.scenario.affiliate.h2' },
+      lead: { id: 'tools.utm.scenario.affiliate.lead' },
       rows: [
-        ['utm_source', 'cookware-weekly', 'The partner.'],
-        ['utm_medium', 'affiliate', 'A paid medium: makes it Paid.'],
-        ['utm_campaign', 'holiday-gift-guide', 'Their placement.'],
+        ['utm_source', 'cookware-weekly', { id: 'tools.utm.scenario.affiliate.source' }],
+        ['utm_medium', 'affiliate', { id: 'tools.utm.scenario.affiliate.medium' }],
+        ['utm_campaign', 'holiday-gift-guide', { id: 'tools.utm.scenario.affiliate.campaign' }],
       ],
       values: {
         ...ToolUtmBuilderContent.BLANK,
@@ -188,40 +182,29 @@ export class ToolUtmBuilderContent {
         campaign: 'holiday-gift-guide',
       },
       channel: 'Paid',
-      reason: 'utm_medium=affiliate is a paid medium.',
-      tip: 'With utm_medium=referral the same link counts as Referral: it’s tagged, but referral isn’t a Paid, Email, Social, AI or Search medium.',
+      reason: { id: 'tools.utm.scenario.affiliate.reason' },
+      tip: { id: 'tools.utm.scenario.affiliate.tip' },
     },
   ];
 
-  /**
-   * 这一页自己的问答（设计稿的四条；与首页、定价页的问答不重叠，FAQPage 只标在这一页）。
-   * 「What if my page address already has a ? in it?」最后一句与设计稿不同：设计稿写「the ones you type here replace them」，
-   * 但生成器（照设计稿的代码）把留空的 utm_term / utm_content 也从原地址里删掉，所以写成「replaces them with what you type here」。
-   * 「Are UTM parameters case-sensitive?」：渠道判定前转小写（`classify` 的 `to_ascii_lowercase`）；Campaigns 表按原样存（`PageUrl` 不改大小写）。
-   * 「Do I need UTM tags for ChatGPT or Perplexity?」依赖 AI 渠道（site-reports §18）与本页同版上线。
-   */
-  static readonly FAQ: readonly FaqItem[] = [
-    {
-      question: 'Are UTM parameters case-sensitive?',
-      answer:
-        'For the channel, no: Uvmeter lowercases utm_source and utm_medium before it decides. In the Campaigns tables, yes: each value is listed as it arrives, so Facebook and facebook are two rows. Pick lowercase and keep to it.',
-    },
-    {
-      question: 'Should I put UTM tags on links between my own pages?',
-      answer:
-        'No. Uvmeter reads the tags on the first page of a visit, so a tagged link inside your site doesn’t change a visit that has already started — but someone who comes back later through that link starts a new visit credited to your own tag. Keep UTM tags for links on other sites, in emails and in ads.',
-    },
-    {
-      question: 'Do I need UTM tags for ChatGPT or Perplexity?',
-      answer:
-        'No. Clicks on your links inside AI assistants count as AI, from the site the click came from or the utm_source the assistant adds itself (ChatGPT adds utm_source=chatgpt.com). A click that arrives with neither counts as Direct. AI crawlers that read your pages don’t run the Uvmeter script, so they never appear in your reports.',
-    },
-    {
-      question: 'What if my page address already has a ? in it?',
-      answer:
-        'Paste it as it is. The builder keeps your parameters, adds the UTM tags after them with &, and leaves anything after # at the end. If the address already has UTM tags, the builder replaces them with what you type here.',
-    },
+  /** 本页四条问答的语言包 key（问 · 答），顺序即页面顺序。出处与偏离设计稿的地方见语言包 `tools.utm.faq.*` 上方的注释。 */
+  private static readonly FAQ: ReadonlyArray<readonly [MessageDescriptor, MessageDescriptor]> = [
+    [{ id: 'tools.utm.faq.case.q' }, { id: 'tools.utm.faq.case.a' }],
+    [{ id: 'tools.utm.faq.internal.q' }, { id: 'tools.utm.faq.internal.a' }],
+    [{ id: 'tools.utm.faq.ai.q' }, { id: 'tools.utm.faq.ai.a' }],
+    [{ id: 'tools.utm.faq.query.q' }, { id: 'tools.utm.faq.query.a' }],
   ];
+
+  /**
+   * 这一页自己的问答（与首页、定价页的问答不重叠，FAQPage 只标在这一页）：页面传 `useIntl()`，`head()` 传 `AppLocale.forPage`，两处同一份。
+   * @param intl 这一页的 react-intl 实例
+   */
+  static faq(intl: IntlShape): FaqItem[] {
+    return ToolUtmBuilderContent.FAQ.map(([question, answer]) => ({
+      question: intl.formatMessage(question),
+      answer: intl.formatMessage(answer),
+    }));
+  }
 
   /**
    * 场景里拼好的链接（与生成器同一个 `UtmLink`）。各场景的值都齐全，拼不出来说明这里写错了，直接抛，构建（预渲染）就会失败。

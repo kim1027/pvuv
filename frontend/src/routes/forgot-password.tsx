@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { SiteConfig } from '@/core/site/config';
+import { AuthDocumentTitle } from '@/components/AuthLayout/document-title';
 import ForgotPassword from '@/pages/ForgotPassword';
 import { RouteGuards } from '@/routes/-guards';
 
@@ -8,6 +8,6 @@ export const Route = createFileRoute('/forgot-password')({
   ssr: false,
   validateSearch: RouteGuards.loginSearch,
   beforeLoad: RouteGuards.guestOnly,
-  head: () => ({ meta: [{ title: `Reset your password — ${SiteConfig.NAME}` }, { name: 'robots', content: 'noindex' }] }),
+  head: () => AuthDocumentTitle.head('forgot'),
   component: ForgotPassword,
 });

@@ -1,6 +1,7 @@
 import { HttpClient, type HttpResponse, RequestState } from '@uvmeter/http-client';
 import { inject, injectable } from '@uvmeter/ioc';
 import { makeAutoObservable, runInAction } from 'mobx';
+import { AppLocale } from '@/core/locale';
 import { GoalsRepository } from '@/repositories/goals/goals.repository';
 import { type Goal, GoalErrorCode, type GoalKind, type SeenEvent, type SeenPage } from '@/repositories/goals/schema';
 import { GoalsStore } from '@/stores/goals';
@@ -166,7 +167,7 @@ export class GoalEditorStore {
     if (res && this.http.isOk(res)) {
       this.close();
       this.goals.showSaved(res.data.goal_id);
-      this.ui.toast(editing ? 'Goal saved. Recounting its whole history' : 'Goal added. Counting your whole history');
+      this.ui.toast(AppLocale.intl().formatMessage({ id: editing ? 'goals.toast.saved' : 'goals.toast.added' }));
       return;
     }
     runInAction(() => {
@@ -189,12 +190,12 @@ export class GoalEditorStore {
     if (res && this.http.isOk(res)) {
       this.close();
       this.goals.showDeleted(goalId);
-      this.ui.toast('Goal deleted. Its events stay');
+      this.ui.toast(AppLocale.intl().formatMessage({ id: 'goals.toast.deleted' }));
       return;
     }
     runInAction(() => {
       this.confirmDelete = false;
-      this.error = { field: 'form', message: res?.message || 'Couldn’t delete the goal. Please try again.' };
+      this.error = { field: 'form', message: res?.message || AppLocale.intl().formatMessage({ id: 'goals.error.deleteFailed' }) };
     });
   }
 
@@ -266,9 +267,10 @@ export class GoalEditorStore {
   }
 
   private static errorOf(res: HttpResponse<unknown> | undefined): GoalEditorError {
-    if (!res) return { field: 'form', message: 'Something went wrong. Please try again.' };
+    const intl = AppLocale.intl();
+    if (!res) return { field: 'form', message: intl.formatMessage({ id: 'goals.error.unknown' }) };
     if (res.code === GoalErrorCode.NAME_TAKEN) return { field: 'name', message: res.message };
     if (res.code === GoalErrorCode.INVALID) return { field: 'pattern', message: res.message };
-    return { field: 'form', message: res.message || 'Couldn’t save the goal. Please try again.' };
+    return { field: 'form', message: res.message || intl.formatMessage({ id: 'goals.error.saveFailed' }) };
   }
 }

@@ -42,6 +42,16 @@ export class TurnstileScript {
 }
 
 /**
+ * 各表单交给 Turnstile 的 `action`（Cloudflare 面板与后端日志按它区分）：是代码值，不是界面文字，不进语言包；
+ * 写成常量而不是 JSX 字面量（`no-hardcoded-jsx-text` 拦组件 `action` 属性的字面量，2026-12-07 i18n 第 1 期）。
+ */
+export class TurnstileAction {
+  static readonly SIGN_IN = 'sign-in';
+  static readonly SIGN_UP = 'sign-up';
+  static readonly FORGOT = 'forgot';
+}
+
+/**
  * 一个表单的 Turnstile 令牌（2026-12-05 用户「注意接入 cloudflare 的防刷机制」，设计稿 02s）。
  *
  * 令牌一次性、5 分钟有效：每次提交前 `token()` 取当前的（还没到就等它到），提交后 `reset()` 让小部件重新签一个。

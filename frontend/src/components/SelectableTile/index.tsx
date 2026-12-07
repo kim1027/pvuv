@@ -1,4 +1,5 @@
 import type React from 'react';
+import { FormattedMessage } from 'react-intl';
 import type { PeriodDelta } from '@/core/report/period-change';
 import { Cx } from '@/core/ui/cx';
 
@@ -13,7 +14,9 @@ export const TileDelta: React.FC<{ delta: PeriodDelta; previousSpan: string }> =
     >
       {delta.text}
     </span>
-    <span className="text-muted">vs {previousSpan}</span>
+    <span className="text-muted">
+      <FormattedMessage id="common.tile.versus" values={{ span: previousSpan }} />
+    </span>
   </span>
 );
 
@@ -52,7 +55,7 @@ export const SelectableTile: React.FC<{
       aria-label={editLabel}
       className="relative cursor-pointer self-start appearance-none border-0 bg-transparent p-0 pt-1 text-xs font-semibold text-muted hover:text-brand-text-h"
     >
-      Edit
+      <FormattedMessage id="common.edit" />
     </button>
   </div>
 );

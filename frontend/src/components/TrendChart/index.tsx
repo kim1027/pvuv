@@ -1,5 +1,6 @@
 import type React from 'react';
 import { useState } from 'react';
+import { useIntl } from 'react-intl';
 import { Card, CardTitle } from '@/components/Card';
 import { DateFormat, NumberFormat } from '@/core/format/number-format';
 import { ChartScale } from '@/core/stats/chart-scale';
@@ -35,6 +36,7 @@ class TrendScale {
  * 异常日（后端 `UnusualDayRule` 判好，与 14 同一条规则）在柱顶上一个琥珀点（设计稿 04，2026-12-04 04 收短时保留的那一处）。
  */
 export const TrendChart: React.FC<{ points: DailyPoint[] }> = ({ points }) => {
+  const intl = useIntl();
   const [hover, setHover] = useState<number | null>(null);
   const top = TrendScale.top(points);
   const bars = TrendScale.bars(points, top);
@@ -47,20 +49,20 @@ export const TrendChart: React.FC<{ points: DailyPoint[] }> = ({ points }) => {
   return (
     <Card as="section" aria-labelledby="uv-trend" className="flex flex-col gap-3.5 p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <CardTitle id="uv-trend">Pageviews per day</CardTitle>
+        <CardTitle id="uv-trend">{intl.formatMessage({ id: 'report.trend.title' })}</CardTitle>
         <div className="flex flex-wrap gap-4 text-xs text-body">
           <span className="inline-flex items-center gap-1.5">
             <span className="size-2.5 rounded-[3px] bg-verdict-clean" />
-            Human
+            {intl.formatMessage({ id: 'report.trend.legend.human' })}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="size-2.5 rounded-[3px] bg-verdict-bot" />
-            Not human (suspect, bot, crawler)
+            {intl.formatMessage({ id: 'report.trend.legend.notHuman' })}
           </span>
           {unusual ? (
             <span className="inline-flex items-center gap-1.5">
               <span className="size-2 rounded-full bg-amber" />
-              Unusual day
+              {intl.formatMessage({ id: 'report.trend.legend.unusual' })}
             </span>
           ) : null}
         </div>
@@ -74,7 +76,10 @@ export const TrendChart: React.FC<{ points: DailyPoint[] }> = ({ points }) => {
         <div className="flex min-w-0 flex-auto flex-col gap-1.5">
           <div
             role="img"
-            aria-label={`Pageviews per day over the last ${points.length} days: ${NumberFormat.int(clean)} human and ${NumberFormat.int(excluded)} not human.`}
+            aria-label={intl.formatMessage(
+              { id: 'report.trend.chart' },
+              { days: points.length, human: NumberFormat.int(clean), excluded: NumberFormat.int(excluded) },
+            )}
             className="relative flex h-[220px] items-end border-b border-field bg-[linear-gradient(var(--uv-line2)_1px,transparent_1px)] bg-[length:100%_110px]"
             style={{ gap }}
           >
@@ -82,7 +87,14 @@ export const TrendChart: React.FC<{ points: DailyPoint[] }> = ({ points }) => {
               <button
                 type="button"
                 key={bar.point.date}
-                aria-label={`${DateFormat.longDay(bar.point.date)}: ${NumberFormat.int(bar.point.pageviews)} human, ${NumberFormat.int(bar.point.excluded_pageviews)} not human${bar.point.unusual ? ', unusual day' : ''}`}
+                aria-label={intl.formatMessage(
+                  { id: bar.point.unusual ? 'report.trend.bar.unusual' : 'report.trend.bar' },
+                  {
+                    date: DateFormat.longDay(bar.point.date),
+                    human: NumberFormat.int(bar.point.pageviews),
+                    excluded: NumberFormat.int(bar.point.excluded_pageviews),
+                  },
+                )}
                 onMouseEnter={() => setHover(i)}
                 onMouseLeave={() => setHover(null)}
                 onFocus={() => setHover(i)}
@@ -113,16 +125,16 @@ export const TrendChart: React.FC<{ points: DailyPoint[] }> = ({ points }) => {
                     <span className="font-mono text-[11px] text-muted-on-ink">{DateFormat.longDay(bar.point.date)}</span>
                     <span className="flex items-center gap-1.5">
                       <span className="size-2 rounded-sm bg-verdict-clean" />
-                      Human {NumberFormat.int(bar.point.pageviews)}
+                      {intl.formatMessage({ id: 'report.trend.tip.human' }, { count: NumberFormat.int(bar.point.pageviews) })}
                     </span>
                     <span className="flex items-center gap-1.5">
                       <span className="size-2 rounded-sm bg-verdict-bot" />
-                      Not human {NumberFormat.int(bar.point.excluded_pageviews)}
+                      {intl.formatMessage({ id: 'report.trend.tip.notHuman' }, { count: NumberFormat.int(bar.point.excluded_pageviews) })}
                     </span>
                     {bar.point.unusual ? (
                       <span className="flex items-center gap-1.5">
                         <span className="size-2 rounded-full bg-amber" />
-                        Unusual day · see Traffic quality
+                        {intl.formatMessage({ id: 'report.trend.tip.unusual' })}
                       </span>
                     ) : null}
                   </span>

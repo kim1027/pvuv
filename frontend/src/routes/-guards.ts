@@ -1,4 +1,5 @@
 import { redirect } from '@tanstack/react-router';
+import { AppLocale } from '@/core/locale';
 import { ServerUnreachableError, type SignInError } from '@/stores/auth';
 import type { RouterContext } from '@/routes/-domain';
 
@@ -22,16 +23,18 @@ export class RouteGuards {
    */
   static async requireSignIn({ context, location }: { context: RouterContext; location: { href: string } }): Promise<void> {
     const { auth, ui } = context.stores;
-    await auth.ensureResolved();
+    // 界面语言先就位再渲染（`AppLocale.prepare`，系统设计 i18n §2：控制台不闪英文）；第 1 期中文还是草稿，这一步立即返回
+    await Promise.all([auth.ensureResolved(), AppLocale.prepare()]);
     if (!auth.resolved) throw new ServerUnreachableError();
     if (auth.isLoggedIn) return;
-    ui.toast('Sign in to see your sites');
+    ui.toast(AppLocale.intl().formatMessage({ id: 'console.guard.signIn' }));
     throw redirect({ to: '/login', search: { redirect: location.href }, replace: true });
   }
 
   /** 登录页：已登录的人直接送去控制台（或 redirect 指的地方）。 */
   static async guestOnly({ context, search }: { context: RouterContext; search: LoginSearch }): Promise<void> {
-    await context.stores.auth.ensureResolved();
+    // 登录注册页也是应用页：界面语言同控制台，渲染前就位
+    await Promise.all([context.stores.auth.ensureResolved(), AppLocale.prepare()]);
     if (context.stores.auth.isLoggedIn) {
       throw redirect({ href: RouteGuards.safePath(search.redirect), replace: true });
     }
