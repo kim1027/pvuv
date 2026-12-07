@@ -52,7 +52,7 @@
 
 | 地址 | 主词 | 结构化数据 | 选词存档 |
 | --- | --- | --- | --- |
-| `/` | AdSense invalid traffic protection（次词 web analytics with bot detection 放功能区与 FAQ；Flow v2 去掉了 self-hosted，不做自托管） | SoftwareApplication（无 offers）、FAQPage | `docs/seo/2026-12-02-serp.md` |
+| `/` | web analytics + conversion tracking（2026-12-07 起，取代 AdSense invalid traffic protection；次词 conversion analysis 进首段、privacy-friendly web analytics 作 H2、website analytics with bot detection 进机器人一节；AdSense 在功能上线前不提） | SoftwareApplication（无 offers）、FAQPage | `docs/seo/2026-12-07-en-home-longtail-serp.md`（旧词 `docs/seo/2026-12-02-serp.md`） |
 | `/docs` | 无（品牌导航；页头「Docs」落在这里） | CollectionPage + ItemList、BreadcrumbList | `docs/seo/2026-12-07-docs-guides-serp.md` |
 | `/docs/install-analytics-script` | add analytics script to website（长尾 track custom events javascript · single page app pageviews · exclude bot traffic 各一个 H2；2026-12-07 起目标与登录用户两节搬去各自的页） | TechArticle、BreadcrumbList | `docs/seo/2026-12-03-docs-pricing-serp.md` |
 | `/docs/track-conversion-goals` | track conversion goals（长尾 track signups and purchases as goals · revenue tracking custom events） | TechArticle、BreadcrumbList | `docs/seo/2026-12-07-docs-guides-serp.md` |
