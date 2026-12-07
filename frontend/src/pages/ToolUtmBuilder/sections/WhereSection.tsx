@@ -1,14 +1,12 @@
 import { Link } from '@tanstack/react-router';
-import { type HowToStep, HowToSteps } from '@/components/HowToSteps';
+import { type HowToStep, HowToSteps, UiName as Ui } from '@/components/HowToSteps';
 import { DocsCatalog } from '@/core/docs/docs-catalog';
 import { SiteConfig } from '@/core/site/config';
 
-/** 界面上的名字：ink 加粗，照控制台的写法（KitV2 08）。 */
-const Ui = ({ children }: { children: string }) => <strong className="text-ink">{children}</strong>;
-
 /**
  * 三步的文字与截图说明（设计稿 T1 `#where` 的 W5）。截图由截图脚本对真实控制台截出（示例站点「Sample app」，示例活动 dec-newsletter / newsletter /
- * email 就是正文第一个场景），清单里还没有就只显示文字步骤（`HowToSteps`）。各步要截什么写在交付报告的截图清单里。
+ * email 就是正文第一个场景），清单里还没有就只显示文字步骤（`HowToSteps`）。各步截哪页、点什么、截哪一块在截图脚本的
+ * `scripts/docs-shots/shot-pages/utm-builder.ts`（`UtmBuilderShots`），步骤名与这里的 `shot.id` 一致。
  */
 class WhereSteps {
   /** 截图目录 `public/docs/shots/utm-builder/`。 */
@@ -29,7 +27,7 @@ class WhereSteps {
         caption: (
           <>
             Sample data. Every human visit is in exactly one row; the newsletter links tagged <code>utm_medium=email</code> are the{' '}
-            <strong className="text-body">Email</strong> row.
+            <Ui caption>Email</Ui> row.
           </>
         ),
       },
@@ -67,7 +65,7 @@ class WhereSteps {
         alt: 'The top of the Sources report with a filter chip for the campaign dec-newsletter under the title.',
         caption: (
           <>
-            The chip <strong className="text-body">Campaign is dec-newsletter</strong> sits under the title; ✕ removes it.
+            The chip <Ui caption>Campaign is dec-newsletter</Ui> sits under the title; ✕ removes it.
           </>
         ),
       },

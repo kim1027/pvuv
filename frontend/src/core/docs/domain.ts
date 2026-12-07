@@ -33,4 +33,6 @@ export interface DocsArticleMeta {
   readonly description: string;
   /** 内容最后一次实质改动（ISO 日期）：页面「Updated」、dateModified、sitemap lastmod 三处一致 */
   readonly updated: string;
+  /** 首张操作截图的站内地址（TechArticle 的 `image`，§4b）；文章没有截图、或截图还不在清单里时不填 */
+  readonly image?: string;
 }

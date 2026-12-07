@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "routes:check": "bun scripts/lint/check-routes.ts",
     "seo:indexnow": "bun scripts/seo/indexnow.ts",
+    "docs:shots": "bun scripts/docs-shots/index.ts",
     "lint": "biome lint && bun run routes:check && tsc --noEmit",
     "deploy": "bun run build && bun scripts/seo/indexnow.ts --changed && bunx wrangler@4 deploy && bun scripts/seo/indexnow.ts --pending --submit",
     "deploy:check": "bunx wrangler@4 deploy --dry-run --outdir .wrangler/dry-run",

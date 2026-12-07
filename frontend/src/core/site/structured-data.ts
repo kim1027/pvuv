@@ -126,14 +126,16 @@ export class StructuredData {
    * @param headline 与 H1 同一句
    * @param description 与 meta description 同一句
    * @param dateModified 最后更新日期（ISO，`YYYY-MM-DD`），与页面上写的「Updated」一致
+   * @param image 文章的首张操作截图（站内地址；系统设计 `docs/design/2026-12-07-i18n-zh.md` §4b「TechArticle 带首张图」）；没有截图的文章不传
    */
-  static techArticle(path: string, headline: string, description: string, dateModified: string) {
+  static techArticle(path: string, headline: string, description: string, dateModified: string, image?: string) {
     return {
       '@context': StructuredData.CONTEXT,
       '@type': 'TechArticle',
       headline,
       description,
       url: SiteUrl.canonical(path),
+      ...(image ? { image: SiteUrl.absolute(image) } : {}),
       dateModified,
       publisher: { '@type': 'Organization', name: SiteConfig.NAME, url: SiteUrl.canonical('/') },
     };

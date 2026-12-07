@@ -1,1 +1,72 @@
-[]
+[
+  {
+    "path": "/docs/shots/set-up-conversion-funnel/new-funnel-en-dark.webp",
+    "width": 1500,
+    "height": 693
+  },
+  {
+    "path": "/docs/shots/set-up-conversion-funnel/new-funnel-en-light.webp",
+    "width": 1500,
+    "height": 693
+  },
+  {
+    "path": "/docs/shots/set-up-conversion-funnel/report-en-dark.webp",
+    "width": 1500,
+    "height": 1028
+  },
+  {
+    "path": "/docs/shots/set-up-conversion-funnel/report-en-light.webp",
+    "width": 1500,
+    "height": 1028
+  },
+  {
+    "path": "/docs/shots/set-up-conversion-funnel/scope-en-dark.webp",
+    "width": 1137,
+    "height": 419
+  },
+  {
+    "path": "/docs/shots/set-up-conversion-funnel/scope-en-light.webp",
+    "width": 1137,
+    "height": 419
+  },
+  {
+    "path": "/docs/shots/set-up-conversion-funnel/steps-en-dark.webp",
+    "width": 1137,
+    "height": 711
+  },
+  {
+    "path": "/docs/shots/set-up-conversion-funnel/steps-en-light.webp",
+    "width": 1137,
+    "height": 711
+  },
+  {
+    "path": "/docs/shots/utm-builder/campaigns-en-dark.webp",
+    "width": 1500,
+    "height": 527
+  },
+  {
+    "path": "/docs/shots/utm-builder/campaigns-en-light.webp",
+    "width": 1500,
+    "height": 527
+  },
+  {
+    "path": "/docs/shots/utm-builder/channels-en-dark.webp",
+    "width": 1500,
+    "height": 962
+  },
+  {
+    "path": "/docs/shots/utm-builder/channels-en-light.webp",
+    "width": 1500,
+    "height": 962
+  },
+  {
+    "path": "/docs/shots/utm-builder/filtered-en-dark.webp",
+    "width": 1500,
+    "height": 422
+  },
+  {
+    "path": "/docs/shots/utm-builder/filtered-en-light.webp",
+    "width": 1500,
+    "height": 422
+  }
+]

@@ -1,9 +1,9 @@
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { chromium } from 'playwright-core';
 import { SiteDomain } from '@/core/site/domain';
 import { SiteUrl } from '@/core/site/site-url';
+import { LocalChrome } from '@root/scripts/shared/local-chrome';
 import { type CapturedPage, type CheckIssue, PrerenderSettings } from './domain';
 import { LlmsTxt } from './llms-txt';
 import { PageCapture } from './page-capture';
@@ -22,8 +22,7 @@ import { StaticServer } from './static-server';
  * 2. 每页在无头 Chrome 里（关掉 JS）转成 Markdown，写 `dist/client/<页>.md` 与拼成的 `llms-full.txt`（GEO，见 `PageMarkdown`）；
  * 3. 写 `sitemap.xml` 与 `llms.txt`（与预渲染同一份页面清单 `PrerenderRoutes`）。
  *
- * 浏览器：`playwright-core`（只有驱动、不带浏览器，版本钉死）+ 本机装的 Chrome（`channel: 'chrome'`）。构建机没装 Chrome 时这里直接失败，
- * 装上即可；不改成下载 Playwright 自带的 Chromium（多一百多 MB 的下载，也多一个要跟着升级的东西）。
+ * 浏览器：本机装的 Chrome，启动方式与理由见 `LocalChrome`（构建机没装 Chrome 时这里直接失败）。
  */
 class PostBuild {
   private readonly client = join(process.cwd(), PrerenderSettings.CLIENT_DIR);
@@ -63,7 +62,7 @@ class PostBuild {
   private async capture(): Promise<{ pages: CapturedPage[]; issues: CheckIssue[] }> {
     const server = new StaticServer(this.client);
     const origin = await server.start();
-    const browser = await chromium.launch({ channel: 'chrome', headless: true });
+    const browser = await LocalChrome.launch();
     const pages: CapturedPage[] = [];
     const issues: CheckIssue[] = [];
     try {

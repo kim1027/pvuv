@@ -31,6 +31,14 @@ interface HowToStepsProps {
   label: string;
 }
 
+/**
+ * 步骤文字与图说里的界面名字（「+ New funnel」「Sources」）：照控制台的写法加粗（KitV2 08）。步骤文字里是 ink，
+ * 图说本身是 muted 小字，里面的界面名字用 body（`caption`），层级比步骤文字低一档。各页的步骤都用它，不各写一份。
+ */
+export const UiName: React.FC<{ children: string; caption?: boolean }> = ({ children, caption }) => (
+  <strong className={caption ? 'text-body' : 'text-ink'}>{children}</strong>
+);
+
 /** 一种主题的那张图要不要显示：`<html data-theme>` 由 `<head>` 的启动脚本写上（`ThemeDocument`）；没写时（JS 关掉）按深色。 */
 class ShotTheme {
   static readonly DARK = '[[data-theme=light]_&]:hidden';

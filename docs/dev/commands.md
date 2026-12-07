@@ -17,7 +17,16 @@ make seed OWNER=you@example.com   # 灌演示数据（站点 Ab3xK9pQ），OWNER
 make consume      # 前台从开发队列消费
 make dev-page     # 采集联调页 http://localhost:5394/?site=<站点ID>&edge=<开发版边缘地址>
 make tunnel       # 本地开发隧道 https://dev.uvmeter.ai → frontend（Waffo 测试回调走它；建法与坑见 docs/dev/tunnel.md）
+bun run --filter @uvmeter/frontend docs:shots   # 重拍文档 / 工具页的操作截图（要先 make up-d；宿主上跑，用本机 Chrome）
 ```
+
+**操作截图**（`frontend/scripts/docs-shots`，2026-12-07，系统设计 `docs/design/2026-12-07-i18n-zh.md` §4b）：只对本地开发环境
+（开跑先核对前端 / backend 是 localhost、docker 是本机、容器属于 `uvmeter-dev`、backend 连的是 compose 的 `db`，任何一条不对就退出）。
+每次运行：演示账号 `demo@example.com`（直接写本地库，不走注册：本地 Turnstile 是真密钥、注册会真发信）+ 新建站点「Sample app」（旧的软删）
+→ 生成近 7 天与之前 7 天的演示访问，在 backend 容器里 `uvmeter consume --from-file` 灌进去 → 本机 Chrome 按步骤真点、只截内容区，
+深色 / 浅色各一张 → 写 `frontend/public/docs/shots/<page>/<step>-<lang>-<theme>.webp` 并整份重写 `frontend/src/core/docs/doc-shots.json`
+（页面只认清单）。界面改了就重跑；产出的图与清单一起提交。控制台目前只有英文，只出 `en`（中文控制台上线后在 `DocsShotsSettings.LANGS` 加 `zh`）。
+要截的页面与每一步在 `scripts/docs-shots/shot-pages/`，演示数据的构成在 `demo-traffic-catalog.ts`（与页面上写的示例数字对应）。
 
 端口（宿主）：backend `15200`、frontend `5393`、db `5449` → 容器 `5432`、联调页 `5394`；compose 项目名 `uvmeter-dev`。
 

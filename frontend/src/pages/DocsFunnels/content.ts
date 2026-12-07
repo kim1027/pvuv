@@ -23,6 +23,13 @@ export class DocsFunnelsContent {
     { id: DocsFunnelsContent.COMPUTING_ID, label: 'Computing' },
   ];
 
+  /**
+   * 「How do I set up…」那组操作截图的目录（`public/docs/shots/<目录>/`，截图脚本 `scripts/docs-shots` 的 `FunnelDocShots` 同名）
+   * 与第一张的步骤名（TechArticle 的 `image` 用它，§4b）。
+   */
+  static readonly SHOTS_PAGE = 'set-up-conversion-funnel';
+  static readonly FIRST_SHOT = 'new-funnel';
+
   /** 示例漏斗第 2 步的事件名：与下面的示例代码、示例步骤表同一个名字，改一处全跟着改。 */
   private static readonly EXAMPLE_EVENT = 'signup_started';
 

@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { CodeSnippet } from '@/components/CodeSnippet';
+import { type HowToStep, HowToSteps, UiName as Ui } from '@/components/HowToSteps';
 import { DocsCatalog } from '@/core/docs/docs-catalog';
 import { SiteConfig } from '@/core/site/config';
 import DocNote from '@/layouts/DocsLayout/DocNote';
@@ -9,7 +10,98 @@ import ScriptReadyNote from '@/layouts/DocsLayout/ScriptReadyNote';
 import { DocsFunnelsContent } from '@/pages/DocsFunnels/content';
 
 /**
- * 「How do I set up a conversion funnel?」（#set-up，主词所在的一节）：在哪儿建、几步、每步怎么匹配、编辑器预览、起步漏斗、示例三步。
+ * 「How do I set up…」的四步（W5，设计稿样张「06 Docs · how-to steps (funnel)」，用户 2026-12-07「按建议」确认）：原来的四条列表变成四步，
+ * 文字与图说照样张。截图由 `scripts/docs-shots`（`FunnelDocShots`）对演示站点「Sample app」截出，数字与下面的示例表一致
+ * （1,200 → 312 → 205，中位 2 分钟 / 6 分钟）；清单里没有的图只显示文字步骤。
+ *
+ * 原列表里的匹配规则（`*`、事件名区分大小写）与「一步是 0 多半是拼错了」挪进第 2、3 步的图说，正文不再重复；反过来，起步漏斗、
+ * 保存即覆盖全部历史、Not counted 这几件正文后面已经写了，图说里不再说一遍。
+ */
+class SetUpSteps {
+  static readonly STEPS: readonly HowToStep[] = [
+    {
+      key: 'open',
+      text: (
+        <>
+          Open your site’s <Ui>Funnels</Ui> page and click <Ui>+ New funnel</Ui>.
+        </>
+      ),
+      shot: {
+        id: DocsFunnelsContent.FIRST_SHOT,
+        strip: 'Funnels page',
+        alt: 'The Funnels page of a sample site with one funnel, Blog to newsletter. The + New funnel button is at the top right, next to the period.',
+        caption: (
+          <>
+            A site with one funnel already. <Ui caption>+ New funnel</Ui> is at the top right, next to the period.
+          </>
+        ),
+      },
+    },
+    {
+      key: 'steps',
+      text: (
+        <>
+          Name the funnel, then add the steps in order: <Ui>Page</Ui> <code>/pricing</code>, <Ui>Event</Ui> <code>signup_started</code>,{' '}
+          <Ui>Page</Ui> <code>/welcome</code>. Click <Ui>+ Add step</Ui> for each new row.
+        </>
+      ),
+      shot: {
+        id: 'steps',
+        strip: 'New funnel · name and steps',
+        alt: 'The New funnel dialog. Name: Pricing to signup. Steps in order: Page /pricing, Event signup_started, Page /welcome, each with up, down and remove buttons, and + Add step below.',
+        caption: (
+          <>
+            A <Ui caption>Page</Ui> step matches a path; <code>*</code> matches anything, as in <code>/blog/*</code>. An{' '}
+            <Ui caption>Event</Ui> step matches an event name exactly, upper and lower case included. ↑ ↓ reorder, ✕ removes.
+          </>
+        ),
+      },
+    },
+    {
+      key: 'scope',
+      text: (
+        <>
+          Under <Ui>Steps happen</Ui>, choose <Ui>In one visit</Ui> or <Ui>Within 7 days</Ui>, then check the preview: how many human visitors
+          made each step in the last 7 days.
+        </>
+      ),
+      shot: {
+        id: 'scope',
+        strip: 'New funnel · steps happen and preview',
+        alt: 'The lower half of the New funnel dialog. Steps happen: In one visit is selected, Within 7 days is the other choice. Preview, last 7 days, human visitors: 1,200, 312, 205. Buttons: Cancel and Add funnel.',
+        caption: (
+          <>
+            In one visit: every step in the same visit, which ends after 30 minutes without activity. Sample preview 1,200 → 312 → 205. A step
+            with 0 usually means a mistyped path or event name.
+          </>
+        ),
+      },
+    },
+    {
+      key: 'report',
+      text: (
+        <>
+          Click <Ui>Add funnel</Ui>. The report shows each step’s human visitors, how many left before the next step, and the median time the
+          others took to get there.
+        </>
+      ),
+      shot: {
+        id: 'report',
+        strip: 'Funnels page · the saved funnel',
+        alt: 'The Funnels page with Pricing to signup selected: 17.1%, 205 of 1,200 human visitors made it. Steps: /pricing 1,200; signup_started 312, 888 left before it; /welcome 205, 107 left before it; with the median time to each next step.',
+        caption: (
+          <>
+            Sample data: 205 of 1,200 human visitors made it, about 17%. The same numbers as the sample report under “Where do visitors drop
+            off?”.
+          </>
+        ),
+      },
+    },
+  ];
+}
+
+/**
+ * 「How do I set up a conversion funnel?」（#set-up，主词所在的一节）：在哪儿建、几步（W5 四步，见 `SetUpSteps`）、示例三步、事件代码、起步漏斗。
  * 事实：2–8 步、页面 / 事件两种步与目标同一套匹配规则、都可再改（源站 `modules/funnel`）；预览最近 7 天（M5「PREVIEW · LAST 7 DAYS」）；
  * 起步漏斗取热门页面 + 第一个目标（`pages/SiteFunnels/FunnelsEmpty`）；从已存的事件算，保存即覆盖全部历史（同一文件的说明）。
  *
@@ -20,24 +112,13 @@ export const SetUpSection = () => (
   <DocSection id={DocsFunnelsContent.SETUP_ID} title="How do I set up a conversion funnel?">
     <p>
       Open your site’s <strong className="text-ink">Funnels</strong> page, click <strong className="text-ink">+ New funnel</strong> and list
-      two to eight steps in the order you expect people to take them. Each step is either a page or a custom event:
+      two to eight steps in the order you expect people to take them. Each step is either a page or a custom event. Here is the signup funnel
+      from the example below, step by step:
     </p>
-    <ol>
-      <li>Name the funnel.</li>
-      <li>
-        Add the steps, in order. A <strong className="text-ink">Page</strong> step matches a path such as <code>/pricing</code>, and{' '}
-        <code>*</code> matches anything, as in <code>/blog/*</code>. An <strong className="text-ink">Event</strong> step matches an event
-        name exactly, upper and lower case included.
-      </li>
-      <li>
-        Choose where the steps happen: <strong className="text-ink">In one visit</strong> or <strong className="text-ink">Within 7 days</strong>{' '}
-        (see the next section).
-      </li>
-      <li>
-        Check the preview, then save. The editor shows how many human visitors made each step in the last 7 days; a step with 0 usually means
-        a mistyped path or event name.
-      </li>
-    </ol>
+    {/* 包一层：`DocSection` 给直接子级的 <ol> 加了序号与缩进（`[&>ol]:list-decimal pl-5`），W5 自己画编号圆，不能吃到那套样式 */}
+    <div>
+      <HowToSteps page={DocsFunnelsContent.SHOTS_PAGE} steps={SetUpSteps.STEPS} label={`How to set up a conversion funnel in ${SiteConfig.NAME}`} />
+    </div>
     <p>A simple signup funnel looks like this:</p>
     <DocsTable head={['STEP', 'TYPE', 'MATCHES']} rows={DocsFunnelsContent.EXAMPLE_STEPS} />
     <p>Step 2 is an event, so your site sends it when someone starts signing up:</p>

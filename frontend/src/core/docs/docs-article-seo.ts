@@ -21,13 +21,13 @@ export class DocsArticleSeo {
   ) {}
 
   head() {
-    const { path, title, description, h1, updated } = this.meta;
+    const { path, title, description, h1, updated, image } = this.meta;
     return PublicHead.of({
       path,
       title,
       description,
       jsonLd: [
-        StructuredData.techArticle(path, h1, description, updated),
+        StructuredData.techArticle(path, h1, description, updated, image),
         StructuredData.breadcrumb([
           { name: 'Docs', path: DocsCatalog.HUB.path },
           { name: this.entry.nav, path },
