@@ -221,7 +221,11 @@ export default {
   'tools.utm.where.filtered.alt': 'The top of the Sources report with a filter chip for the campaign dec-newsletter under the title.',
   'tools.utm.where.filtered.caption': 'The chip <bc>Campaign is dec-newsletter</bc> sits under the title; ✕ removes it.',
 
-  // ---- 本页问答（`ToolUtmBuilderContent.faq`，页面与 FAQPage 同一份；设计稿的四条，与首页、定价页不重叠）----
+  // ---- 本页问答（`ToolUtmBuilderContent.faq`，页面与 FAQPage 同一份；设计稿的四条 + 2026-12-08 同义词一条，与首页、定价页不重叠）----
+  // 2026-12-08 第一问：同义词 utm generator · campaign url builder 各说一次、不堆进首段（设计稿 SeoCopyReview，Notes OPEN 33）
+  'tools.utm.faq.names.q': 'Is a UTM builder the same as a UTM generator or campaign URL builder?',
+  'tools.utm.faq.names.a':
+    'Yes. They are names for the same tool: it adds utm_source, utm_medium and utm_campaign to a link so your analytics can tell where a visit came from. This one also shows which Uvmeter channel the link lands in.',
   // 渠道判定前转小写（`classify` 的 `to_ascii_lowercase`）；Campaigns 表按原样存（`PageUrl` 不改大小写）
   'tools.utm.faq.case.q': 'Are UTM parameters case-sensitive?',
   'tools.utm.faq.case.a':

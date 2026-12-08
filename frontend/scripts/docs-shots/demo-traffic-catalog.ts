@@ -1,3 +1,4 @@
+import { DocsClicksContent } from '@/pages/DocsClicks/content';
 import type { TrafficProfile, VisitSource } from './domain';
 
 /** 一个来源在两期各有多少真人访客：`current` = 近 7 天（截图里的数），`previous` = 之前 7 天（只为 CHANGE 列与漏斗磁贴的对比）。 */
@@ -277,5 +278,21 @@ export class DemoTrafficCatalog {
     /** 机器人与可疑访客里有多少会打到商品页（漏斗的 Not counted）、多少会发假的 `signup`（目标的 Not counted）。 */
     botProductsRate: 0.12,
     botSignupRate: 0.03,
+  } as const;
+
+  /**
+   * 第六篇文档 `/docs/track-button-clicks` 三步截图用的按钮点击（2026-12-08，设计稿 Notes OPEN 31）：首页的「Start free trial」按钮
+   * 发 `cta_click`。由 `DemoTraffic.applyCta` 安排，用自己的随机种子（同 `STORE` 的理由：别的截图的数一个不变）；只加事件、不加访问，
+   * 真人访客仍是 6,666。本期的次数与访客数取自页面（`DocsClicksContent.SAMPLE`）：41 个人点了 48 次，前 `conversions − visitors`
+   * 个人各点两次。只挑看过 `/` 的真人访问（按钮在首页），事件记在 `/` 上。
+   *
+   * 15c 那一条按「近 7 天 clean 的事件次数」显示（`GoalReportRepository::seen_events`），所以第 1 步截图里是 `cta_click · 48`；
+   * T3 的截图里 15c 也会多出这一枚胶囊（同一个演示站点），那几张图不因此重拍（数字不变，改动只在胶囊行）。
+   */
+  static readonly CTA = {
+    event: DocsClicksContent.SAMPLE.event,
+    path: '/',
+    current: { visitors: DocsClicksContent.SAMPLE.visitors, clicks: DocsClicksContent.SAMPLE.conversions },
+    previous: { visitors: 33, clicks: 38 },
   } as const;
 }

@@ -61,7 +61,18 @@ export class KeywordPlan {
       keywords: [
         { term: 'conversion funnel', zones: ['title', 'h1'] },
         { term: 'drop off', zones: ['h2h3'] },
-        { term: 'ecommerce', zones: ['h2h3'] },
+        // 2026-12-08 电商漏斗的 H2 归工具页 T2，文档只在正文点名送过去（设计稿 Notes OPEN 29），所以要求 body 不要求 h2h3
+        { term: 'ecommerce', zones: ['body'] },
+      ],
+    },
+    {
+      path: '/docs/track-button-clicks',
+      keywords: [
+        { term: 'button clicks', zones: ['title', 'h1'] },
+        { term: 'form submissions', zones: ['title', 'h1', 'h2h3'] },
+        { term: 'conversion goal', zones: ['h2h3'] },
+        { term: 'outbound link clicks', zones: ['body'] },
+        { term: 'uvmeter.track', zones: ['firstParagraph'] },
       ],
     },
     {
@@ -100,7 +111,8 @@ export class KeywordPlan {
         { term: 'campaign url builder', zones: ['body'] },
         { term: 'utm parameters', zones: ['h2h3'] },
         { term: 'email', zones: ['h2h3'] },
-        { term: 'facebook ads', zones: ['h2h3'] },
+        // H2 写的是「Facebook and Instagram ads」（设计稿 T1 场景名），2026-12-08 照页面上的说法核对
+        { term: 'facebook and instagram ads', zones: ['h2h3'] },
         { term: 'google ads', zones: ['h2h3'] },
       ],
     },
@@ -175,6 +187,16 @@ export class KeywordPlan {
       ],
     },
     {
+      path: '/zh/docs/track-button-clicks',
+      keywords: [
+        { term: '按钮点击', zones: ['title', 'h1'] },
+        { term: '表单提交', zones: ['title', 'h1', 'h2h3'] },
+        { term: '转化目标', zones: ['h2h3'] },
+        { term: '出站链接', zones: ['body'] },
+        { term: '埋点', zones: ['body'] },
+      ],
+    },
+    {
       path: '/zh/docs/track-logged-in-users',
       keywords: [
         { term: '登录用户', zones: ['title', 'h1'] },
@@ -244,6 +266,7 @@ export class KeywordPlan {
     '/docs/install-analytics-script': ['TechArticle', 'BreadcrumbList'],
     '/docs/track-conversion-goals': ['TechArticle', 'BreadcrumbList'],
     '/docs/set-up-conversion-funnel': ['TechArticle', 'BreadcrumbList'],
+    '/docs/track-button-clicks': ['TechArticle', 'BreadcrumbList'],
     '/docs/track-logged-in-users': ['TechArticle', 'BreadcrumbList'],
     '/docs/traffic-sources-report': ['TechArticle', 'BreadcrumbList'],
     '/pricing': ['SoftwareApplication', 'Offer', 'FAQPage', 'BreadcrumbList'],

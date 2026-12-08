@@ -14,6 +14,7 @@ import { FunnelCalculatorShots } from '@root/scripts/docs-shots/shot-pages/conve
 import { ConversionRateShots } from '@root/scripts/docs-shots/shot-pages/conversion-rate-calculator';
 import { CrawlerAgentsShots } from '@root/scripts/docs-shots/shot-pages/crawler-user-agents';
 import { FunnelDocShots } from '@root/scripts/docs-shots/shot-pages/set-up-conversion-funnel';
+import { ClickGoalShots } from '@root/scripts/docs-shots/shot-pages/track-button-clicks';
 import { UtmBuilderShots } from '@root/scripts/docs-shots/shot-pages/utm-builder';
 import { ShotText } from '@root/scripts/docs-shots/shot-text';
 import { LocalChrome } from '@root/scripts/shared/local-chrome';
@@ -30,6 +31,8 @@ import { LocalChrome } from '@root/scripts/shared/local-chrome';
  * 4. 写 `public/docs/shots/<page>/<step>-<lang>-<theme>.webp`，整份重写 `src/core/docs/doc-shots.json`；账号语言恢复原样，登出。
  *
  * 任何一步失败就退出码 1、不写清单（已写出的图留着也不会被页面用到：页面只认清单）。界面改了就重跑一遍，图与产品不会对不上。
+ * 只加了一页或只改了一页时用 `--only <page>`（如 `bun run docs:shots --only track-button-clicks`）：只拍这几页，清单里别的页原样保留
+ * （`ShotManifest.forPages`），旧图不会被重新编码一遍。
  */
 class DocsShotsRun {
   /** 这次要拍的页面；新的一组截图在 `shot-pages/` 加一个，再登记在这里。 */
@@ -39,16 +42,40 @@ class DocsShotsRun {
     CrawlerAgentsShots.PAGE,
     FunnelCalculatorShots.PAGE,
     ConversionRateShots.PAGE,
+    ClickGoalShots.PAGE,
   ];
 
   static main(): void {
-    new DocsShotsRun().run().then(
+    Promise.resolve()
+      .then(() => DocsShotsRun.fromArgs(process.argv).run())
+      .then(
       () => process.exit(0),
       (error: unknown) => {
         console.error('[docs-shots] failed:', error);
         process.exit(1);
       },
     );
+  }
+
+  /** @param plans 这次要拍的页：缺省全部（`PAGES`），`--only a,b` 时只拍这几页 */
+  constructor(private readonly plans: readonly ShotPage[] = DocsShotsRun.PAGES) {}
+
+  /**
+   * 命令行里的 `--only <page>[,<page>…]`（`ShotPage.page`，即截图目录名）。没写就是整套；写了不认识的页直接报错，
+   * 免得拼错名字时什么都没拍却以为拍过了。
+   * @param argv `process.argv`
+   */
+  static fromArgs(argv: readonly string[]): DocsShotsRun {
+    const at = argv.indexOf('--only');
+    if (at < 0) return new DocsShotsRun();
+    const wanted = (argv[at + 1] ?? '').split(',').filter(Boolean);
+    if (wanted.length === 0) throw new Error('--only needs a page, e.g. --only track-button-clicks');
+    const plans = wanted.map((name) => {
+      const plan = DocsShotsRun.PAGES.find((candidate) => candidate.page === name);
+      if (!plan) throw new Error(`--only: unknown page "${name}" (known: ${DocsShotsRun.PAGES.map((p) => p.page).join(', ')})`);
+      return plan;
+    });
+    return new DocsShotsRun(plans);
   }
 
   async run(): Promise<void> {
@@ -79,13 +106,19 @@ class DocsShotsRun {
     const browser = await LocalChrome.launch();
     const camera = await ShotCamera.open(browser);
     const demo = new DemoBrowser(browser, site);
-    const manifest = new ShotManifest(process.cwd());
+    const manifest =
+      this.plans === DocsShotsRun.PAGES
+        ? new ShotManifest(process.cwd())
+        : await ShotManifest.forPages(
+            process.cwd(),
+            this.plans.map((plan) => plan.page),
+          );
     const accountLocale = DemoAccount.locale();
     try {
       for (const lang of DocsShotsSettings.LANGS) {
         DemoAccount.setLocale(lang);
         const text = await ShotText.of(lang);
-        for (const plan of DocsShotsRun.PAGES) {
+        for (const plan of this.plans) {
           for (const theme of DocsShotsSettings.THEMES) {
             await this.shootPage(demo, camera, manifest, site, plan, text, theme);
           }

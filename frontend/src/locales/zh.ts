@@ -4,6 +4,7 @@ import billing from '@/locales/zh/billing';
 import common from '@/locales/zh/common';
 import consoleShell from '@/locales/zh/console';
 import docs from '@/locales/zh/docs';
+import docsClicks from '@/locales/zh/docs-clicks';
 import docsFunnels from '@/locales/zh/docs-funnels';
 import docsGoals from '@/locales/zh/docs-goals';
 import docsTraffic from '@/locales/zh/docs-traffic';
@@ -45,6 +46,7 @@ export const messages: LocaleMessages = {
   ...pricing,
   ...billing,
   ...docs,
+  ...docsClicks,
   ...docsGoals,
   ...docsFunnels,
   ...docsUsers,

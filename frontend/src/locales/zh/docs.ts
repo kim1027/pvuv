@@ -41,6 +41,9 @@ export default {
   'docs.catalog.install.kicker': '安装',
   'docs.catalog.install.blurb':
     '在网站上添加一段 script 标签，确认访问已经进来，再发送第一个事件。另有单页应用、排除页面、蜜罐链接、自定义域名与 Cookie 的说明。',
+  'docs.catalog.clicks.nav': '按钮点击与表单',
+  'docs.catalog.clicks.kicker': '事件',
+  'docs.catalog.clicks.blurb': '从按钮或表单发送事件，出站链接点击自动记录，任何点击都能设为目标。',
   'docs.catalog.goals.nav': '目标与收入',
   'docs.catalog.goals.kicker': '转化',
   'docs.catalog.goals.blurb': '把页面或事件设为目标，附带收入，看哪些来源带来了完成转化的访客。机器人触发的转化单独列出。',
@@ -114,11 +117,13 @@ export default {
   'docs.install.check.automated': '你没有在用自动化浏览器测试。这类访问会判定为 bot，不计入真人数据。',
   'docs.install.check.cap': '你的账号本月用量还没达到套餐额度的 200%。达到后，采集会暂停到下月 1 日，「<b>套餐与用量</b>」页会有提示。',
 
-  'docs.install.events.title': '如何追踪注册、购买等事件？',
+  // 2026-12-08 H2 带上「自定义事件」（设计稿 SeoCopyReview，译名表的叫法）
+  'docs.install.events.title': '如何用自定义事件追踪注册、购买等操作？',
   'docs.install.events.p1':
     '调用 <code>uvmeter.track</code>，传入事件名，需要的话再带几个属性。浏览量、页面停留时长和指向其他网站的链接点击都会自动记录，不用写代码。',
   'docs.install.events.limits':
     '事件名最长 64 个字符；属性最多 20 个，每个属性的值可以是字符串、数字、true / false 或 null。事件的判定与它所在的那次访问相同。',
+  'docs.install.events.clicks': '想统计按钮点击或表单提交？请看<link>如何统计按钮点击</link>。',
   'docs.install.events.goals': '想把事件算作转化并附带收入，请看<link>转化目标与收入</link>。',
   'docs.install.events.users': '想把访问和网站上的登录用户关联起来，请看<link>登录用户与留存</link>。',
 

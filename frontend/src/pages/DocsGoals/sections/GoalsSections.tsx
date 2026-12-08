@@ -159,7 +159,8 @@ export const CountingSection = () => {
 };
 
 /**
- * 「Which sources bring conversions?」（#sources）：15.3 的 Credit 两档与 Break down by 四个页签（`goal-view.ts` 的
+ * 「How do I see conversions and revenue by traffic source?」（#sources；2026-12-08 由「Which sources bring conversions?」改成带长尾
+ * revenue by traffic source 的问法，锚点不变）：15.3 的 Credit 两档与 Break down by 四个页签（`goal-view.ts` 的
  * `CREDITS` / `BYS`、`creditNote`）；报表页头的周期与筛选照常作用（筛选跨报表保留，`ReportFilter`）。
  */
 export const SourcesSection = () => {

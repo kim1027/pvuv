@@ -8,8 +8,11 @@ import type { DocsTocItem } from '@/core/docs/domain';
 export class DocsTrafficContent {
   /** 各节的锚点：目录与 `<DocSection id>` 共用这一份；发布后不改（已收录或被外链的 `#…` 不能落空）。 */
   static readonly CHANNELS_ID = 'channels';
+  /** 2026-12-08 新的两节（设计稿 `SeoCopyReview`）：AI 助手带来的访问、出站链接点击，各接在相关的一节后面。 */
+  static readonly AI_ID = 'ai';
   static readonly CAMPAIGNS_ID = 'campaigns';
   static readonly PAGES_ID = 'pages';
+  static readonly OUTBOUND_ID = 'outbound';
   static readonly AUDIENCE_ID = 'audience';
   static readonly VERDICTS_ID = 'verdicts';
   static readonly LIVE_ID = 'live';
@@ -18,8 +21,10 @@ export class DocsTrafficContent {
   /** 左侧「ON THIS PAGE」：与各节的 id 一一对应、同顺序。 */
   static readonly TOC: readonly DocsTocItem[] = [
     { id: DocsTrafficContent.CHANNELS_ID, label: { id: 'docs.traffic.toc.channels' } },
+    { id: DocsTrafficContent.AI_ID, label: { id: 'docs.traffic.toc.ai' } },
     { id: DocsTrafficContent.CAMPAIGNS_ID, label: { id: 'docs.traffic.toc.campaigns' } },
     { id: DocsTrafficContent.PAGES_ID, label: { id: 'docs.traffic.toc.pages' } },
+    { id: DocsTrafficContent.OUTBOUND_ID, label: { id: 'docs.traffic.toc.outbound' } },
     { id: DocsTrafficContent.AUDIENCE_ID, label: { id: 'docs.traffic.toc.audience' } },
     { id: DocsTrafficContent.VERDICTS_ID, label: { id: 'docs.traffic.toc.verdicts' } },
     { id: DocsTrafficContent.LIVE_ID, label: { id: 'docs.traffic.toc.live' } },

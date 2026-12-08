@@ -15,7 +15,7 @@ export default {
   'docs.goals.toc.setup': 'Add a goal',
   'docs.goals.toc.revenue': 'Send revenue',
   'docs.goals.toc.counting': 'How goals count',
-  'docs.goals.toc.sources': 'Sources of conversions',
+  'docs.goals.toc.sources': 'Revenue by source',
   'docs.goals.toc.bots': 'Bot conversions',
   'docs.goals.toc.rules': 'Goal rules',
 
@@ -63,7 +63,8 @@ export default {
     'The first one recorded counts, with the label it was given, even if a later repeat falls in another period. A key is up to 64 characters; events without one all count.',
 
   // #sources：Credit 两档与 Break down by 四个页签（`goal-view.ts`）
-  'docs.goals.sources.title': 'Which sources bring conversions?',
+  // 2026-12-08 长尾 revenue by traffic source（设计稿 SeoCopyReview）：这一节本来就按渠道 / 来源 / 活动 / 进入页列收入，标题照实说
+  'docs.goals.sources.title': 'How do I see conversions and revenue by traffic source?',
   'docs.goals.sources.p1':
     'Select a goal’s tile, then read <b>What brings</b> it below: human visitors, conversions, conversion rate and revenue, broken down by <b>Channel</b>, <b>Source</b>, <b>Campaign</b> or <b>Landing page</b> (top 20 rows each).',
   'docs.goals.sources.credit': '<b>Credit</b> decides which visit gets the conversion:',

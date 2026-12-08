@@ -88,7 +88,8 @@ export default {
   'home.conversions.revenue.title': 'Revenue',
   'home.conversions.revenue.text': 'Send an amount with an event and see revenue per goal and per source — human purchases only.',
   'home.conversions.revenue.link': 'Track revenue →',
-  'home.conversions.funnels.title': 'Funnels',
+  // 2026-12-08 「drop off」进标题（§1 的 H2 清单），不另起一节：卡片 H3 带上它（设计稿 Notes OPEN 28）
+  'home.conversions.funnels.title': 'Funnels: where visitors drop off',
   'home.conversions.funnels.text': 'Line up the steps from landing to purchase and see how many people drop off at each one.',
   'home.conversions.funnels.link': 'Build a conversion funnel →',
   'home.conversions.retention.title': 'Retention',

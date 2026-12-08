@@ -16,6 +16,8 @@ const english: readonly string[] = [
   '/docs/set-up-conversion-funnel',
   '/docs/track-logged-in-users',
   '/docs/traffic-sources-report',
+  // 第六篇文档（2026-12-08，选词见 docs/seo/2026-12-07-en-home-longtail-serp.md §4.4、docs/seo/2026-12-07-zh-serp.md §8）
+  '/docs/track-button-clicks',
   '/pricing',
   // 免费工具页（2026-12-07，选词见 docs/seo/2026-12-07-en-home-longtail-serp.md）
   '/utm-builder',

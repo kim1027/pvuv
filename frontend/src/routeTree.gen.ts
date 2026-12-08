@@ -29,6 +29,7 @@ import { Route as ConsoleBillingRouteImport } from './routes/_console/billing'
 import { Route as DocsIndexRouteImport } from './routes/docs.index'
 import { Route as DocsInstallAnalyticsScriptRouteImport } from './routes/docs.install-analytics-script'
 import { Route as DocsSetUpConversionFunnelRouteImport } from './routes/docs.set-up-conversion-funnel'
+import { Route as DocsTrackButtonClicksRouteImport } from './routes/docs.track-button-clicks'
 import { Route as DocsTrackConversionGoalsRouteImport } from './routes/docs.track-conversion-goals'
 import { Route as DocsTrackLoggedInUsersRouteImport } from './routes/docs.track-logged-in-users'
 import { Route as DocsTrafficSourcesReportRouteImport } from './routes/docs.traffic-sources-report'
@@ -45,6 +46,7 @@ import { Route as ConsoleSitesIndexRouteImport } from './routes/_console/sites.i
 import { Route as ZhDocsIndexRouteImport } from './routes/zh/docs.index'
 import { Route as ZhDocsInstallAnalyticsScriptRouteImport } from './routes/zh/docs.install-analytics-script'
 import { Route as ZhDocsSetUpConversionFunnelRouteImport } from './routes/zh/docs.set-up-conversion-funnel'
+import { Route as ZhDocsTrackButtonClicksRouteImport } from './routes/zh/docs.track-button-clicks'
 import { Route as ZhDocsTrackConversionGoalsRouteImport } from './routes/zh/docs.track-conversion-goals'
 import { Route as ZhDocsTrackLoggedInUsersRouteImport } from './routes/zh/docs.track-logged-in-users'
 import { Route as ZhDocsTrafficSourcesReportRouteImport } from './routes/zh/docs.traffic-sources-report'
@@ -161,6 +163,11 @@ const DocsSetUpConversionFunnelRoute =
     path: '/docs/set-up-conversion-funnel',
     getParentRoute: () => rootRouteImport,
   } as any)
+const DocsTrackButtonClicksRoute = DocsTrackButtonClicksRouteImport.update({
+  id: '/docs/track-button-clicks',
+  path: '/docs/track-button-clicks',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DocsTrackConversionGoalsRoute =
   DocsTrackConversionGoalsRouteImport.update({
     id: '/docs/track-conversion-goals',
@@ -247,6 +254,11 @@ const ZhDocsSetUpConversionFunnelRoute =
     path: '/docs/set-up-conversion-funnel',
     getParentRoute: () => ZhRoute,
   } as any)
+const ZhDocsTrackButtonClicksRoute = ZhDocsTrackButtonClicksRouteImport.update({
+  id: '/docs/track-button-clicks',
+  path: '/docs/track-button-clicks',
+  getParentRoute: () => ZhRoute,
+} as any)
 const ZhDocsTrackConversionGoalsRoute =
   ZhDocsTrackConversionGoalsRouteImport.update({
     id: '/docs/track-conversion-goals',
@@ -336,6 +348,7 @@ export interface FileRoutesByFullPath {
   '/billing': typeof ConsoleBillingRoute
   '/docs/install-analytics-script': typeof DocsInstallAnalyticsScriptRoute
   '/docs/set-up-conversion-funnel': typeof DocsSetUpConversionFunnelRoute
+  '/docs/track-button-clicks': typeof DocsTrackButtonClicksRoute
   '/docs/track-conversion-goals': typeof DocsTrackConversionGoalsRoute
   '/docs/track-logged-in-users': typeof DocsTrackLoggedInUsersRoute
   '/docs/traffic-sources-report': typeof DocsTrafficSourcesReportRoute
@@ -351,6 +364,7 @@ export interface FileRoutesByFullPath {
   '/zh/': typeof ZhIndexRoute
   '/zh/docs/install-analytics-script': typeof ZhDocsInstallAnalyticsScriptRoute
   '/zh/docs/set-up-conversion-funnel': typeof ZhDocsSetUpConversionFunnelRoute
+  '/zh/docs/track-button-clicks': typeof ZhDocsTrackButtonClicksRoute
   '/zh/docs/track-conversion-goals': typeof ZhDocsTrackConversionGoalsRoute
   '/zh/docs/track-logged-in-users': typeof ZhDocsTrackLoggedInUsersRoute
   '/zh/docs/traffic-sources-report': typeof ZhDocsTrafficSourcesReportRoute
@@ -384,6 +398,7 @@ export interface FileRoutesByTo {
   '/billing': typeof ConsoleBillingRoute
   '/docs/install-analytics-script': typeof DocsInstallAnalyticsScriptRoute
   '/docs/set-up-conversion-funnel': typeof DocsSetUpConversionFunnelRoute
+  '/docs/track-button-clicks': typeof DocsTrackButtonClicksRoute
   '/docs/track-conversion-goals': typeof DocsTrackConversionGoalsRoute
   '/docs/track-logged-in-users': typeof DocsTrackLoggedInUsersRoute
   '/docs/traffic-sources-report': typeof DocsTrafficSourcesReportRoute
@@ -399,6 +414,7 @@ export interface FileRoutesByTo {
   '/zh': typeof ZhIndexRoute
   '/zh/docs/install-analytics-script': typeof ZhDocsInstallAnalyticsScriptRoute
   '/zh/docs/set-up-conversion-funnel': typeof ZhDocsSetUpConversionFunnelRoute
+  '/zh/docs/track-button-clicks': typeof ZhDocsTrackButtonClicksRoute
   '/zh/docs/track-conversion-goals': typeof ZhDocsTrackConversionGoalsRoute
   '/zh/docs/track-logged-in-users': typeof ZhDocsTrackLoggedInUsersRoute
   '/zh/docs/traffic-sources-report': typeof ZhDocsTrafficSourcesReportRoute
@@ -435,6 +451,7 @@ export interface FileRoutesById {
   '/_console/billing': typeof ConsoleBillingRoute
   '/docs/install-analytics-script': typeof DocsInstallAnalyticsScriptRoute
   '/docs/set-up-conversion-funnel': typeof DocsSetUpConversionFunnelRoute
+  '/docs/track-button-clicks': typeof DocsTrackButtonClicksRoute
   '/docs/track-conversion-goals': typeof DocsTrackConversionGoalsRoute
   '/docs/track-logged-in-users': typeof DocsTrackLoggedInUsersRoute
   '/docs/traffic-sources-report': typeof DocsTrafficSourcesReportRoute
@@ -450,6 +467,7 @@ export interface FileRoutesById {
   '/zh/': typeof ZhIndexRoute
   '/zh/docs/install-analytics-script': typeof ZhDocsInstallAnalyticsScriptRoute
   '/zh/docs/set-up-conversion-funnel': typeof ZhDocsSetUpConversionFunnelRoute
+  '/zh/docs/track-button-clicks': typeof ZhDocsTrackButtonClicksRoute
   '/zh/docs/track-conversion-goals': typeof ZhDocsTrackConversionGoalsRoute
   '/zh/docs/track-logged-in-users': typeof ZhDocsTrackLoggedInUsersRoute
   '/zh/docs/traffic-sources-report': typeof ZhDocsTrafficSourcesReportRoute
@@ -486,6 +504,7 @@ export interface FileRouteTypes {
     | '/billing'
     | '/docs/install-analytics-script'
     | '/docs/set-up-conversion-funnel'
+    | '/docs/track-button-clicks'
     | '/docs/track-conversion-goals'
     | '/docs/track-logged-in-users'
     | '/docs/traffic-sources-report'
@@ -501,6 +520,7 @@ export interface FileRouteTypes {
     | '/zh/'
     | '/zh/docs/install-analytics-script'
     | '/zh/docs/set-up-conversion-funnel'
+    | '/zh/docs/track-button-clicks'
     | '/zh/docs/track-conversion-goals'
     | '/zh/docs/track-logged-in-users'
     | '/zh/docs/traffic-sources-report'
@@ -534,6 +554,7 @@ export interface FileRouteTypes {
     | '/billing'
     | '/docs/install-analytics-script'
     | '/docs/set-up-conversion-funnel'
+    | '/docs/track-button-clicks'
     | '/docs/track-conversion-goals'
     | '/docs/track-logged-in-users'
     | '/docs/traffic-sources-report'
@@ -549,6 +570,7 @@ export interface FileRouteTypes {
     | '/zh'
     | '/zh/docs/install-analytics-script'
     | '/zh/docs/set-up-conversion-funnel'
+    | '/zh/docs/track-button-clicks'
     | '/zh/docs/track-conversion-goals'
     | '/zh/docs/track-logged-in-users'
     | '/zh/docs/traffic-sources-report'
@@ -584,6 +606,7 @@ export interface FileRouteTypes {
     | '/_console/billing'
     | '/docs/install-analytics-script'
     | '/docs/set-up-conversion-funnel'
+    | '/docs/track-button-clicks'
     | '/docs/track-conversion-goals'
     | '/docs/track-logged-in-users'
     | '/docs/traffic-sources-report'
@@ -599,6 +622,7 @@ export interface FileRouteTypes {
     | '/zh/'
     | '/zh/docs/install-analytics-script'
     | '/zh/docs/set-up-conversion-funnel'
+    | '/zh/docs/track-button-clicks'
     | '/zh/docs/track-conversion-goals'
     | '/zh/docs/track-logged-in-users'
     | '/zh/docs/traffic-sources-report'
@@ -634,6 +658,7 @@ export interface RootRouteChildren {
   ZhRoute: typeof ZhRouteWithChildren
   DocsInstallAnalyticsScriptRoute: typeof DocsInstallAnalyticsScriptRoute
   DocsSetUpConversionFunnelRoute: typeof DocsSetUpConversionFunnelRoute
+  DocsTrackButtonClicksRoute: typeof DocsTrackButtonClicksRoute
   DocsTrackConversionGoalsRoute: typeof DocsTrackConversionGoalsRoute
   DocsTrackLoggedInUsersRoute: typeof DocsTrackLoggedInUsersRoute
   DocsTrafficSourcesReportRoute: typeof DocsTrafficSourcesReportRoute
@@ -783,6 +808,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DocsSetUpConversionFunnelRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/docs/track-button-clicks': {
+      id: '/docs/track-button-clicks'
+      path: '/docs/track-button-clicks'
+      fullPath: '/docs/track-button-clicks'
+      preLoaderRoute: typeof DocsTrackButtonClicksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/docs/track-conversion-goals': {
       id: '/docs/track-conversion-goals'
       path: '/docs/track-conversion-goals'
@@ -893,6 +925,13 @@ declare module '@tanstack/react-router' {
       path: '/docs/set-up-conversion-funnel'
       fullPath: '/zh/docs/set-up-conversion-funnel'
       preLoaderRoute: typeof ZhDocsSetUpConversionFunnelRouteImport
+      parentRoute: typeof ZhRoute
+    }
+    '/zh/docs/track-button-clicks': {
+      id: '/zh/docs/track-button-clicks'
+      path: '/docs/track-button-clicks'
+      fullPath: '/zh/docs/track-button-clicks'
+      preLoaderRoute: typeof ZhDocsTrackButtonClicksRouteImport
       parentRoute: typeof ZhRoute
     }
     '/zh/docs/track-conversion-goals': {
@@ -1024,6 +1063,7 @@ interface ZhRouteChildren {
   ZhIndexRoute: typeof ZhIndexRoute
   ZhDocsInstallAnalyticsScriptRoute: typeof ZhDocsInstallAnalyticsScriptRoute
   ZhDocsSetUpConversionFunnelRoute: typeof ZhDocsSetUpConversionFunnelRoute
+  ZhDocsTrackButtonClicksRoute: typeof ZhDocsTrackButtonClicksRoute
   ZhDocsTrackConversionGoalsRoute: typeof ZhDocsTrackConversionGoalsRoute
   ZhDocsTrackLoggedInUsersRoute: typeof ZhDocsTrackLoggedInUsersRoute
   ZhDocsTrafficSourcesReportRoute: typeof ZhDocsTrafficSourcesReportRoute
@@ -1041,6 +1081,7 @@ const ZhRouteChildren: ZhRouteChildren = {
   ZhIndexRoute: ZhIndexRoute,
   ZhDocsInstallAnalyticsScriptRoute: ZhDocsInstallAnalyticsScriptRoute,
   ZhDocsSetUpConversionFunnelRoute: ZhDocsSetUpConversionFunnelRoute,
+  ZhDocsTrackButtonClicksRoute: ZhDocsTrackButtonClicksRoute,
   ZhDocsTrackConversionGoalsRoute: ZhDocsTrackConversionGoalsRoute,
   ZhDocsTrackLoggedInUsersRoute: ZhDocsTrackLoggedInUsersRoute,
   ZhDocsTrafficSourcesReportRoute: ZhDocsTrafficSourcesReportRoute,
@@ -1068,6 +1109,7 @@ const rootRouteChildren: RootRouteChildren = {
   ZhRoute: ZhRouteWithChildren,
   DocsInstallAnalyticsScriptRoute: DocsInstallAnalyticsScriptRoute,
   DocsSetUpConversionFunnelRoute: DocsSetUpConversionFunnelRoute,
+  DocsTrackButtonClicksRoute: DocsTrackButtonClicksRoute,
   DocsTrackConversionGoalsRoute: DocsTrackConversionGoalsRoute,
   DocsTrackLoggedInUsersRoute: DocsTrackLoggedInUsersRoute,
   DocsTrafficSourcesReportRoute: DocsTrafficSourcesReportRoute,

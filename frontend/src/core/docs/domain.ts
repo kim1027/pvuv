@@ -8,6 +8,8 @@ import type { MessageDescriptor } from 'react-intl';
 export type DocsPath =
   | '/docs'
   | '/docs/install-analytics-script'
+  // 2026-12-08 第六篇（用户「把这些 seo 问题都优先解决」，设计稿 06c；选词见 `docs/seo/2026-12-07-en-home-longtail-serp.md` §4.4）
+  | '/docs/track-button-clicks'
   | '/docs/track-conversion-goals'
   | '/docs/set-up-conversion-funnel'
   | '/docs/track-logged-in-users'

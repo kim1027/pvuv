@@ -30,6 +30,12 @@ export default {
   'shell.footer.contact': '联系我们',
   'shell.footer.language': '语言',
 
+  // 分享卡（设计稿 W6 中文那张，`public/og/zh/default.png`）：逐字照稿。标题里的 `\n` 是稿上的换行（「与转化分析」另起一行），
+  // 出图时按 `white-space: pre-line` 落成折行；alt 不带它。
+  'shell.ogImageAlt': '{brand}：只算真人的网站流量统计与转化分析。',
+  'shell.ogCard.title': '<em>只算真人</em>的网站流量统计\n与转化分析',
+  'shell.ogCard.lead': '每次浏览都先过机器人检查。目标、收入、漏斗和留存，只统计真人访客。',
+
   'shell.theme.button': '主题：{choice}',
   'shell.theme.legend': '主题',
   'shell.theme.system': '跟随系统',

@@ -10,7 +10,7 @@ import { PublicHead } from '@/core/site/public-head';
 import { StructuredData } from '@/core/site/structured-data';
 
 /**
- * 一篇文档文章的 `<head>`：五篇文章（安装指南与 2026-12-07 的四篇）同一种写法，只差事实，所以合成一个类、每页一个实例。
+ * 一篇文档文章的 `<head>`：六篇文章（安装指南、2026-12-07 的四篇与 2026-12-08 的按钮点击）同一种写法，只差事实，所以合成一个类、每页一个实例。
  *
  * 结构化数据：TechArticle（headline = H1）+ BreadcrumbList「首页 › Docs › 本页」。`/docs` 总览 2026-12-07 有了自己的地址，
  * 面包屑才多出 Docs 一级（原来安装指南只有两级：BreadcrumbList 每级都要一个地址）。

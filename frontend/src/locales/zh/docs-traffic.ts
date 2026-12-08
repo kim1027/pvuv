@@ -23,8 +23,10 @@ export default {
     '{brand} 为每个站点提供「<b>来源</b>」「<b>页面</b>」「<b>受众</b>」和「<b>流量质量</b>」四张报表，告诉你真人访客从哪里来、看了什么、是什么人，以及其余流量里有多少是机器人或爬虫。所有数字只算判定为 clean 的浏览，其余的单独列在「流量质量」里。',
 
   'docs.traffic.toc.channels': '渠道',
-  'docs.traffic.toc.campaigns': 'UTM 活动',
+  'docs.traffic.toc.ai': 'AI 助手',
+  'docs.traffic.toc.campaigns': 'UTM 参数',
   'docs.traffic.toc.pages': '进入页与离开页',
+  'docs.traffic.toc.outbound': '出站链接',
   'docs.traffic.toc.audience': '受众',
   'docs.traffic.toc.verdicts': '四种判定',
   'docs.traffic.toc.live': '最近 30 分钟',
@@ -54,14 +56,21 @@ export default {
   'docs.traffic.channel.direct': 'Direct',
   'docs.traffic.channel.direct.rule':
     '没有外部来源页，没有 utm_source 或 utm_medium，也没有 gclid、msclkid 或 ttclid：直接输入网址、书签，以及很多 App 里的链接。',
-  'docs.traffic.channels.ai':
+  'docs.traffic.channels.ai': 'AI 渠道能看到什么、看不到什么，见下文<link>来自 AI 助手的流量</link>。',
+
+  'docs.traffic.ai.title': '如何统计来自 ChatGPT 等 AI 助手的流量？',
+  'docs.traffic.ai.p1':
+    '不用做任何设置。从 AI 助手回答里的链接进来的访问（ChatGPT、Perplexity、Gemini、Copilot、Claude 等）会算进 <b>AI</b> 渠道，依据是点击来源的网站，或助手自己加上的 utm_source（ChatGPT 会加 <code>utm_source=chatgpt.com</code>）。',
+  'docs.traffic.ai.where':
+    '在「<b>来源</b>」报表里，「<b>渠道</b>」的 AI 一行显示真人访客数、占比和变化，「<b>来源网站</b>」显示具体来自哪个助手，比如 chatgpt.com。想知道这些访客有没有转化，打开一个目标，把「<b>带来 … 的来源</b>」按渠道细分。',
+  'docs.traffic.ai.limits':
     '<b>AI</b> 统计的是在 AI 助手的回答里点了链接进来的人。如果助手的 App 去掉了来源页、又没有加 UTM 参数，这次访问会算作 Direct。抓取你网页的 AI 爬虫不算 AI 访问：它们大多不执行统计脚本，根本进不了报表；少数执行了的，会在「流量质量」的「爬虫」里按名字列出。',
   'docs.traffic.channels.report':
     '「<b>来源</b>」报表按渠道列出访客数、占比、与上一周期相比的变化以及真人占比。「<b>来源网站</b>」列出背后具体是哪些网站，统一小写并去掉 <code>www.</code>；从你自己网站点过来的链接不算。',
   'docs.traffic.channels.fbclid':
     '只带 Facebook 的 <code>fbclid</code> 不会让访问算作 Paid：Facebook 在普通分享链接上也会加它。给广告链接加上表示付费的 <code>utm_medium</code> 才行。',
 
-  'docs.traffic.campaigns.title': 'UTM 活动在哪里看？',
+  'docs.traffic.campaigns.title': 'UTM 参数在报表里怎么看？',
   'docs.traffic.campaigns.p1':
     '给链接加上 <code>utm_source</code>、<code>utm_medium</code> 和 <code>utm_campaign</code>，「<b>来源</b>」报表的「<b>活动</b>」卡片就会按活动、来源、媒介三个标签页列出来。比如下面这个链接会算在 Email 渠道下：',
   'docs.traffic.campaigns.builder': '想在分享之前给链接加参数、并看看它会归到哪个渠道，可以用免费的 <link>UTM 链接生成器</link>。',
@@ -85,8 +94,14 @@ export default {
   'docs.traffic.pages.col.bounce.text': '从这个页面进入、且只有一次真人浏览的访问数，除以进入次数。',
   'docs.traffic.pages.col.exit': '离开率',
   'docs.traffic.pages.col.exit.text': '在这个页面结束的访问数，除以浏览量。',
-  'docs.traffic.pages.outbound':
-    '「<b>出站链接</b>」列出访客点击的外部网站链接，附点击次数、访客数，以及大多数点击来自哪个页面。这些点击不用写代码就会记录。',
+  'docs.traffic.pages.outbound': '「<b>出站链接</b>」列出访客点击的外部网站链接，详见下文<link>出站链接点击</link>。',
+
+  'docs.traffic.outbound.title': '如何统计出站链接（外链）点击？',
+  'docs.traffic.outbound.p1':
+    '不用设置：访客点击指向其他网站的链接，脚本会自动记录；「<b>页面</b>」报表的「<b>出站链接</b>」列出点击次数、真人访客数，以及大多数点击来自哪个页面。',
+  'docs.traffic.outbound.p2':
+    '只统计网页链接（<code>mailto:</code> 和 <code>tel:</code> 不算）；主机名不同就算出站，哪怕是你自己的域名：从 example.com 点到 app.example.com 也算。',
+  'docs.traffic.outbound.p3': '想把某个链接单独算作转化，给它发一个自己的事件并设为目标，见<link>如何统计按钮点击</link>。',
 
   'docs.traffic.audience.title': '访客在哪里，用的是什么设备？',
   'docs.traffic.audience.p1': '「<b>受众</b>」报表回答这个问题，按真人访客计：',

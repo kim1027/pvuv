@@ -62,8 +62,9 @@ export default {
   'docs.funnels.stepType.event': 'Event',
   'docs.funnels.setup.eventIntro': 'Step 2 is an event, so your site sends it when someone starts signing up:',
   // 事件代码下面那一行（设计稿 06 link slot → T2，2026-12-07）：更多漏斗配方与计算器在工具页
+  // 2026-12-08 电商结账漏斗（长尾 #10）归工具页 T2，这里点名送过去（设计稿 Notes OPEN 29）
   'docs.funnels.setup.toolLine':
-    'More funnels to copy — checkout, lead form, blog to newsletter — and a calculator for your own numbers: <link>conversion funnel calculator</link>.',
+    'Setting up an ecommerce checkout funnel? The <link>conversion funnel calculator</link> walks through it step by step, with three more to copy (SaaS signup, lead form, blog to newsletter) and a calculator for your own numbers.',
   'docs.funnels.setup.history':
     'Funnels are worked out from the events you have already sent, so a new funnel covers your whole history as soon as you save it, and you can change any part of it later. If your site has no funnels yet, the page suggests a starter funnel built from your top pages and your first goal; add it with one click or build your own.',
   'docs.funnels.setup.note':
@@ -78,7 +79,7 @@ export default {
   'docs.funnels.scope.headGoodFor': 'GOOD FOR',
   'docs.funnels.scope.visit': 'In one visit',
   'docs.funnels.scope.visit.counts': 'Every step happens in the same visit. A visit ends after 30 minutes without activity.',
-  'docs.funnels.scope.visit.goodFor': 'Paths people finish in one sitting: pricing → checkout → thank-you page.',
+  'docs.funnels.scope.visit.goodFor': 'Paths people finish in one sitting, like an ecommerce checkout: product page → cart → checkout → order confirmed.',
   'docs.funnels.scope.days': 'Within 7 days',
   'docs.funnels.scope.days.counts': 'Each later step counts if it happens within 7 days of step 1, in any visit from the same browser.',
   'docs.funnels.scope.days.goodFor': 'Decisions that take a few days: read the docs, come back, sign up.',

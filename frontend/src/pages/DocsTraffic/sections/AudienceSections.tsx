@@ -1,11 +1,14 @@
+import type React from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
+import { DocsCatalog } from '@/core/docs/docs-catalog';
+import { Link } from '@/core/router';
 import DocSection from '@/layouts/DocsLayout/DocSection';
 import DocsTable from '@/layouts/DocsLayout/DocsTable';
 import { DocsTrafficContent } from '@/pages/DocsTraffic/content';
 
 /**
  * 「Which pages do people enter and leave on?」（#pages，设计稿 11 Pages）：All pages 的列口径表 + 进入 / 退出 / 外链三张表。
- * 外链点击由 SDK 自动记（`outbound_click`：链到别的主机名的链接），所以写「no code」。文案在语言包 `docs.traffic.pages.*`。
+ * 外链那张表的细节 2026-12-08 搬去 #outbound（`OutboundSection`），这里一句指过去。文案在语言包 `docs.traffic.pages.*`。
  */
 export const PagesSection = () => {
   const intl = useIntl();
@@ -19,7 +22,42 @@ export const PagesSection = () => {
         rows={DocsTrafficContent.PAGE_COLUMNS.map(([name, text]) => [intl.formatMessage(name), intl.formatMessage(text)] as const)}
       />
       <p>
-        <FormattedMessage id="docs.traffic.pages.outbound" />
+        <FormattedMessage
+          id="docs.traffic.pages.outbound"
+          values={{
+            link: (chunks: React.ReactNode[]) => (
+              <Link to={DocsCatalog.TRAFFIC.path} hash={DocsTrafficContent.OUTBOUND_ID}>
+                {chunks}
+              </Link>
+            ),
+          }}
+        />
+      </p>
+    </DocSection>
+  );
+};
+
+/**
+ * 「How do I track outbound link clicks?」（#outbound，2026-12-08，长尾 track outbound link clicks，
+ * `docs/seo/2026-12-07-en-home-longtail-serp.md` §4.1；这个词归这一页，按钮点击文档换个问法答一句、链过来，设计稿 Notes OPEN 30）。
+ * 事实：SDK 自动发 `outbound_click`，只认 http(s)、主机名与当前页不同就算（`packages/sdk/src/tracker.ts`）——所以子域名也算出站，
+ * 这点出乎意料、值得写；11.4 Outbound links 只算真人。要把某个外链算作转化得另发事件：自动事件不在「设为目标」的候选里。
+ */
+export const OutboundSection = () => {
+  const intl = useIntl();
+  return (
+    <DocSection id={DocsTrafficContent.OUTBOUND_ID} title={intl.formatMessage({ id: 'docs.traffic.outbound.title' })}>
+      <p>
+        <FormattedMessage id="docs.traffic.outbound.p1" />
+      </p>
+      <p>
+        <FormattedMessage id="docs.traffic.outbound.p2" />
+      </p>
+      <p>
+        <FormattedMessage
+          id="docs.traffic.outbound.p3"
+          values={{ link: (chunks: React.ReactNode[]) => <Link to={DocsCatalog.CLICKS.path}>{chunks}</Link> }}
+        />
       </p>
     </DocSection>
   );

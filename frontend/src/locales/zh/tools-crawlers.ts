@@ -129,7 +129,7 @@ export default {
   'tools.crawlers.case.googlebot.smartphone': 'Googlebot，智能手机版',
   'tools.crawlers.case.ai.h2': 'GPTBot、ClaudeBot 这类 AI 爬虫的 User-Agent 是什么？',
   'tools.crawlers.case.ai.lead':
-    'AI 公司抓取网页，用来训练模型，也用最新的页面回答问题。它们都会在 User-Agent 里报上名字，所以 {brand} 会判定为 Crawler；但大多数从不运行页面的 JavaScript，所以你在 {brand} 里很少能看到它们。',
+    'AI 爬虫的 User-Agent 会写明是哪家的机器人：比如 GPTBot 的 User-Agent 里有「GPTBot」和指向 openai.com/gptbot 的链接。AI 公司抓取网页，用来训练模型，也用最新的页面回答问题，所以 {brand} 会判定为 Crawler；但大多数从不运行页面的 JavaScript，所以你在 {brand} 里很少能看到它们。',
   'tools.crawlers.case.ai.verdict': '很少出现',
   'tools.crawlers.case.ai.reason': '运行了脚本才会按名字列出，而大多数不运行。',
   'tools.crawlers.case.seo.h2': 'AhrefsBot 这类 SEO 工具为什么会访问我的网站？',

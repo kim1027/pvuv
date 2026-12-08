@@ -188,8 +188,12 @@ export class ToolUtmBuilderContent {
     },
   ];
 
-  /** 本页四条问答的语言包 key（问 · 答），顺序即页面顺序。出处与偏离设计稿的地方见语言包 `tools.utm.faq.*` 上方的注释。 */
+  /**
+   * 本页问答的语言包 key（问 · 答），顺序即页面顺序。出处与偏离设计稿的地方见语言包 `tools.utm.faq.*` 上方的注释。
+   * 2026-12-08 第一问换成同义词那一问（UTM generator / campaign URL builder，设计稿 SeoCopyReview），原来四问顺延。
+   */
   private static readonly FAQ: readonly ToolQuestion[] = [
+    { question: { id: 'tools.utm.faq.names.q' }, answer: { id: 'tools.utm.faq.names.a' } },
     { question: { id: 'tools.utm.faq.case.q' }, answer: { id: 'tools.utm.faq.case.a' } },
     { question: { id: 'tools.utm.faq.internal.q' }, answer: { id: 'tools.utm.faq.internal.a' } },
     { question: { id: 'tools.utm.faq.ai.q' }, answer: { id: 'tools.utm.faq.ai.a' } },

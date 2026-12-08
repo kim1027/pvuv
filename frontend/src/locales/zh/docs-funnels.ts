@@ -65,7 +65,7 @@ export default {
   'docs.funnels.stepType.event': '事件',
   'docs.funnels.setup.eventIntro': '第 2 步是事件，所以访客开始注册时，网站要发送它：',
   'docs.funnels.setup.toolLine':
-    '更多可以照搬的漏斗（结账、留资表单、博客到订阅），以及能代入你自己数据的计算器，见<link>转化漏斗计算器</link>。',
+    '要设置电商结账漏斗？<link>转化漏斗计算器</link>一步步演示了怎么配，另有三个可以照搬的漏斗（SaaS 注册、留资表单、博客到订阅），还能代入你自己的数据计算。',
   'docs.funnels.setup.history':
     '漏斗用你已经发送过的事件计算，所以新漏斗一保存就覆盖全部历史数据，之后也可以随时修改任何部分。如果站点还没有漏斗，页面会根据你访问量最高的页面和第一个目标推荐一个入门漏斗，点一下就能添加，也可以自己搭。',
   'docs.funnels.setup.note': '步骤的匹配规则与<goals>转化目标</goals>相同。还没开始发送自定义事件的话，请先看<install>安装指南</install>。',
@@ -78,7 +78,7 @@ export default {
   'docs.funnels.scope.headGoodFor': '适合',
   'docs.funnels.scope.visit': '一次访问内',
   'docs.funnels.scope.visit.counts': '所有步骤都在同一次访问里完成。30 分钟没有活动，这次访问就结束。',
-  'docs.funnels.scope.visit.goodFor': '一口气就能走完的路径：价格页 → 结账 → 感谢页。',
+  'docs.funnels.scope.visit.goodFor': '一口气就能走完的路径，比如电商结账：商品页 → 购物车 → 结账 → 下单成功。',
   'docs.funnels.scope.days': '7 天内',
   'docs.funnels.scope.days.counts': '后面每一步只要在第 1 步之后 7 天内、由同一个浏览器在任意一次访问里完成，就算数。',
   'docs.funnels.scope.days.goodFor': '需要考虑几天的决定：先看文档，过几天回来，再注册。',

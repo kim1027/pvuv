@@ -56,6 +56,7 @@ class LiveCheck {
     ['property', 'og:description'],
     ['property', 'og:image'],
     ['name', 'twitter:card'],
+    ['name', 'twitter:image'],
   ];
 
   /**

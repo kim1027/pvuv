@@ -23,22 +23,26 @@ export class PrerenderRoutes {
    * 条款与隐私 2026-12-05 把发信服务商从 Resend 换成 Cloudflare、2026-12-06 补上邮箱 + 密码登录与 Turnstile
    * （各页 `seo.ts` / 各文件的 `updated`，改文时一起改），条款 2026-12-07 又改了一次（去掉广告防护的两句、Eligibility 补上邮箱 + 密码）；
    * 工具页 `/utm-builder` 2026-12-07 上线，同日另三张（漏斗计算器、转化率计算器、爬虫 UA）同批上线；首页文案常随版本小改，不写。
+   * 2026-12-08 补长尾词（设计稿 `SeoCopyReview`）：改了文的安装指南、目标、漏斗、来源报表四篇，UTM / 转化率 / 爬虫三张工具页，
+   * 加了第六篇的总览，lastmod 都到这天；中文定价页的首段也改了，但定价英文没动、两种语言共用一条，不为它改日期。
    */
   private static readonly ENGLISH: readonly PrerenderRoute[] = [
     { path: '/', h1: 'required' },
-    { path: '/docs', h1: 'required', lastmod: '2026-12-07' },
-    { path: '/docs/install-analytics-script', h1: 'required', lastmod: '2026-12-07' },
-    { path: '/docs/track-conversion-goals', h1: 'required', lastmod: '2026-12-07' },
-    { path: '/docs/set-up-conversion-funnel', h1: 'required', lastmod: '2026-12-07' },
+    { path: '/docs', h1: 'required', lastmod: '2026-12-08' },
+    { path: '/docs/install-analytics-script', h1: 'required', lastmod: '2026-12-08' },
+    // 第六篇文档（2026-12-08，设计稿 06c）：排在安装指南之后，与文档目录同序
+    { path: '/docs/track-button-clicks', h1: 'required', lastmod: '2026-12-08' },
+    { path: '/docs/track-conversion-goals', h1: 'required', lastmod: '2026-12-08' },
+    { path: '/docs/set-up-conversion-funnel', h1: 'required', lastmod: '2026-12-08' },
     { path: '/docs/track-logged-in-users', h1: 'required', lastmod: '2026-12-07' },
-    { path: '/docs/traffic-sources-report', h1: 'required', lastmod: '2026-12-07' },
+    { path: '/docs/traffic-sources-report', h1: 'required', lastmod: '2026-12-08' },
     { path: '/pricing', h1: 'required', lastmod: '2026-12-03' },
     // 免费工具页（2026-12-07 起，设计稿 T1）
-    { path: '/utm-builder', h1: 'required', lastmod: '2026-12-07' },
+    { path: '/utm-builder', h1: 'required', lastmod: '2026-12-08' },
     // 另三张工具页（2026-12-07 同批，设计稿 T2–T4）
     { path: '/conversion-funnel-calculator', h1: 'required', lastmod: '2026-12-07' },
-    { path: '/conversion-rate-calculator', h1: 'required', lastmod: '2026-12-07' },
-    { path: '/crawler-user-agents', h1: 'required', lastmod: '2026-12-07' },
+    { path: '/conversion-rate-calculator', h1: 'required', lastmod: '2026-12-08' },
+    { path: '/crawler-user-agents', h1: 'required', lastmod: '2026-12-08' },
     { path: '/terms', h1: 'required', lastmod: '2026-12-07' },
     { path: '/privacy', h1: 'required', lastmod: '2026-12-06' },
   ];

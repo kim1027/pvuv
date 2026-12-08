@@ -43,6 +43,10 @@ export default {
   'docs.catalog.install.kicker': 'SETUP',
   'docs.catalog.install.blurb':
     'Add one script tag to your site, check that visits arrive, and send your first event. Also: single-page apps, keeping pages out, the honeypot link, your own domain and cookies.',
+  // 第六篇（2026-12-08，设计稿 06c 与 MainV2 的 DOCS 清单）
+  'docs.catalog.clicks.nav': 'Button clicks & forms',
+  'docs.catalog.clicks.kicker': 'EVENTS',
+  'docs.catalog.clicks.blurb': 'Send an event from a button or a form, see outbound link clicks without code, and turn any click into a goal.',
   'docs.catalog.goals.nav': 'Goals & revenue',
   'docs.catalog.goals.kicker': 'CONVERSIONS',
   'docs.catalog.goals.blurb':
@@ -83,7 +87,7 @@ export default {
 
   'docs.install.toc.paste': 'Paste the script',
   'docs.install.toc.check': 'Check it works',
-  'docs.install.toc.events': 'Track events',
+  'docs.install.toc.events': 'Custom events',
   'docs.install.toc.spa': 'Single-page apps',
   'docs.install.toc.exclude': 'Exclude pages',
   'docs.install.toc.honeypot': 'Honeypot link',
@@ -125,11 +129,14 @@ export default {
   'docs.install.check.cap': 'Your account hasn’t reached twice its plan this month. At 200% collection pauses until the 1st; <b>Plan & usage</b> says so.',
 
   // #events（长尾 track custom events javascript）；末尾两句链到搬走的 Goals / Signed-in users 两篇
-  'docs.install.events.title': 'How do I track signups, purchases and other events?',
+  // 2026-12-08 H2 带上 custom events（seo:live：这个词只在 description 里），仍问注册与购买（设计稿 SeoCopyReview）
+  'docs.install.events.title': 'How do I track custom events, like signups and purchases?',
   'docs.install.events.p1':
     'Call <code>uvmeter.track</code> with an event name and, if you like, a few properties. Pageviews, time on page and clicks on links to other sites are recorded without any code.',
   'docs.install.events.limits':
     'Event names are up to 64 characters; properties up to 20, each a string, number, true/false or null. Events carry the same verdict as the visit they came from.',
+  // 进第六篇的链接，锚文本是那一页的主词
+  'docs.install.events.clicks': 'Tracking a button click or a form submission? See <link>how to track button clicks</link>.',
   'docs.install.events.goals': 'To count an event as a conversion, with revenue, see <link>conversion goals and revenue</link>.',
   'docs.install.events.users': 'To tie visits to the people signed in to your site, see <link>signed-in users and retention</link>.',
 

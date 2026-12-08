@@ -42,7 +42,7 @@ export default {
   'tools.utm.seo.appName': '{brand} {name}',
 
   'tools.utm.intro.lead':
-    '这个免费的 UTM 链接生成器（也叫 UTM 参数生成器）会给任意页面地址加上 <code>utm_source</code>、<code>utm_medium</code> 和 <code>utm_campaign</code>，生成可以直接复制的链接。它还会按「来源」报表同样的规则，告诉你 {brand} 会把这次访问归入哪个渠道：Paid、Email、Social、AI、Search 或 Referral。',
+    '这个免费的 UTM 链接生成器（也叫 UTM 参数生成器）会给任意页面地址加上 <code>utm_source</code>、<code>utm_medium</code> 和 <code>utm_campaign</code>，生成可以直接复制的推广链接。它还会按「来源」报表同样的规则，告诉你 {brand} 会把这次访问归入哪个渠道：Paid、Email、Social、AI、Search 或 Referral。',
 
   'tools.utm.form.required': '· 必填',
   'tools.utm.form.optional': '· 选填',
@@ -185,6 +185,9 @@ export default {
   'tools.utm.where.filtered.alt': '来源报表顶部，标题下方有一个筛选标签「活动：dec-newsletter」。',
   'tools.utm.where.filtered.caption': '标题下方是筛选标签 <bc>活动：dec-newsletter</bc>，点 ✕ 取消。',
 
+  'tools.utm.faq.names.q': 'UTM 链接生成器、UTM 参数生成器和推广链接生成器是一回事吗？',
+  'tools.utm.faq.names.a':
+    '是一回事。它们都是给链接加上 utm_source、utm_medium 和 utm_campaign，让统计工具认出访问从哪里来。这个生成器还会告诉你链接会归入 Uvmeter 的哪个渠道。',
   'tools.utm.faq.case.q': 'UTM 参数区分大小写吗？',
   'tools.utm.faq.case.a':
     '判断渠道时不区分：Uvmeter 会先把 utm_source 和 utm_medium 转成小写再判断。「活动」表里区分：每个取值按收到的原样列出，所以 Facebook 和 facebook 会是两行。建议统一用小写。',

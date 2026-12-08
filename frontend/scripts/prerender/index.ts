@@ -44,6 +44,7 @@ class PostBuild {
     const { pages, issues } = await this.capture();
     issues.push(...SnapshotCheck.orphans(pages));
     issues.push(...SnapshotCheck.reciprocal(pages));
+    issues.push(...SnapshotCheck.shareCards(this.client));
     // llms.txt 的开头（一句话 + 要点）是手写的，不在任何页面里，单独查一遍作废说法
     issues.push(...SnapshotCheck.retracted('/llms.txt', LlmsTxt.render(pages)));
     const sitemap = Sitemap.render(PrerenderRoutes.ALL);

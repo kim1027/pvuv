@@ -1,8 +1,12 @@
+import { existsSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { LocaleTags } from '@/core/locale/locale-tags';
 import { PageLanguage } from '@/core/locale/page-language';
+import { ShareCard } from '@/core/site/share-card';
 import { SiteUrl } from '@/core/site/site-url';
 import en from '@/locales/en';
 import { messages as zh } from '@/locales/zh';
+import { PngSize } from '@root/scripts/og/png-size';
 import { type CapturedPage, type CheckIssue, type PrerenderRoute, PrerenderSettings } from './domain';
 
 /**
@@ -14,6 +18,7 @@ import { type CapturedPage, type CheckIssue, type PrerenderRoute, PrerenderSetti
  * 不能有：登录后的入口（「Open console」：公开页是游客视角，登录态只能在浏览器接管后出现）、没有 `alt` 属性的 `<img>`、已作废的说法（{@link retracted}，`llms.txt` 的手写要点同查）。
  * 警告：meta description 超过 `PrerenderSettings.DESCRIPTION_MAX`。跨页：除首页外每页至少有一个别的公开页链进来（{@link orphans}）。
  * 2026-12-07 i18n 第 2 期加：`<html lang>` 是这一页的语言、hreflang 与 `PageLanguage.hreflangs` 逐条相同、跨页双向（{@link reciprocal}）。
+ * 2026-12-08 分享卡（设计稿 W6）加：每页的 og:image / 宽高 / alt / `summary_large_image`（{@link shareCardMeta}），构建后一步另查卡片文件的真实尺寸（{@link shareCards}）。
  */
 export class SnapshotCheck {
   /**
@@ -92,6 +97,8 @@ export class SnapshotCheck {
     const markdownH1 = SnapshotCheck.count(page.markdown, /^# /gm);
     if (markdownH1 !== 1) error(`the Markdown version should have exactly one "# " heading, found ${markdownH1}`);
 
+    issues.push(...SnapshotCheck.shareCardMeta(route.path, head));
+
     const robots = SnapshotCheck.tags(head, 'meta', 'name', 'robots');
     if (robots.length !== 1 || SnapshotCheck.attrOf(robots[0], 'content') !== 'index, follow') {
       error('expected one robots meta with "index, follow" (does the route head() use PublicHead.of?)');
@@ -122,6 +129,47 @@ export class SnapshotCheck {
       });
     }
     return issues;
+  }
+
+  /**
+   * 分享卡的 meta（设计稿 W6，2026-12-08；正式站巡检报过全部公开页没有 og:image）：og:image 是绝对地址、宽高与 `ShareCard` 一致、
+   * 有替代文字；X 用大图卡且 twitter:image 与 og:image 同一张。不要求是默认那张：以后某页可以有自己的卡。
+   */
+  private static shareCardMeta(path: string, head: string): CheckIssue[] {
+    const problems: string[] = [];
+    const meta = (key: 'name' | 'property', value: string) =>
+      SnapshotCheck.tags(head, 'meta', key, value).map((element) => SnapshotCheck.attrOf(element, 'content'));
+    const images = meta('property', 'og:image');
+    if (images.length !== 1 || !/^https:\/\//.test(images[0])) problems.push(`expected one absolute og:image, found [${images.join(', ')}]`);
+    const width = meta('property', 'og:image:width')[0];
+    const height = meta('property', 'og:image:height')[0];
+    if (width !== String(ShareCard.WIDTH) || height !== String(ShareCard.HEIGHT)) {
+      problems.push(`og:image:width / height must be ${ShareCard.WIDTH} / ${ShareCard.HEIGHT}, found ${width ?? 'none'} / ${height ?? 'none'}`);
+    }
+    if (!meta('property', 'og:image:alt')[0] || !meta('name', 'twitter:image:alt')[0]) problems.push('og:image:alt and twitter:image:alt must not be empty');
+    if (meta('name', 'twitter:card')[0] !== 'summary_large_image') problems.push('twitter:card must be summary_large_image');
+    if (meta('name', 'twitter:image')[0] !== images[0]) problems.push('twitter:image must be the same as og:image');
+    return problems.map((message) => ({ path, level: 'error' as const, message: `share card: ${message}` }));
+  }
+
+  /**
+   * 分享卡文件本身（构建后一步，对 `dist/client` 里随站发布的那份）：每种语言一张、真实尺寸（PNG 头）与 meta 写的 1200 × 630 一致、
+   * 不超过 `ShareCard.MAX_BYTES`。图由 `bun run og:cards` 拍好入库，这里只防被换成别的尺寸或漏提交。
+   * @param clientDir `dist/client` 的绝对路径
+   */
+  static shareCards(clientDir: string): CheckIssue[] {
+    return ShareCard.languages().flatMap((language) => {
+      const path = ShareCard.path(language);
+      const file = join(clientDir, path);
+      const error = (message: string) => [{ path, level: 'error' as const, message }];
+      if (!existsSync(file)) return error('share card missing (run `bun run og:cards` and commit public/og)');
+      const { width, height } = PngSize.read(file);
+      if (width !== ShareCard.WIDTH || height !== ShareCard.HEIGHT) {
+        return error(`share card is ${width} × ${height}, expected ${ShareCard.WIDTH} × ${ShareCard.HEIGHT}`);
+      }
+      const bytes = statSync(file).size;
+      return bytes > ShareCard.MAX_BYTES ? error(`share card is ${bytes} bytes, over ${ShareCard.MAX_BYTES}`) : [];
+    });
   }
 
   /**

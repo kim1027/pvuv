@@ -10,6 +10,9 @@
 - robots 是 `public/robots.txt`；sitemap / `llms.txt` / `llms-full.txt` / 各页 `.md` 由构建后一步（`scripts/prerender`，要本机 Chrome）按 `PrerenderRoutes` 写出。
   sitemap 照 meme 只有 `<loc>` / `<lastmod>`，写之前 `Sitemap.check` 先查一遍（地址不重复、lastmod 合法）。
 - 正式域名等写死的事实在 `src/core/site/domain.ts`。
+- 分享卡（og:image，设计稿 W6，2026-12-08）：每种语言一张 1200 × 630 PNG，`public/og/default.png`、`public/og/zh/default.png`，入库；地址与尺寸在
+  `src/core/site/share-card.ts`，`PublicHead` 写进每页 `<head>`，`SnapshotCheck` 查 meta 与图的真实尺寸。图上的字在语言包 `shell.ogCard.*`（alt 是 `shell.ogImageAlt`）；
+  改了字、令牌、字体或 `Logo` 后在 frontend 下 `bun run og:cards` 重拍（`scripts/og`，本机 Chrome），看过两张图再提交。
 
 ## 多语言（i18n）
 

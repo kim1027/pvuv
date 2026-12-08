@@ -68,10 +68,11 @@
 | `/` | web analytics + conversion tracking（2026-12-07 起，取代 AdSense invalid traffic protection；次词 conversion analysis 进首段、privacy-friendly web analytics 作 H2、website analytics with bot detection 进机器人一节；AdSense 在功能上线前不提） | SoftwareApplication（无 offers）、FAQPage | `docs/seo/2026-12-07-en-home-longtail-serp.md`（旧词 `docs/seo/2026-12-02-serp.md`） |
 | `/docs` | 无（品牌导航；页头「Docs」落在这里） | CollectionPage + ItemList、BreadcrumbList | `docs/seo/2026-12-07-docs-guides-serp.md` |
 | `/docs/install-analytics-script` | add analytics script to website（长尾 track custom events javascript · single page app pageviews · exclude bot traffic 各一个 H2；2026-12-07 起目标与登录用户两节搬去各自的页） | TechArticle、BreadcrumbList | `docs/seo/2026-12-03-docs-pricing-serp.md` |
+| `/docs/track-button-clicks` | how to track button clicks（2026-12-08 第六篇；长尾 track form submissions · button click as conversion goal 各一个 H2，outbound link clicks 只在正文、换个问法答一句后链去来源报表文档 #outbound） | TechArticle、BreadcrumbList | `docs/seo/2026-12-07-en-home-longtail-serp.md` §4.4 |
 | `/docs/track-conversion-goals` | track conversion goals（长尾 track signups and purchases as goals · revenue tracking custom events） | TechArticle、BreadcrumbList | `docs/seo/2026-12-07-docs-guides-serp.md` |
 | `/docs/set-up-conversion-funnel` | how to set up a conversion funnel（长尾 funnel report drop off） | TechArticle、BreadcrumbList | 同上 |
 | `/docs/track-logged-in-users` | track logged in users（长尾 retention report returning visitors cohort · identify users javascript） | TechArticle、BreadcrumbList | 同上 |
-| `/docs/traffic-sources-report` | traffic sources report（长尾 utm parameters channels report；判定只作定义，不抢首页与安装指南的 bot 词） | TechArticle、BreadcrumbList | 同上 |
+| `/docs/traffic-sources-report` | traffic sources report（长尾 utm parameters channels report；2026-12-08 加 #ai「track ChatGPT / AI referral traffic」与 #outbound「track outbound link clicks」两节，这两个词归这一页；判定只作定义，不抢首页与安装指南的 bot 词） | TechArticle、BreadcrumbList | 同上 |
 | `/pricing` | 品牌导航（Uvmeter pricing；title 带 bot-filtered web analytics） | SoftwareApplication（每个付费价一条 Offer）、FAQPage（计费问答只在这里）、BreadcrumbList | `docs/seo/2026-12-03-docs-pricing-serp.md` |
 | `/utm-builder` | utm builder（同义 utm link generator；渠道判定调 `/api/tools/channel`） | WebApplication、FAQPage、BreadcrumbList | `docs/seo/2026-12-07-en-home-longtail-serp.md` |
 | `/conversion-funnel-calculator` | conversion funnel calculator（同义 funnel conversion rate / drop-off rate calculator） | WebApplication、FAQPage、BreadcrumbList | `docs/seo/2026-12-07-tool-pages-serp.md` |
@@ -86,6 +87,7 @@
 | `/zh` | 网站流量统计 + 自定义转化分析（识别机器人流量 · 只统计真人访客 · 隐私友好的网站统计 · 网站统计工具） | `docs/seo/2026-12-07-zh-serp.md` §2 §6 |
 | `/zh/docs` | 无（品牌导航） | 同上 §2 |
 | `/zh/docs/install-analytics-script` | 网站统计代码 安装（统计代码添加到网站 · 自定义事件 JavaScript · 单页应用（SPA）浏览量统计 · 排除机器人流量） | 同上 §2 |
+| `/zh/docs/track-button-clicks` | 按钮点击 统计（2026-12-08 第六篇；追踪表单提交 · 出站链接点击 · 把点击设为转化目标 · 「埋点」正文出现一次作同义词） | 同上 §8 |
 | `/zh/docs/track-conversion-goals` | 转化目标 追踪（把注册和购买设为目标 · 自定义事件收入追踪 · 转化率怎么算） | 同上 §2 |
 | `/zh/docs/set-up-conversion-funnel` | 转化漏斗 设置（漏斗分析 流失 · 漏斗转化率计算） | 同上 §2 |
 | `/zh/docs/track-logged-in-users` | 追踪登录用户（用户 ID）（用户留存分析 · 同期群留存报表 · 回访访客） | 同上 §2 |

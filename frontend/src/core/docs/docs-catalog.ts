@@ -1,7 +1,7 @@
 import type { DocsEntry, DocsPath } from '@/core/docs/domain';
 
 /**
- * 公开文档的目录：哪几页、什么顺序、导航里叫什么（2026-12-07，按任务分 5 页 + `/docs` 总览）。
+ * 公开文档的目录：哪几页、什么顺序、导航里叫什么（2026-12-07，按任务分 5 页 + `/docs` 总览；2026-12-08 加第六篇「按钮点击与表单」）。
  * 左侧「DOCS」导航、总览卡片、文末「Related」、页头页脚都从这里读，加一页只改这里（外加 `docs/standards/seo-geo.md` 的三处登记）。
  *
  * 放在 core 而不是某个 page：外壳（`layouts/DocsLayout`）、总览页、各文章页、页头页脚都要用，页面之间不互相引用。
@@ -20,6 +20,14 @@ export class DocsCatalog {
     nav: { id: 'docs.catalog.install.nav' },
     kicker: { id: 'docs.catalog.install.kicker' },
     blurb: { id: 'docs.catalog.install.blurb' },
+  };
+
+  /** 2026-12-08 第六篇（设计稿 06c `DocsButtonClicks`，Notes OPEN 32：小标题 EVENTS、排在安装指南之后——装好脚本下一步就是发事件）。 */
+  static readonly CLICKS: DocsEntry = {
+    path: '/docs/track-button-clicks',
+    nav: { id: 'docs.catalog.clicks.nav' },
+    kicker: { id: 'docs.catalog.clicks.kicker' },
+    blurb: { id: 'docs.catalog.clicks.blurb' },
   };
 
   static readonly GOALS: DocsEntry = {
@@ -53,6 +61,7 @@ export class DocsCatalog {
   /** 文章页的顺序（不含总览）：导航、总览卡片按这个排；安装是第一步。 */
   static readonly ARTICLES: readonly DocsEntry[] = [
     DocsCatalog.INSTALL,
+    DocsCatalog.CLICKS,
     DocsCatalog.GOALS,
     DocsCatalog.FUNNELS,
     DocsCatalog.USERS,
@@ -70,6 +79,8 @@ export class DocsCatalog {
     '/docs': [DocsCatalog.INSTALL, DocsCatalog.GOALS],
     // 安装指南链三篇（设计稿 06 的 RELATED 行）：搬走的两节各有去处，再加读报表
     '/docs/install-analytics-script': [DocsCatalog.GOALS, DocsCatalog.USERS, DocsCatalog.TRAFFIC],
+    // 设计稿 06c 的 RELATED：API 参考（安装指南）· 事件发出去之后做成目标 · 出站链接点击在来源报表里读
+    '/docs/track-button-clicks': [DocsCatalog.INSTALL, DocsCatalog.GOALS, DocsCatalog.TRAFFIC],
     '/docs/track-conversion-goals': [DocsCatalog.FUNNELS, DocsCatalog.USERS],
     '/docs/set-up-conversion-funnel': [DocsCatalog.GOALS, DocsCatalog.TRAFFIC],
     '/docs/track-logged-in-users': [DocsCatalog.GOALS, DocsCatalog.INSTALL],

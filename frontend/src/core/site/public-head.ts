@@ -1,7 +1,9 @@
+import { AppLocale } from '@/core/locale';
 import type { ContentLanguage } from '@/core/locale/domain';
 import { LocaleTags } from '@/core/locale/locale-tags';
 import { PageLanguage } from '@/core/locale/page-language';
 import { SiteConfig } from '@/core/site/config';
+import { ShareCard } from '@/core/site/share-card';
 import { SiteUrl } from '@/core/site/site-url';
 
 /** 一个公开页 `<head>` 里各页不同的那几项。 */
@@ -46,7 +48,7 @@ export class PublicHead {
         { property: 'og:title', content: input.title },
         { property: 'og:description', content: input.description },
         { property: 'og:url', content: url },
-        { name: 'twitter:card', content: 'summary' },
+        ...PublicHead.shareCard(input.path),
         ...PublicHead.ogLocales(language, alternates),
       ],
       links: [
@@ -60,6 +62,28 @@ export class PublicHead {
       ],
       scripts: (input.jsonLd ?? []).map((data) => ({ type: 'application/ld+json', children: JSON.stringify(data) })),
     };
+  }
+
+  /**
+   * 分享卡（设计稿 W6，2026-12-08）：og:image 与宽高、替代文字，X 用大图卡（`summary_large_image`，原来是只有字的 `summary`）。
+   * 图与替代文字按同一种语言取：语言与 `AppLocale.forPage` 同一条规则（`PageLanguage.ofPublicPage`，不是公开页的按英文），
+   * 这里要的是语言本身（还要拿它选图），所以不直接调 `forPage`。`head()` 里读不到 `IntlProvider`；中文包在 `/zh` 外壳的 `head()` 里已下载好。
+   * 以后某页要自己的卡（例如工具页）时，再给 {@link PublicHeadInput} 加图与 alt 两项，缺省仍是这张。
+   * @param path 这一页的站内路径
+   */
+  private static shareCard(path: string) {
+    const language = PageLanguage.ofPublicPage(path) ?? PageLanguage.DEFAULT;
+    const image = ShareCard.url(language);
+    const alt = AppLocale.intl(language).formatMessage({ id: 'shell.ogImageAlt' }, { brand: SiteConfig.NAME });
+    return [
+      { property: 'og:image', content: image },
+      { property: 'og:image:width', content: String(ShareCard.WIDTH) },
+      { property: 'og:image:height', content: String(ShareCard.HEIGHT) },
+      { property: 'og:image:alt', content: alt },
+      { name: 'twitter:card', content: 'summary_large_image' },
+      { name: 'twitter:image', content: image },
+      { name: 'twitter:image:alt', content: alt },
+    ];
   }
 
   /** `og:locale`（这一页的语言）与 `og:locale:alternate`（其余已发布语言）。只有一种语言时同样不写。 */

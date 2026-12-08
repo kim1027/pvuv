@@ -14,8 +14,10 @@ export default {
     'In {brand}, each site’s <b>Sources</b>, <b>Pages</b>, <b>Audience</b> and <b>Traffic quality</b> reports show where your human visitors came from, what they read and who they are, and how much of the rest was bots or crawlers. Every number counts only pageviews labelled clean; the others are shown apart, on Traffic quality.',
 
   'docs.traffic.toc.channels': 'Channels',
-  'docs.traffic.toc.campaigns': 'UTM campaigns',
+  'docs.traffic.toc.ai': 'AI assistants',
+  'docs.traffic.toc.campaigns': 'UTM parameters',
   'docs.traffic.toc.pages': 'Entry and exit pages',
+  'docs.traffic.toc.outbound': 'Outbound links',
   'docs.traffic.toc.audience': 'Audience',
   'docs.traffic.toc.verdicts': 'The four verdicts',
   'docs.traffic.toc.live': 'Last 30 minutes',
@@ -50,16 +52,28 @@ export default {
   // 只带 utm_campaign 或 fbclid 的也算 Direct，所以不写笼统的「no UTM tags and no click ID」
   'docs.traffic.channel.direct.rule':
     'No external referrer, no utm_source or utm_medium, and no gclid, msclkid or ttclid: typed addresses, bookmarks, links in many apps.',
-  // AI 的诚实边界（系统设计 site-reports §18 第 5 条「文档照实写」）
-  'docs.traffic.channels.ai':
-    '<b>AI</b> counts people who clicked a link in an AI assistant’s answer. When the assistant’s app drops the referrer and adds no UTM tag, the visit counts as Direct. AI crawlers that fetch your pages are not AI visits: most don’t run the script, so they never reach your reports, and the few that do are listed by name under Crawlers on Traffic quality.',
+  // AI 的那一段 2026-12-08 搬去 #ai（设计稿 SeoCopyReview：一页里同一段话不说两遍），这里留一句指过去
+  'docs.traffic.channels.ai': 'What the AI channel can and can’t see is in <link>AI referral traffic</link> below.',
   'docs.traffic.channels.report':
     'The <b>Sources</b> report lists the channels with visitors, share, change against the previous period and human share. <b>Referring sites</b> lists the sites behind them, lowercased and without <code>www.</code>; links from your own site don’t count.',
   'docs.traffic.channels.fbclid':
     'A Facebook <code>fbclid</code> on its own doesn’t make a visit Paid: Facebook adds it to ordinary shares too. Tag your ads with a paid <code>utm_medium</code> instead.',
 
+  // ---- #ai（2026-12-08，长尾 track ChatGPT / AI referral traffic，`en-home-longtail-serp.md` §4.3-2：AI 渠道的词落在这篇的一节）----
+  // 事实取自 `ChannelClassifier`：AI 排在 Paid / Email / Social 之后、Search 之前；来源主机在 AI_HOSTS 里，或 utm_source 正好是其中一个域名
+  'docs.traffic.ai.title': 'How do I track ChatGPT and other AI referral traffic?',
+  'docs.traffic.ai.p1':
+    'You don’t need to set anything up. A visit from a link in an AI assistant’s answer, such as ChatGPT, Perplexity, Gemini, Copilot or Claude, counts in the <b>AI</b> channel, from the site the click came from or the utm_source the assistant adds (ChatGPT adds <code>utm_source=chatgpt.com</code>).',
+  // 每个报表与列今天都有：12 Channels、12 Referring sites、15.3 What brings 按 Channel
+  'docs.traffic.ai.where':
+    'On <b>Sources</b>, the AI row of <b>Channels</b> shows its human visitors, share and change, and <b>Referring sites</b> shows which assistants they came from, such as chatgpt.com. To see whether that traffic converts, open a goal and break <b>What brings</b> it down by Channel.',
+  // AI 的诚实边界（系统设计 site-reports §18 第 5 条「文档照实写」），原在 #channels，2026-12-08 原样搬来
+  'docs.traffic.ai.limits':
+    '<b>AI</b> counts people who clicked a link in an AI assistant’s answer. When the assistant’s app drops the referrer and adds no UTM tag, the visit counts as Direct. AI crawlers that fetch your pages are not AI visits: most don’t run the script, so they never reach your reports, and the few that do are listed by name under Crawlers on Traffic quality.',
+
   // ---- #campaigns（长尾 utm parameters channels report，设计稿 12 Campaigns / Paid clicks）----
-  'docs.traffic.campaigns.title': 'How do UTM campaigns show up?',
+  // 2026-12-08 H2 带上 utm parameters（原标题没有这个词）；UTM 工具页的 H2 问的是各场景怎么填，两页问法不同
+  'docs.traffic.campaigns.title': 'How do UTM parameters show up in the report?',
   'docs.traffic.campaigns.p1':
     'Tag your links with <code>utm_source</code>, <code>utm_medium</code> and <code>utm_campaign</code>, and the <b>Campaigns</b> card on <b>Sources</b> shows them under three tabs: Campaign, Source and Medium. This link, for example, is counted under the Email channel:',
   // 设计稿 T1：用「UTM builder」锚文本链到工具页
@@ -88,8 +102,17 @@ export default {
   'docs.traffic.pages.col.bounce.text': 'Visits that entered on this page and had exactly one human pageview, divided by entries.',
   'docs.traffic.pages.col.exit': 'Exit',
   'docs.traffic.pages.col.exit.text': 'Visits that ended on this page, divided by views.',
-  'docs.traffic.pages.outbound':
-    '<b>Outbound links</b> lists clicks on links to other sites, with clicks, visitors and the page most of them came from. These clicks are recorded without any code.',
+  // 细节 2026-12-08 搬去 #outbound，这里留一句指过去
+  'docs.traffic.pages.outbound': '<b>Outbound links</b> lists clicks on links to other sites; see <link>outbound link clicks</link> below.',
+
+  // ---- #outbound（2026-12-08，长尾 track outbound link clicks，§4.1，这篇独占；按钮点击文档换个问法答一句、链过来）----
+  // 事实：`packages/sdk/src/tracker.ts` 只认 http(s)、主机名不同就算；11.4 Outbound links 只算真人
+  'docs.traffic.outbound.title': 'How do I track outbound link clicks?',
+  'docs.traffic.outbound.p1':
+    'You don’t need to: the script records a click on any link to another site, and the <b>Pages</b> report lists them under <b>Outbound links</b>, with clicks, human visitors and the page most of them came from.',
+  'docs.traffic.outbound.p2':
+    'Only web links count (not <code>mailto:</code> or <code>tel:</code>), and another host counts even on your own domain: from example.com, a link to app.example.com is outbound.',
+  'docs.traffic.outbound.p3': 'To count one particular link as a conversion, give it its own event and make that a goal: see <link>how to track button clicks</link>.',
 
   // ---- #audience（设计稿 13 Audience）：位置来自 Cloudflare 边缘、不存 IP；屏宽分档与看板一致 ----
   'docs.traffic.audience.title': 'Where are your visitors and what do they use?',

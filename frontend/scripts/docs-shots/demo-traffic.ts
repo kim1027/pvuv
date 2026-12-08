@@ -29,6 +29,8 @@ export class DemoTraffic {
    * 原有截图（UTM 工具页、漏斗文档）的数字一个不变。
    */
   private readonly storeRng = new SeededRandom(DemoTraffic.SEED + 1);
+  /** 按钮点击一段（`applyCta`，2026-12-08 第六篇文档）自己的随机序列，理由同 `storeRng`：`rng` 与 `storeRng` 抽到的数都不变。 */
+  private readonly ctaRng = new SeededRandom(DemoTraffic.SEED + 2);
   private readonly today: number;
 
   /**
@@ -56,6 +58,7 @@ export class DemoTraffic {
       this.applyNewsletter(visits);
       visits.push(...this.nonHumans(period));
       this.applyStore(visits, period);
+      this.applyCta(visits, period);
       for (const visit of visits) lines.push(...this.emit(visit));
     }
     writeFileSync(file, `${lines.join('\n')}\n`);
@@ -209,10 +212,31 @@ export class DemoTraffic {
     }
   }
 
-  /** 在访问末尾接一条事件，离上一条 `min`–`max` 秒。 */
-  private append(visit: PlannedVisit, event: Omit<PlannedEvent, 'at'>, min: number, max: number): void {
+  /**
+   * 首页按钮的点击（`DemoTrafficCatalog.CTA`，第六篇文档的截图）：从看过 `/` 的真人访问里挑 `visitors` 个，各在访问末尾点一次；
+   * 前 `clicks − visitors` 个再点一次（同一个人点两次：转化次数算两次、转化访客算一次，第 3 步截图的图说讲的就是这个）。
+   * 接在网店一段之后、用自己的随机序列，网店与更早各段的数一个不变。
+   */
+  private applyCta(visits: PlannedVisit[], period: Period): void {
+    const cta = DemoTrafficCatalog.CTA;
+    const { visitors, clicks } = cta[period];
+    const onHome = visits.filter((visit) => visit.profile.key === 'human' && visit.events.some((event) => event.path === cta.path));
+    this.ctaRng
+      .shuffle([...onHome])
+      .slice(0, visitors)
+      .forEach((visit, k) => {
+        this.append(visit, { name: cta.event, path: cta.path }, 5, 40, this.ctaRng);
+        if (k < clicks - visitors) this.append(visit, { name: cta.event, path: cta.path }, 30, 90, this.ctaRng);
+      });
+  }
+
+  /**
+   * 在访问末尾接一条事件，离上一条 `min`–`max` 秒。
+   * @param rng 抽间隔用哪条随机序列：默认网店那条（原有调用不变），按钮点击一段传自己的
+   */
+  private append(visit: PlannedVisit, event: Omit<PlannedEvent, 'at'>, min: number, max: number, rng: SeededRandom = this.storeRng): void {
     const last = visit.events[visit.events.length - 1];
-    visit.events.push({ ...event, at: last.at + this.storeRng.int(min, max) * 1000 });
+    visit.events.push({ ...event, at: last.at + rng.int(min, max) * 1000 });
   }
 
   /** 在访问末尾、最后看的那一页上发一个自定义事件（10–60 秒后）。 */

@@ -18,6 +18,7 @@ make consume      # 前台从开发队列消费
 make dev-page     # 采集联调页 http://localhost:5394/?site=<站点ID>&edge=<开发版边缘地址>
 make tunnel       # 本地开发隧道 https://dev.uvmeter.ai → frontend（Waffo 测试回调走它；建法与坑见 docs/dev/tunnel.md）
 bun run --filter @uvmeter/frontend docs:shots   # 重拍文档 / 工具页的操作截图（要先 make up-d；宿主上跑，用本机 Chrome）
+cd frontend && bun run docs:shots --only track-button-clicks   # 只拍某几页（逗号分隔），清单里别的页原样保留、旧图不重新编码（2026-12-08）
 ```
 
 **操作截图**（`frontend/scripts/docs-shots`，2026-12-07，系统设计 `docs/design/2026-12-07-i18n-zh.md` §4b）：只对本地开发环境

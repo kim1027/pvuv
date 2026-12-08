@@ -12,13 +12,13 @@ import { StructuredData } from '@/core/site/structured-data';
  * 「web analytics documentation」第一页全是大厂文档首页，**不选词**，这一页是品牌导航 + 站内互链（页头「Docs」落在这里）。
  * title 品牌在前（导航页，搜的人搜的是品牌）。
  *
- * 结构化数据：CollectionPage + ItemList（五篇文档）+ BreadcrumbList（首页 › Docs）。不加 FAQPage、不加 TechArticle（它不是文章）。
+ * 结构化数据：CollectionPage + ItemList（各篇文档，2026-12-08 起六篇）+ BreadcrumbList（首页 › Docs）。不加 FAQPage、不加 TechArticle（它不是文章）。
  * title / H1 / description 在语言包 `docs.hub.*`（2026-12-07 i18n 第 1 期）；`head()` 按地址取语言（`AppLocale.forPage`）。
  */
 export class DocsHubSeo {
   static readonly PATH = DocsCatalog.HUB.path;
-  /** 与页面「Updated」、sitemap lastmod 一致 */
-  static readonly UPDATED = '2026-12-07';
+  /** 与页面「Updated」、sitemap lastmod 一致（2026-12-08 加了第六篇「按钮点击与表单」，卡片与篇数变了） */
+  static readonly UPDATED = '2026-12-08';
 
   /** 唯一的 H1（页面上与 CollectionPage 的 name 同一句）。 */
   static h1(intl: IntlShape): string {

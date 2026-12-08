@@ -20,7 +20,7 @@ export default {
   'pricing.kicker': '价格',
   'pricing.title': '{brand} 价格',
   'pricing.lead':
-    '免费开始，每月含 {pageviews}次真人浏览。付费套餐每月 {price} 起，只计 clean 浏览量：bot、suspect 和 crawler 的访问从不计费。',
+    '每月 {pageviews}次真人浏览以内，Uvmeter 就是免费网站统计。付费套餐每月 {price} 起，只计 clean 浏览量：bot、suspect 和 crawler 的访问从不计费。',
   'pricing.period.label': '计费周期',
   'pricing.period.month': '按月付',
   'pricing.period.year': '按年付 · 送 2 个月',

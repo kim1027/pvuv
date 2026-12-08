@@ -22,7 +22,7 @@ export default {
 
   // ---- 首屏两句（GEO：这页给你什么、怎么做到）。{others} = 名录总数 − 点名的 3 个 ----
   'tools.crawlers.intro.lead':
-    'Paste a user agent string to see whether {brand} treats it as a crawler and, if it knows the name, which one — Googlebot, GPTBot, ClaudeBot and {others} others. Below is the full list of crawler names {brand} recognizes, and an honest note on which bots an analytics script can see at all: most AI crawlers never run it.',
+    'Paste a user agent string into this bot checker to see whether {brand} treats it as a crawler and, if it knows the name, which one — Googlebot, GPTBot, ClaudeBot and {others} others. Below is the full list of crawler names {brand} recognizes, and an honest note on which bots an analytics script can see at all: most AI crawlers never run it.',
 
   // ---- 检查器（`CrawlerCheckCard`）左栏 ----
   'tools.crawlers.card.label': 'Crawler user agent checker',
@@ -148,7 +148,7 @@ export default {
   'tools.crawlers.case.googlebot.smartphone': 'Googlebot, smartphone',
   'tools.crawlers.case.ai.h2': 'What are the user agents of AI crawlers like GPTBot and ClaudeBot?',
   'tools.crawlers.case.ai.lead':
-    'AI companies crawl the web to train models and to answer questions with fresh pages. Each says its name in the user agent, so {brand} would mark them Crawler — but most never run your page’s JavaScript, so you will rarely see them in {brand} at all.',
+    'AI crawler user agents name the company’s bot: the GPTBot user agent, for example, contains “GPTBot” and a link to openai.com/gptbot. AI companies crawl the web to train models and to answer questions with fresh pages, so {brand} would mark them Crawler — but most never run your page’s JavaScript, so you will rarely see them in {brand} at all.',
   'tools.crawlers.case.ai.verdict': 'rarely seen',
   'tools.crawlers.case.ai.reason': 'Named if it runs the script; most don’t.',
   'tools.crawlers.case.seo.h2': 'Why do SEO tools like AhrefsBot visit my site?',

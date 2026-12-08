@@ -21,7 +21,7 @@ export default {
   'docs.goals.toc.setup': '添加目标',
   'docs.goals.toc.revenue': '发送收入',
   'docs.goals.toc.counting': '目标怎么计数',
-  'docs.goals.toc.sources': '转化来源',
+  'docs.goals.toc.sources': '按来源看收入',
   'docs.goals.toc.bots': '机器人的转化',
   'docs.goals.toc.rules': '目标规则',
 
@@ -60,7 +60,7 @@ export default {
   'docs.goals.counting.note':
     '以最先记录的那一次为准，判定也沿用它的，即使后来的重复落在另一个时间范围里。key 最长 64 个字符；没带 key 的事件每次都计入。',
 
-  'docs.goals.sources.title': '哪些来源带来了转化？',
+  'docs.goals.sources.title': '如何按流量来源查看转化和收入？',
   'docs.goals.sources.p1':
     '选中一个目标的卡片，在下方「<b>带来转化的来源</b>」一栏查看：真人访客、转化次数、转化率和收入，可以按「<b>渠道</b>」「<b>来源</b>」「<b>活动</b>」或「<b>进入页</b>」细分（每种最多 20 行）。',
   'docs.goals.sources.credit': '「<b>归因</b>」决定转化算在哪一次访问上：',

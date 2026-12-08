@@ -5,7 +5,7 @@ import type { DocsPath } from '@/core/docs/domain';
 import { Link } from '@/core/router';
 
 /**
- * 左侧「DOCS」导航（设计稿 06 / 06h，2026-12-07）：总览 + 五篇文章，本页高亮并标 `aria-current`。
+ * 左侧「DOCS」导航（设计稿 06 / 06h，2026-12-07）：总览 + 全部文章（`DocsCatalog.ARTICLES`，2026-12-08 起六篇），本页高亮并标 `aria-current`。
  * 与「ON THIS PAGE」同一个目录原子，放在它上面：先选哪一篇，再在篇内跳。
  *
  * @param current 当前页的地址

@@ -18,7 +18,7 @@ export default {
 
   // ---- 首屏两句直接回答 ----
   'tools.rate.intro.lead':
-    'Conversion rate = conversions ÷ visitors × 100: enter your visitors and conversions to get the rate, and add revenue to see revenue per visitor and the average order. The calculator counts people, not sessions, like {brand}’s Goals report, and shows how much bots hidden in the visitor count can pull the rate down.',
+    'How to calculate conversion rate: divide conversions by visitors and multiply by 100. Enter your visitors and conversions to get the rate, and add revenue to see revenue per visitor and the average order. The calculator counts people, not sessions, like {brand}’s Goals report, and shows how much bots hidden in the visitor count can pull the rate down.',
 
   // ---- 计算器左栏（`RateFieldsForm`）----
   'tools.rate.card.label': 'Conversion rate calculator',

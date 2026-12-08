@@ -54,7 +54,8 @@ export default {
     '把注册、购买设为转化目标，把各个步骤串成转化漏斗，再看哪些来源和活动带来的访客会留下来。',
 
   'home.detection.kicker': '机器人识别',
-  'home.detection.title': '怎么把机器人挡在数据之外？',
+  // 2026-12-08 两个长尾（识别机器人流量 · 只统计真人访客）落在回答它们的这一节（设计稿 SeoCopyReview）；H1 与首屏 lead 是已定的，不动
+  'home.detection.title': '如何识别机器人流量，只统计真人访客？',
   'home.detection.lead':
     '{brand} 是自带机器人识别的网站统计工具：有的机器人一次请求就会露出马脚，有的要把很多次访问放在一起看才能发现。搜索引擎和其他自报身份的爬虫按名字单独统计。',
   'home.detection.browser.title': '在浏览器里',
@@ -89,7 +90,7 @@ export default {
   'home.conversions.revenue.title': '收入',
   'home.conversions.revenue.text': '发送事件时带上金额，就能按目标、按来源查看收入，只算真人的购买。',
   'home.conversions.revenue.link': '追踪收入 →',
-  'home.conversions.funnels.title': '漏斗',
+  'home.conversions.funnels.title': '漏斗：访客在哪一步流失',
   'home.conversions.funnels.text': '把从落地页到购买的各个步骤按顺序串起来，看每一步流失多少人。',
   'home.conversions.funnels.link': '设置转化漏斗 →',
   'home.conversions.retention.title': '留存',
@@ -99,7 +100,8 @@ export default {
     '手头已经有现成的数据？试试免费的<rate>转化率计算器</rate>或<funnel>转化漏斗计算器</funnel>。',
 
   'home.privacy.kicker': '隐私',
-  'home.privacy.title': '这是注重隐私的网站统计吗？',
+  // 2026-12-08 「注重隐私」→「隐私友好」：zh 存档 §2 的长尾，且与英文 privacy-friendly 一一对应（译名表同日补了这一条）
+  'home.privacy.title': '这是隐私友好的网站统计吗？',
   'home.privacy.intro':
     '是的，从设计上就是：{brand} 只保留统计真人所必需的信息，多一样都不留。<link>隐私政策</link>列出了我们保留的全部内容。',
   'home.privacy.point.ip': 'IP 地址在边缘节点就做哈希处理，从不存储',

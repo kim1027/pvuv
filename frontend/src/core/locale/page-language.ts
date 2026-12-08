@@ -50,6 +50,7 @@ export class PageLanguage {
     '/',
     '/docs',
     '/docs/install-analytics-script',
+    '/docs/track-button-clicks',
     '/docs/track-conversion-goals',
     '/docs/set-up-conversion-funnel',
     '/docs/track-logged-in-users',

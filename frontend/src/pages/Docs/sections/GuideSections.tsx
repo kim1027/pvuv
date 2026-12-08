@@ -36,7 +36,8 @@ export const CheckSection = () => {
 };
 
 /**
- * 「How do I track signups, purchases and other events?」（#events，长尾 track custom events javascript 留在这一页）。
+ * 「How do I track custom events, like signups and purchases?」（#events，长尾 track custom events javascript 留在这一页；
+ * 2026-12-08 H2 带上 custom events，原来这个词只在 description 里）。
  * 原来末尾有一条 SOON（看板还没有事件报表），2026-12-05 15 Goals 上线后换成指向下一节；2026-12-07「Goals & revenue」「Signed-in users」
  * 两节搬到各自的文档页（`docs/seo/2026-12-07-docs-guides-serp.md` §2），这里各留一句链接。
  *
@@ -55,6 +56,13 @@ export const EventsSection = () => {
       <DocNote>
         <FormattedMessage id="docs.install.events.limits" />
       </DocNote>
+      {/* 2026-12-08 按钮 / 表单的场景在第六篇文档里（设计稿 SeoCopyReview）：锚文本就是那一页的主词，这一页的 custom events 词不动 */}
+      <p>
+        <FormattedMessage
+          id="docs.install.events.clicks"
+          values={{ link: (chunks: React.ReactNode[]) => <Link to={DocsCatalog.CLICKS.path}>{chunks}</Link> }}
+        />
+      </p>
       {/* 两个 span 留着搬走的两节的旧锚点（设计稿 06，2026-12-07）：已收录或被外链的 #goals-and-events / #users 落到这两句上，不落空 */}
       <DocNote>
         <span id="goals-and-events">

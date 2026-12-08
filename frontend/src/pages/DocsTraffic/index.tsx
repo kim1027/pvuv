@@ -2,11 +2,11 @@ import { FormattedMessage } from 'react-intl';
 import { SiteConfig } from '@/core/site/config';
 import DocsLayout from '@/layouts/DocsLayout';
 import { DocsTrafficContent } from '@/pages/DocsTraffic/content';
-import { AudienceSection, PagesSection } from '@/pages/DocsTraffic/sections/AudienceSections';
+import { AudienceSection, OutboundSection, PagesSection } from '@/pages/DocsTraffic/sections/AudienceSections';
 import { FiltersSection } from '@/pages/DocsTraffic/sections/FiltersSection';
 import { LiveSection } from '@/pages/DocsTraffic/sections/LiveSection';
 import { QualitySection } from '@/pages/DocsTraffic/sections/QualitySection';
-import { CampaignsSection, ChannelsSection } from '@/pages/DocsTraffic/sections/SourceSections';
+import { AiSection, CampaignsSection, ChannelsSection } from '@/pages/DocsTraffic/sections/SourceSections';
 import { DocsTrafficSeo } from '@/pages/DocsTraffic/seo';
 
 /**
@@ -17,7 +17,7 @@ import { DocsTrafficSeo } from '@/pages/DocsTraffic/seo';
 const DocsTraffic = () => (
   <DocsLayout
     seo={DocsTrafficSeo}
-    readMinutes={6}
+    readMinutes={7}
     toc={DocsTrafficContent.TOC}
     lead={
       <p>
@@ -26,8 +26,10 @@ const DocsTraffic = () => (
     }
   >
     <ChannelsSection />
+    <AiSection />
     <CampaignsSection />
     <PagesSection />
+    <OutboundSection />
     <AudienceSection />
     <QualitySection />
     <LiveSection />

@@ -95,6 +95,8 @@
 | form spam | 垃圾表单提交 | 2026-12-08 APP 审校：不写「表单垃圾」 |
 | Couldn’t load … / Couldn’t save / Couldn’t delete …（报错标题） | ……加载失败 / 保存失败 / 删除……失败 | 2026-12-08 APP 审校：不写「没有加载出来」「没能保存」 |
 | Nothing was saved / Nothing changed / Nothing was deleted（失败后的安抚句） | 本次没有保存任何内容 / 设置没有任何变化 / 没有删除任何内容 | 2026-12-08 APP 审校：不写「什么都没有……」 |
+| privacy-friendly | 隐私友好 | 2026-12-08 SEO 补词（`docs/seo/2026-12-07-zh-serp.md` §8）：不写「注重隐私」，首页 #privacy 的 H2 已改 |
+| button click / form submission / outbound link click | 按钮点击 / 表单提交 / 出站链接点击（正文可括注「外链」） | 2026-12-08 第六篇文档 `/zh/docs/track-button-clicks` |
 
 ## 控制台的页名与按钮（公开页正文引用时用这些名字）
 

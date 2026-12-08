@@ -3,6 +3,7 @@ import billing from '@/locales/en/billing';
 import common from '@/locales/en/common';
 import consoleShell from '@/locales/en/console';
 import docs from '@/locales/en/docs';
+import docsClicks from '@/locales/en/docs-clicks';
 import docsFunnels from '@/locales/en/docs-funnels';
 import docsGoals from '@/locales/en/docs-goals';
 import docsTraffic from '@/locales/en/docs-traffic';
@@ -51,6 +52,7 @@ export default {
   ...pricing,
   ...billing,
   ...docs,
+  ...docsClicks,
   ...docsGoals,
   ...docsFunnels,
   ...docsUsers,

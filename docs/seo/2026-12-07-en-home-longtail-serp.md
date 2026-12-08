@@ -170,6 +170,25 @@
 5. **线上 `llms.txt` 仍写 Self-hosted**：随首页改版一起改（不在本存档范围）。
 6. Trends 只看美国；英文站的印度、英国用户占比未知，量级可能偏低估。若要精确数，需要用户的 Google Ads 账号跑一次关键词规划师（本次没有）。
 
+### 4.4 补查与定稿：`/docs/track-button-clicks`（2026-12-08）
+
+用户 2026-12-08「把这些 seo 问题都优先解决」，#9 落地。§2.2 的第一页信息够用，只补查一次 `how to track button clicks on website`（WebSearch standard，美国出口）核对页面形态：
+Amplitude 程序化页 ×13（`/track/<平台>/button-click`）、Piwik PRO 指南「How to track button clicks」、Elementor 帮助「Track the number of button clicks」、
+Snowplow 博客、Google Ads 帮助、伊利诺伊大学分析指南。与 2026-12-07 一致：**指南 / 帮助文档型**，中小厂指南能进，我们的文档页同型。
+第一页的共同点是「给按钮挂监听 → 发事件 → （可选）设成转化」，没有一家把「表单提交」与「外链自动记」放在同一页，合一页正好是差异。
+
+定稿（设计稿 `DocsButtonClicks`，待用户确认）：
+
+- title：**How to Track Button Clicks and Form Submissions — Uvmeter**（57 字符）
+- H1：**Track button clicks and form submissions in Uvmeter**（与其余文档「动词 + 对象 + in Uvmeter」同构，品牌在 H1）
+- description：*Send an event when someone clicks a button or submits a form, see outbound link clicks without code, and turn any click into a goal counted from humans only.*（≤ 160）
+- 首句：*To track button clicks in Uvmeter, call `uvmeter.track` with an event name in the button’s click handler; form submissions work the same way from the form’s `submit` event.*
+- H2：How do I track button clicks? · How do I track form submissions? · Are clicks on links to other sites tracked? · How do I turn a click into a conversion goal?（W5 三步，截图由 `docs:shots` 拍）· Why don’t I see my clicks?
+- 分工：`track outbound link clicks` 的 H2 在 `/docs/traffic-sources-report`（§4.1 顺手做），本页只用不同问法答「会不会自动记」并链过去，避免两页抢同一个词；
+  `track custom events javascript` 与 API 参考留在安装页。
+- 来源：https://amplitude.com/track/button-click · https://help.piwik.pro/guides/analytics-for-advanced/how-to-track-button-clicks/ · https://elementor.com/help/track-the-number-of-button-clicks ·
+  https://snowplow.io/blog/how-to-track-all-button-clicks-using-the-snowplow-javascript-tracker · https://support.google.com/adwords/answer/6331304 · https://publish.illinois.edu/analytics/start-here/button-click-patterns/
+
 ## 5. 来源（2026-12-07 查看）
 
 **绝对量**：https://sv.semrush.com/website/utmbuilder.net/overview （Semrush 美国库，2026 年 10 月）

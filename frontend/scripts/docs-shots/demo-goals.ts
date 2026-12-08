@@ -6,6 +6,8 @@ import type { DemoSite } from '@root/scripts/docs-shots/domain';
 interface GoalRow {
   readonly goal_id: string;
   readonly name: string;
+  readonly kind: 'event' | 'page';
+  readonly pattern: string;
 }
 
 /** 新建目标的请求体（`GoalInput`）。 */
@@ -41,9 +43,22 @@ export class DemoGoals {
   /** 删掉这组截图用到的全部目标。 */
   static async removeAll(page: Page, site: DemoSite): Promise<void> {
     const names = new Set([...DemoGoals.EXISTING.map((goal) => goal.name), DemoGoals.BUILT]);
+    await DemoGoals.removeWhere(page, site, (goal) => names.has(goal.name));
+  }
+
+  /**
+   * 删掉按某个事件建的目标（不管叫什么名）。第六篇文档的截图在页面上建「把点击设为目标」，目标名随界面语言变
+   * （语言包 `docs.clicks.howTo.sampleGoal`），按事件认比按名字认稳。
+   * @param event 事件名
+   */
+  static async removeEvent(page: Page, site: DemoSite, event: string): Promise<void> {
+    await DemoGoals.removeWhere(page, site, (goal) => goal.kind === 'event' && goal.pattern === event);
+  }
+
+  private static async removeWhere(page: Page, site: DemoSite, match: (goal: GoalRow) => boolean): Promise<void> {
     const goals = (await DemoFunnels.call(page, 'get', DemoGoals.path(site))) as GoalRow[];
     for (const goal of goals) {
-      if (!names.has(goal.name)) continue;
+      if (!match(goal)) continue;
       await DemoFunnels.call(page, 'delete', `${DemoGoals.path(site)}/${goal.goal_id}`);
     }
   }
