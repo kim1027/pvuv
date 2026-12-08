@@ -81,8 +81,8 @@ opt-level = "z"
 #
 # 为什么不沿用 release（2026-12-08 用户：Railway 上 Rust 构建太慢）：release 为 wasm 体积开了 fat LTO + 单 codegen 单元，
 # 放到源站上，最后一步要把整张依赖图（sea-orm、sqlx、reqwest、rustls、argon2、rsa…）连同本仓代码单线程重新优化一遍——
-# 只改一行业务代码也要近两分钟，cargo-chef 缓存的依赖层基本白缓存。这里关掉 fat LTO、放开 codegen 单元：
-# 依赖的机器码在 chef 那一层就生成好并被缓存，改业务代码只重编本仓几个 crate，并且能吃满构建机的核。
+# 只改一行业务代码也要近两分钟，缓存好的依赖产物基本白缓存。这里关掉 fat LTO、放开 codegen 单元：
+# 依赖的机器码编一次就留在缓存里（Dockerfile 的 target 缓存挂载），改业务代码只重编本仓几个 crate，并且能吃满构建机的核。
 # 源站不在乎二进制大小，按速度优化（opt-level 3）；thin-local LTO（`lto = false` 的含义）仍会在单个 crate 内做跨单元优化。
 [profile.server]
 inherits = "release"
