@@ -1,6 +1,6 @@
 {
   "name": "@uvmeter/frontend",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "private": true,
   "description": "Uvmeter 控制台 + 公开落地页 — TanStack Start (Vite) + MobX + @uvmeter/ioc",
   "type": "module",

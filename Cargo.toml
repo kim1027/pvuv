@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/uvmeter-core", "crates/uvmeter-edge", "crates/uvmeter-infra", "crates/uvmeter-server", "crates/uvmeter-wasm"]
 
 [workspace.package]
-version = "0.1.6"
+version = "0.1.7"
 edition = "2024"
 license = "MIT"
 publish = false
