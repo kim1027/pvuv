@@ -51,7 +51,7 @@
 - **门禁**：
   - `cargo clippy --workspace --exclude uvmeter-edge -- -D warnings`
   - `cargo clippy -p uvmeter-edge --target wasm32-unknown-unknown -- -D warnings`
-  - `cargo build --release -p uvmeter-server`
+  - `cargo build --profile server -p uvmeter-server`（2026-12-08 起源站用独立的 `server` profile，不用为 wasm 体积开 fat LTO 的 release，见根 `Cargo.toml`）
   - `worker-build --release`（在 `crates/uvmeter-edge` 目录执行）
   - `sg scan`
   - 不做 TDD。

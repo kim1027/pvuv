@@ -51,7 +51,7 @@ typecheck: ## JS workspace 类型检查
 	bun run typecheck
 
 build: ## 生产构建：backend 二进制 + 边缘 wasm + SDK + 前端
-	cargo build --release -p uvmeter-server
+	cargo build --profile server -p uvmeter-server
 	bun run --filter @uvmeter/sdk build
 	cd crates/uvmeter-edge && worker-build --release
 	bun run --filter @uvmeter/frontend build

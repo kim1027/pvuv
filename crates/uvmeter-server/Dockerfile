@@ -17,18 +17,20 @@ COPY crates crates
 RUN cargo chef prepare --recipe-path recipe.json
 
 # ---------- build：先编依赖（可缓存），再编本仓 ----------
+# 用 `server` profile 而不是 release（见根 Cargo.toml 的 [profile.server]）：release 的 fat LTO 让最后一步重做整张依赖图，
+# 依赖层缓存等于白缓存。cook 与 build 必须用同一个 profile，否则缓存的依赖产物对不上、build 时全部重编。
 FROM chef AS build
 COPY --from=planner /app/recipe.json recipe.json
-RUN cargo chef cook --release --recipe-path recipe.json -p uvmeter-server
+RUN cargo chef cook --profile server --recipe-path recipe.json -p uvmeter-server
 COPY Cargo.toml Cargo.lock ./
 COPY crates crates
-RUN cargo build --release -p uvmeter-server --bin uvmeter
+RUN cargo build --profile server -p uvmeter-server --bin uvmeter
 
 # ---------- runtime ----------
 # cc-debian12：带 glibc 与 libgcc（Rust 默认目标需要），CA 证书给出站 HTTPS（Cloudflare API、Google、Supabase TLS）。
 FROM gcr.io/distroless/cc-debian12:nonroot
 WORKDIR /app
-COPY --from=build /app/target/release/uvmeter /app/uvmeter
+COPY --from=build /app/target/server/uvmeter /app/uvmeter
 
 # Railway 会注入 PORT，AppConfig 读它（UVMETER_SERVER__LISTEN 优先）；这里给不注入时的缺省，与 dev 一致。
 ENV PORT=15200
