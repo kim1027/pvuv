@@ -203,7 +203,11 @@ LOAD_DEPLOY_ENV = set -a; if [ -f $(DEPLOY_ENV_FILE) ]; then . ./$(DEPLOY_ENV_FI
 #      （照 meme 的 Turnstile 那条：逼发版的人明确决定挂不挂本站统计，默认值会让「忘了配」和「故意不配」长得一样）；
 #   3. `bun run deploy`（frontend/package.json）= 宿主上生产构建（vite build 预渲染 + 构建后一步：构建检查、`.md`、sitemap、llms.txt）
 #      → IndexNow 比较（发布前，只记 `.md` 改过 / 新加的页）→ `wrangler deploy` → 把那几页报给 IndexNow（失败时页面已发布，
-#      重跑 `bun run --filter @uvmeter/frontend seo:indexnow --pending --submit`）。
+#      重跑 `bun run --filter @uvmeter/frontend seo:indexnow --pending --submit`）；
+#   4. `seo:live` 对正式站巡检（用户 2026-12-08：「每次发完版本自动检查一下」；meme 是发完手动跑，这里接进发布）：只发 GET，
+#      逐页查状态码 / 跳转 / head / 结构化数据 / 选词（规则见 frontend/scripts/seo/live-check.ts 文件头）。走到这一步时**已经发布**，
+#      有 error 不回滚、只让 make 以非零退出并提示，逐条看输出处理；刚发完边缘节点还没切到新版本时可能误报，隔一会儿单独重跑。
+#      不用 `$(MAKE) seo-live` 这种写法：含 $(MAKE) 的行在 `make -n` 下也会真的执行（见下）。
 # ⚠️ 构建要在**宿主**上跑：构建后一步用本机装的 Chrome（playwright-core 的 channel: chrome）转 Markdown。
 # ⚠️ 别跳过构建直接 `wrangler deploy`：dist 里可能是上一次、甚至别的分支的产物；Worker 还 import 了 dist/server/server.js（公开页实时 SSR）。
 # ⚠️ 公开页实时 SSR 要 Workers **付费版**（每次渲染约 5–11 ms CPU，免费版上限 10 ms，超了报 1102、不会退回预渲染）。
@@ -217,6 +221,9 @@ deploy-frontend: ## 构建前端并部署到 Cloudflare Workers（控制台 + �
 	  : "$${UVMETER_APP_TURNSTILE_SITE_KEY:?未设置。在 $(DEPLOY_ENV_FILE) 里写 UVMETER_APP_TURNSTILE_SITE_KEY=<Cloudflare Turnstile 站点密钥>}"; \
 	  : "$${UVMETER_APP_SELF_SITE_ID?未声明。在 $(DEPLOY_ENV_FILE) 里写 UVMETER_APP_SELF_SITE_ID=<本站在 Uvmeter 里的站点 ID>；确实不挂本站统计就写成空值}"
 	@$(LOAD_DEPLOY_ENV); bun run --filter @uvmeter/frontend deploy
+	@bun run --filter @uvmeter/frontend seo:live || { \
+	  echo "⚠️  前端已发布，但正式站 SEO 巡检有 error（见上）。逐条处理；疑似新旧版本切换中的误报就过一会儿重跑：bun run --filter @uvmeter/frontend seo:live"; \
+	  exit 1; }
 
 deploy-frontend-check: ## 只检查前端 Worker 配置与打包（wrangler dry-run，不发布、不用登录；先构建过一次：Worker 要 import dist/server/server.js）
 	bun run --filter @uvmeter/frontend deploy:check

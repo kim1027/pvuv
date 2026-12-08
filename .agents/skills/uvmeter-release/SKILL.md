@@ -73,6 +73,8 @@ description: Prepare an Uvmeter release checklist and run the post-release branc
    写明顺序反了的后果。
 6. **发布后检查**：`DEPLOY.md`「发布后自查」的几条，加上这一版每个改动在正式站上怎么验（具体页面、具体操作、期望结果）；
    动了 frontend Worker 的，看 Workers 面板的错误数与 CPU 时间（公开页实时 SSR 超 CPU 上限时报 1102、不会退回预渲染）。
+   `make deploy-frontend` 最后一步自动跑 `seo:live` 巡检正式站（2026-12-08 起）：清单里写明这一版预期的结果（几页、几个 error / warn），
+   并提醒用户把它的输出贴回来；有 error 时 make 非零退出，但前端已经发布，逐条处理，不回滚。
 7. **发版完成之后**：提醒用户说「发版完成」后代理会做第三节的收尾。
 
 ## 三、发版完成之后（收到用户的「发版完成」才做）

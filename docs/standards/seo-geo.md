@@ -50,7 +50,8 @@
   （带 XHTML 命名空间的元素会让 Chrome 不显示 XML 树、整份挤成一段；Google 认 `<head>` 一处就够）。
 - **不是 SEO 的改动**（重构、性能、删功能）碰到公开页时，改前改后的公开产物（去掉资源 hash 与 TanStack 时间戳后的 HTML、JSON-LD、`.md`、
   sitemap、`llms.txt`、`robots.txt`）逐个 diff，**必须零差异**；有差异就说明每一处是不是有意的。
-- **发版后跑 `bun run --filter @uvmeter/frontend seo:live`**（2026-12-08 照 meme 加，`frontend/scripts/seo/live-check.ts`）：对正式站逐页查
+- **发版后跑 `bun run --filter @uvmeter/frontend seo:live`**（2026-12-08 照 meme 加，`frontend/scripts/seo/live-check.ts`；同日用户要求「每次发完版本自动检查」，
+  已接成 `make deploy-frontend` 的最后一步，单独跑只用于重跑或查别的源）：对正式站逐页查
   状态码与跳转、`X-Robots-Tag`、`.md` 与爬虫文件的响应头、带尾斜杠地址 301、构建检查（`SnapshotCheck`）原样再跑一遍、og / twitter 标签、
   JSON-LD 类型、title / description 长度（只警告），以及**选词核对**：下面「现在的公开页」每页的主词 / 长尾是否落在计划的位置（title / H1 /
   description / H2–H3 / 首段 / 正文）。有 error 退出码 1，逐条处理或说明。本地验证 Worker 时可对 `wrangler dev --host uvmeter.ai --local-protocol https`

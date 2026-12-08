@@ -211,7 +211,7 @@ Railway 设 `UVMETER_BILLING__FREE_BETA_ENDS` 为至少一个月后某月 1 日�
 ```bash
 make release-backend VERSION=0.1.0   # 1. backend：打 tag backend-v0.1.0 并推 deploy/backend，Railway 自动构建部署
 make deploy-edge                     # 2. 边缘：构建 insight.js 与 wasm，wrangler 发布
-make deploy-frontend                 # 3. 前端：宿主上构建（读 docker/.env.deploy，要本机 Chrome）→ IndexNow 比较 → 发布 → IndexNow 提交
+make deploy-frontend                 # 3. 前端：宿主上构建（读 docker/.env.deploy，要本机 Chrome）→ IndexNow 比较 → 发布 → IndexNow 提交 → seo:live 巡检正式站
 ```
 
 **顺序不能反**：
@@ -253,7 +253,7 @@ curl -sS https://uvmeter.ai/sitemap.xml                    # 构建后一步按 
 curl -sS https://uvmeter.ai/llms.txt                       # 同上；各页还有 .md（首页 /index.md）
 curl -sSI https://uvmeter.ai/sites | grep -i x-robots       # x-robots-tag: noindex（应用页是 SPA 外壳）
 curl -sSI 'https://uvmeter.ai/pricing/?a=1' | grep -i -E '^HTTP|location'  # 301 → /pricing?a=1（公开页带尾斜杠）
-bun run --filter @uvmeter/frontend seo:live                # 逐页 SEO 巡检 + 选词核对（docs/standards/seo-geo.md「验收」）
+bun run --filter @uvmeter/frontend seo:live                # 逐页 SEO 巡检 + 选词核对（docs/standards/seo-geo.md「验收」）；make deploy-frontend 最后一步已自动跑，这里是重跑
 ```
 
 邮箱登录：用自己的一个邮箱在 `/signup` 注册 → 收到「Confirm your email for Uvmeter」→ 点链接进控制台（收不到先看 Railway 日志里

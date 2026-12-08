@@ -45,7 +45,7 @@ make build        # 生产构建：backend 二进制 + 边缘 wasm + SDK + 前�
 bun run --filter @uvmeter/frontend build   # 只构建前端：vite build（公开页预渲染）+ 构建后一步（检查、.md、sitemap、llms.txt）
 make backend-image          # 本地构建线上同款 backend 镜像（不推送）
 make deploy-frontend-check  # 前端 Worker dry-run（不发布；先构建过一次）
-bun run --filter @uvmeter/frontend seo:live   # 正式站 SEO 巡检 + 选词核对（只发 GET；发版后跑，见 docs/standards/seo-geo.md「验收」；--origin 换源）
+bun run --filter @uvmeter/frontend seo:live   # 正式站 SEO 巡检 + 选词核对（只发 GET；make deploy-frontend 发完自动跑一次，这里是单独重跑，见 docs/standards/seo-geo.md「验收」；--origin 换源）
 make deploy-edge-check      # 边缘 Worker dry-run（不发布）
 ```
 
