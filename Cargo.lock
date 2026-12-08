@@ -3810,7 +3810,7 @@ dependencies = [
 
 [[package]]
 name = "uvmeter-core"
-version = "0.1.8"
+version = "0.1.9"
 dependencies = [
  "bitflags",
  "serde",
@@ -3821,7 +3821,7 @@ dependencies = [
 
 [[package]]
 name = "uvmeter-edge"
-version = "0.1.8"
+version = "0.1.9"
 dependencies = [
  "hex",
  "hmac",
@@ -3834,7 +3834,7 @@ dependencies = [
 
 [[package]]
 name = "uvmeter-infra"
-version = "0.1.8"
+version = "0.1.9"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -3856,7 +3856,7 @@ dependencies = [
 
 [[package]]
 name = "uvmeter-server"
-version = "0.1.8"
+version = "0.1.9"
 dependencies = [
  "anyhow",
  "argon2",
@@ -3888,7 +3888,7 @@ dependencies = [
 
 [[package]]
 name = "uvmeter-wasm"
-version = "0.1.8"
+version = "0.1.9"
 dependencies = [
  "uvmeter-core",
  "wasm-bindgen",
