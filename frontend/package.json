@@ -11,6 +11,7 @@
     "routes:check": "bun scripts/lint/check-routes.ts",
     "locales:check": "bun scripts/lint/check-locales.ts",
     "seo:indexnow": "bun scripts/seo/indexnow.ts",
+    "seo:live": "bun scripts/seo/live-check.ts",
     "docs:shots": "bun scripts/docs-shots/index.ts",
     "lint": "biome lint && bun run routes:check && bun run locales:check && tsc --noEmit",
     "deploy": "bun run build && bun scripts/seo/indexnow.ts --changed && bunx wrangler@4 deploy && bun scripts/seo/indexnow.ts --pending --submit",

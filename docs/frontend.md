@@ -6,7 +6,7 @@
 - 公开页（SEO / GEO）的前置标准、三处登记与验收：`docs/standards/seo-geo.md`。
 - 公开页 = 预渲染 + 正式主机名上由前端 Worker 实时 SSR（边缘缓存 5 分钟，失败退回预渲染；**要 Workers 付费版**）；
   应用页（控制台、登录）= `ssr: false` 的 SPA 外壳，`noindex`。
-- `worker.ts` 负责 www / http 301、`/api` 同源转发、公开页实时 SSR、SPA 外壳与爬虫文件。
+- `worker.ts` 负责 www / http 301、公开页带尾斜杠的地址 301 到不带的（2026-12-08）、`/api` 同源转发、公开页实时 SSR、SPA 外壳与爬虫文件。
 - robots 是 `public/robots.txt`；sitemap / `llms.txt` / `llms-full.txt` / 各页 `.md` 由构建后一步（`scripts/prerender`，要本机 Chrome）按 `PrerenderRoutes` 写出。
   sitemap 照 meme 只有 `<loc>` / `<lastmod>`，写之前 `Sitemap.check` 先查一遍（地址不重复、lastmod 合法）。
 - 正式域名等写死的事实在 `src/core/site/domain.ts`。

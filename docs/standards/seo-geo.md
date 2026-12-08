@@ -50,6 +50,13 @@
   （带 XHTML 命名空间的元素会让 Chrome 不显示 XML 树、整份挤成一段；Google 认 `<head>` 一处就够）。
 - **不是 SEO 的改动**（重构、性能、删功能）碰到公开页时，改前改后的公开产物（去掉资源 hash 与 TanStack 时间戳后的 HTML、JSON-LD、`.md`、
   sitemap、`llms.txt`、`robots.txt`）逐个 diff，**必须零差异**；有差异就说明每一处是不是有意的。
+- **发版后跑 `bun run --filter @uvmeter/frontend seo:live`**（2026-12-08 照 meme 加，`frontend/scripts/seo/live-check.ts`）：对正式站逐页查
+  状态码与跳转、`X-Robots-Tag`、`.md` 与爬虫文件的响应头、带尾斜杠地址 301、构建检查（`SnapshotCheck`）原样再跑一遍、og / twitter 标签、
+  JSON-LD 类型、title / description 长度（只警告），以及**选词核对**：下面「现在的公开页」每页的主词 / 长尾是否落在计划的位置（title / H1 /
+  description / H2–H3 / 首段 / 正文）。有 error 退出码 1，逐条处理或说明。本地验证 Worker 时可对 `wrangler dev --host uvmeter.ai --local-protocol https`
+  跑（`NODE_TLS_REJECT_UNAUTHORIZED=0 … seo:live --origin https://localhost:<端口>`）。
+- **选词计划** `frontend/scripts/seo/keyword-plan.ts` 就是下面那张表的机器版（每页的词、要求出现的位置、结构化数据类型）：**两边一起改**，
+  表里改了主词 / 长尾 / 结构化数据，同一个提交里改计划文件，反过来也一样；新公开页没有计划条目，`seo:live` 报 error。
 - 发布：IndexNow **随 `make deploy-frontend` 自动提交**（发布前拿每页 `.md` 与正式站比，只报改过 / 新加的页，规则见
   `frontend/scripts/seo/indexnow.ts` 文件头）；只改了结构化数据、或自动那一步没报成时，手动 `bun run --filter @uvmeter/frontend seo:indexnow <地址> --submit`。
   新页发布后在 Google Search Console 手动「请求编入索引」（Google 不认 IndexNow）。
@@ -71,6 +78,24 @@
 | `/conversion-rate-calculator` | conversion rate calculator | WebApplication、FAQPage、BreadcrumbList | 同上 |
 | `/crawler-user-agents` | crawler user agent list（同义 ai crawler user agents · user agent bot checker；判定用 core 编成的 wasm） | WebApplication、FAQPage、BreadcrumbList | 同上 |
 | `/terms`、`/privacy` | 无（法律文件，只求可收录、可被引用） | BreadcrumbList | — |
+
+中文页（2026-12-07 i18n 第 2 期，地址 `/zh` + 英文 slug；结构化数据与对应英文页相同；主词 / 长尾照 `docs/seo/2026-12-07-zh-serp.md` §2 §6 §7）：
+
+| 地址 | 主词（长尾） | 选词存档 |
+| --- | --- | --- |
+| `/zh` | 网站流量统计 + 自定义转化分析（识别机器人流量 · 只统计真人访客 · 隐私友好的网站统计 · 网站统计工具） | `docs/seo/2026-12-07-zh-serp.md` §2 §6 |
+| `/zh/docs` | 无（品牌导航） | 同上 §2 |
+| `/zh/docs/install-analytics-script` | 网站统计代码 安装（统计代码添加到网站 · 自定义事件 JavaScript · 单页应用（SPA）浏览量统计 · 排除机器人流量） | 同上 §2 |
+| `/zh/docs/track-conversion-goals` | 转化目标 追踪（把注册和购买设为目标 · 自定义事件收入追踪 · 转化率怎么算） | 同上 §2 |
+| `/zh/docs/set-up-conversion-funnel` | 转化漏斗 设置（漏斗分析 流失 · 漏斗转化率计算） | 同上 §2 |
+| `/zh/docs/track-logged-in-users` | 追踪登录用户（用户 ID）（用户留存分析 · 同期群留存报表 · 回访访客） | 同上 §2 |
+| `/zh/docs/traffic-sources-report` | 流量来源分析（UTM 参数 渠道报表 · 进入页 / 离开页 · 真人 / 可疑 / 机器人 / 爬虫的含义） | 同上 §2 |
+| `/zh/pricing` | 品牌导航（Uvmeter 价格；网站统计 价格 · 免费网站统计） | 同上 §2 |
+| `/zh/utm-builder` | UTM 链接生成器（UTM 参数生成器 · 推广链接） | 同上 §7 |
+| `/zh/conversion-funnel-calculator` | 转化漏斗计算器（每一步的流失率） | 同上 §7 |
+| `/zh/conversion-rate-calculator` | 转化率计算器（网站与网店 · 转化率公式） | 同上 §7 |
+| `/zh/crawler-user-agents` | 爬虫 User-Agent 列表（AI 爬虫 User-Agent 识别） | 同上 §7 |
+| `/zh/terms`、`/zh/privacy` | 无（法律文件） | — |
 
 FAQPage 全站六组、互不重叠：首页是产品问答，定价页是计费问答，四张工具页各自只答本工具的问题（2026-12-07）。价格与套餐数字只在 `frontend/src/core/billing/plan-catalog.ts`。
 

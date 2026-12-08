@@ -188,6 +188,7 @@ Railway 设 `UVMETER_BILLING__FREE_BETA_ENDS` 为至少一个月后某月 1 日�
 ### 6. 前端 Worker 的配置项（`frontend/wrangler.json` 不写注释，解释在这里）
 
 - `html_handling: "drop-trailing-slash"`：地址一律不带尾斜杠，与 canonical 一致。副作用：`_shell.html` 的地址是 `/_shell`（`worker.ts` 的 `SpaShell` 按这个取）。
+  它把 `/pricing/` 跳到 `/pricing` 用的是 307；公开页在这之前由 `worker.ts` 的 `TrailingSlash` 先给 301（2026-12-08，照 meme）。
 - `not_found_handling: "none"`：不让平台兜底（SPA 兜底会让任何地址都回 200），状态码由 `worker.ts` 定：`config/routes.ts` 里的应用路由回外壳 200，其余回外壳 404。
 - `run_worker_first: true`：非正式主机名（`*.workers.dev`、本地）上每条响应都要带 `noindex`，只有 Worker 改得了响应头。
 - `compatibility_flags: ["nodejs_compat"]`：TanStack Start 的服务端入口用 `node:async_hooks`，`process.env` 也要它才读得到 vars。
@@ -251,6 +252,8 @@ curl -sS https://uvmeter.ai/robots.txt                     # frontend/public/rob
 curl -sS https://uvmeter.ai/sitemap.xml                    # 构建后一步按 PrerenderRoutes 写的
 curl -sS https://uvmeter.ai/llms.txt                       # 同上；各页还有 .md（首页 /index.md）
 curl -sSI https://uvmeter.ai/sites | grep -i x-robots       # x-robots-tag: noindex（应用页是 SPA 外壳）
+curl -sSI 'https://uvmeter.ai/pricing/?a=1' | grep -i -E '^HTTP|location'  # 301 → /pricing?a=1（公开页带尾斜杠）
+bun run --filter @uvmeter/frontend seo:live                # 逐页 SEO 巡检 + 选词核对（docs/standards/seo-geo.md「验收」）
 ```
 
 邮箱登录：用自己的一个邮箱在 `/signup` 注册 → 收到「Confirm your email for Uvmeter」→ 点链接进控制台（收不到先看 Railway 日志里

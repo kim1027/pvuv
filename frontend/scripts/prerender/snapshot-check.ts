@@ -180,13 +180,20 @@ export class SnapshotCheck {
     return [...html.matchAll(pattern)].length;
   }
 
-  private static tags(html: string, tag: string, key: string, value: string): string[] {
+  /**
+   * `html` 里某个属性等于某值的全部 `<tag …>` 开始标签（线上巡检 `scripts/seo` 也用，读同一种 HTML 用同一种读法）。
+   * @param tag 标签名，如 `meta`
+   * @param key 属性名，如 `property`
+   * @param value 属性值，如 `og:image`
+   */
+  static tags(html: string, tag: string, key: string, value: string): string[] {
     return [...html.matchAll(new RegExp(`<${tag}\\b[^>]*>`, 'g'))]
       .map((match) => match[0])
       .filter((element) => SnapshotCheck.attrOf(element, key) === value);
   }
 
-  private static attrOf(element: string, name: string): string {
+  /** 开始标签里某个属性的值（只解 `&amp;`；没有这个属性给空串）。线上巡检也用。 */
+  static attrOf(element: string, name: string): string {
     // 属性名不分大小写（HTML 本来如此）：React 把 `hrefLang` 原样写成 `hrefLang="…"`
     const match = element.match(new RegExp(`\\s${name}="([^"]*)"`, 'i'));
     return match ? match[1].replace(/&amp;/g, '&') : '';

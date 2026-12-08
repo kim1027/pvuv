@@ -8,6 +8,7 @@
  * | --- | --- |
  * | `www.uvmeter.ai/*`、`http://…` | 301 到 `https://uvmeter.ai` 同一路径（`HostPolicy`） |
  * | `/api/*` | 原样转发到 backend（`ORIGIN_HOST`，`ApiProxy`） |
+ * | 带尾斜杠的公开页（`/pricing/`、`/zh/`） | 301 到不带尾斜杠的，查询串带着（`TrailingSlash`） |
  * | `/robots.txt` | 正式站给产物里的那份（`public/robots.txt`）；别的主机名整站 `Disallow: /` |
  * | `/sitemap.xml`、`/llms.txt`、`/llms-full.txt`、`/<页>.md` | 只在正式站给（构建后一步写进产物）；别的主机名 404；`.md` 带指回 HTML 的 canonical 头 |
  * | 公开页（产物里预渲染过的 HTML），正式主机名 | 边缘缓存 → 实时 SSR → 失败退回预渲染的那份（`PageRenderer`） |
@@ -21,6 +22,8 @@
  * - 没有旧页跳转表（还没有搬走过的公开页）；将来要有，照 museify 的 `config/redirects.ts` + `LegacyRedirects` 加。
  */
 import routes from './config/routes';
+// 无依赖的纯规则文件（只 import 同目录的 domain / locale-tags），wrangler 打包时能直接引；不认 `@/` 别名，所以写相对路径
+import { PageLanguage } from './src/core/locale/page-language';
 // @ts-expect-error -- `vite build` 产出的 TanStack Start 服务端入口（`export default { fetch }`），没有类型声明；wrangler 打包时把它一起打进 Worker。
 // ⚠️ 所以 `wrangler deploy --dry-run`（`make deploy-frontend-check`）之前要先构建过一次。
 import startServer from './dist/server/server.js';
@@ -63,6 +66,26 @@ class HostPolicy {
     const copy = new Response(response.body, response);
     copy.headers.set('X-Robots-Tag', 'noindex, nofollow');
     return copy;
+  }
+}
+
+/**
+ * 带尾斜杠的公开页地址 **301** 到不带的那个（`/pricing/?a=1` → `/pricing?a=1`，照 meme 的 `TrailingSlash`，2026-12-08）。
+ * 静态资源层（`html_handling: drop-trailing-slash`）自己也会跳，但给的是 307（临时，2026-12-08 正式站实测）；canonical 一律不带尾斜杠，
+ * 这是永久的规则，用 301 才把带尾斜杠的外链与收录并到 canonical 上。`seo:live` 逐页查这一条。
+ *
+ * 与 meme 的出入：meme 对所有带尾斜杠的地址都跳；这里只跳公开页（`PageLanguage.isPublic`，含 `/zh/…`）。应用页（`/sites/`）不收录、
+ * 没有权重要并，照旧交给静态资源层与 SPA 外壳，不动它们的现有行为。根路径 `/` 不动；`/api/*` 在这之前已经转发走了。
+ * 在所有主机名上都跳（本地 `wrangler dev` 才测得到），跳转地址沿用请求的源：正式站的 www / http 已先由 `HostPolicy` 跳到规范源。
+ */
+class TrailingSlash {
+  static redirectOf(url: URL): Response | null {
+    if (url.pathname.length <= 1 || !url.pathname.endsWith('/')) return null;
+    const pathname = url.pathname.replace(/\/+$/, '');
+    if (!PageLanguage.isPublic(pathname)) return null;
+    const target = new URL(url);
+    target.pathname = pathname;
+    return Response.redirect(target.toString(), 301);
   }
 }
 
@@ -259,6 +282,8 @@ export default {
     const redirect = HostPolicy.redirectOf(url);
     if (redirect) return redirect;
     if (url.pathname.startsWith('/api/')) return HostPolicy.finish(url, await ApiProxy.forward(request, url, env));
+    const slash = TrailingSlash.redirectOf(url);
+    if (slash) return HostPolicy.finish(url, slash);
     const crawler = await CrawlerFiles.answer(request, url, env);
     if (crawler) return HostPolicy.finish(url, crawler);
 
