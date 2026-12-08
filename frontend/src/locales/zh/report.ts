@@ -182,6 +182,7 @@ export default {
   'report.live.axis.now': '现在',
   'report.live.readingNow': '正在看',
   'report.live.cameFrom': '来自',
+  'report.live.country': '国家/地区',
   'report.live.foot': '最近 30 分钟有真人浏览的访客。不受时间范围影响 · 每 15 秒更新',
   'report.live.foot.updated': '最近 30 分钟有真人浏览的访客。不受时间范围影响 · 每 15 秒更新 · 更新于 {time}',
 

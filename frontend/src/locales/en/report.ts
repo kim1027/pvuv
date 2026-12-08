@@ -206,6 +206,7 @@ export default {
   'report.live.axis.now': 'now',
   'report.live.readingNow': 'READING NOW',
   'report.live.cameFrom': 'CAME FROM',
+  'report.live.country': 'COUNTRY',
   'report.live.foot': 'Visitors with a human pageview in the last 30 minutes. Not affected by the period · updates every 15 seconds',
   'report.live.foot.updated':
     'Visitors with a human pageview in the last 30 minutes. Not affected by the period · updates every 15 seconds · updated {time}',

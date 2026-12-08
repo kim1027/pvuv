@@ -246,6 +246,9 @@ SDK 的会话在 30 分钟无操作、跨 UTC 自然日、或带新 UTM 时结�
 - **人数** = 最近 30 分钟内有 clean pageview 的去重 `visitor_id`；旁边单列非真人访客数（verdict ≠ clean 的去重 `visitor_id`）。
 - **每分钟柱** = 每分钟有 clean pageview 的去重访客（`date_trunc('minute', ts)`），30 根，最后一根是正在进行的这一分钟（界面上半透明）。
 - **Reading now** = 每个真人访客最近一条 pageview 的 path，按人数 Top 4；**Came from** = 他们当前这次访问的 `channel`（⨝ `t_visits`）。
+- **Country**（2026-12-08 加，用户「来自哪个国家的数据，可以展示在此处吗？」→ 设计稿 W4 / W4b →「设计没问题」）= 同一批访客当前这次访问的
+  `country`（同样 ⨝ `t_visits`，与 Came from 共用 `live_by_visit`，只差列与条数），按人数 Top 4；国家为 null 的照样是一行，前端写 Unknown。
+  前端显示国家代码小标签 + 界面语言的国家名，不放国旗（Windows 不显示国旗 emoji，设计稿 Notes OPEN 39）。
 - 只扫 `t_events` 最近 30 分钟：现有 `(site_id, event, ts)` 索引直接命中，且只落在当月分区，不需要派生表以外的新东西。
 - **不受** W3 的区间与筛选影响（界面写明）；前端只在标签页可见时每 15 秒拉一次（`document.visibilityState`）。
 - 服务端对同一站点的结果缓存 10 秒（进程内），多人同时开着看板也只查一次。
@@ -266,7 +269,7 @@ SDK 的会话在 30 分钟无操作、跨 UTC 自然日、或带新 UTM 时结�
 | GET · POST · PATCH · DELETE | `funnels` · `funnels/{funnel_id}` | 2–8 步校验、重名 |
 | POST | `funnels/preview` | 草稿步骤 → 近 7 天各步人数（M5） |
 | GET | `reports/retention` | `who`(visitors\|users)、`period_days`、`filter` |
-| GET | `reports/live` | 无参数；返回 `human_visitors`、`excluded_visitors`、`per_minute[30]`、`pages`、`channels`、`last_seen_at` |
+| GET | `reports/live` | 无参数；返回 `human_visitors`、`excluded_visitors`、`per_minute[30]`、`pages`、`channels`、`countries`（2026-12-08，`value` 可为 null）、`last_seen_at` |
 | GET | `reports/dashboard` | 2026-12-08 起 04 用：`period_days`（不收筛选）；返回 `has_previous`（站点建得比上一周期早）、`visitors` / `from_search` / `from_ai`（本期与上期）、`conversions`（没有目标时 null，否则目标数与转化访客两期）、`channels`、`search_pages`、`movers`（What changed：`comparable` + `gaining` / `losing`） |
 
 `stats/*` 给 04 用（第 2 期改动）：`stats/breakdown` 删除（三栏明细只在 14）；`stats/overview` 多回 `previous_pageviews` /

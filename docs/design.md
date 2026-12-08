@@ -29,6 +29,8 @@
   `SidebarV2` 改成三段（顶部 / 底部固定、YOUR SITES 单独滚动）+ 树线 + 当前站点置顶 + 10 个站点起的「Find a site」+ 矮窗口一行套餐块；
   评审板 `SidebarStates`（7 个状态并排：1 个站点 · 12 个站点 · 查找中 · 长站点名 · 中文无匹配 · 浅色矮窗口 · All sites 矮窗口）；
   `KitV2` 12（新令牌 `navOn`、原子 NavRow、树线、三段滚动区）与 12b（筛选框、一行套餐块）；PROTOTYPE 面板新组 SIDEBAR (W0)。
+  2026-12-08 W4 加国家栏（用户「来自哪个国家的数据，可以展示在此处吗？」→「设计没问题」，Notes OPEN 39 按建议：代码小标签、不放国旗，
+  设计项目版本 `1796743834-574c`）：`LiveCard` 第五栏 COUNTRY（Top 4，国家不知道写 Unknown）+ 边界状态 W4b（长国家名 · 未知），PROTOTYPE › SITE DASHBOARD 加 W4b。
   2026-12-08 04 Overview 与 11 Pages 按站长要看的重画（用户「overview 展示的数据，不是我想看的…」「page 页面，列了全部的页面…」→
   「浏览量可以一起保留， pages 默认打开增长的，收进更多」→「确认」，设计稿 `1796717035-fef6`；Notes OPEN 36–38 按建议关闭后为 `1796722419-c264`）：
   `DashboardScreenV2` 磁贴换成 Visitors · Pageviews · From search · From AI assistants · Conversions（带涨跌）、新 What changed、

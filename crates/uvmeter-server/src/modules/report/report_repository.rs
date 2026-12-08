@@ -12,7 +12,7 @@ use crate::entity::t_events::{Column as Ev, Entity as Events};
 use crate::entity::t_visits::{Column as Vi, Entity as Visits};
 use crate::infra::sql::SqlQuery;
 use crate::modules::report::domain::{
-    DimensionRow, EntryPageRow, ExitPageRow, HumanShareRow, LiveRow, OutboundRow, PageOriginRow, PageStatRow, PageVisitorsRow,
+    DimensionRow, EntryPageRow, ExitPageRow, HumanShareRow, LiveCountryRow, LiveRow, OutboundRow, PageOriginRow, PageStatRow, PageVisitorsRow,
     PaidClickRow, PathRow, ReportTotals, SearchEntryRow, SectionCountRow, SiteEngagement,
 };
 use crate::modules::report::filter::{FilterDimension, ReportScope};
@@ -65,7 +65,7 @@ impl ReportRepository {
     /// 比较两期时每期取多少行（页面、来源站点、目录、搜索落地页，按人数）。两期各取前 1000 再合起来比：
     /// 一个页面要上 Growing / Declining 得有 20 个访客，超过 1000 个这样的页面的站点，排在后面的会漏比（注释在 `PageInsights`）。
     pub const COMPARE_LIMIT: u64 = 1000;
-    /// W4 的 Reading now 列几页（设计稿 4 行）。
+    /// W4 的 Reading now 列几页、Country 列几个国家（设计稿都是 4 行）。
     const LIVE_PAGES: u64 = 4;
 
     const PAGEVIEW: &'static str = IngestEvent::PAGEVIEW;
@@ -619,10 +619,31 @@ impl ReportRepository {
             .with_context(|| format!("live pages for {site_id}"))
     }
 
-    /// W4 Came from：这些真人访客当前这次访问的渠道（⨝ `t_visits`）。
+    /// W4 Came from：这些真人访客当前这次访问的渠道（⨝ `t_visits`）。渠道就那几种，不截。
     pub async fn live_channels(&self, site_id: &str, since: DateTime<Utc>) -> anyhow::Result<Vec<LiveRow>> {
-        let query = Query::select()
-            .expr_as(Expr::col(("v", Vi::Channel)), "value")
+        self.live_by_visit(site_id, since, Vi::Channel, None)
+            .await
+            .with_context(|| format!("live channels for {site_id}"))
+    }
+
+    /// W4 Country（2026-12-08）：这些真人访客当前这次访问所在的国家，按人数 Top 4；不知道国家的是 null 那一行。
+    pub async fn live_countries(&self, site_id: &str, since: DateTime<Utc>) -> anyhow::Result<Vec<LiveCountryRow>> {
+        self.live_by_visit(site_id, since, Vi::Country, Some(Self::LIVE_PAGES))
+            .await
+            .with_context(|| format!("live countries for {site_id}"))
+    }
+
+    /// `latest` ⨝ `t_visits`，按访问上的一列数人（Came from 按渠道、Country 按国家，只差这一列与条数）。
+    /// 排序：人多的在前，同数按值；null（国家不知道）在 Postgres 升序里排最后。
+    async fn live_by_visit<T: FromQueryResult>(
+        &self,
+        site_id: &str,
+        since: DateTime<Utc>,
+        column: Vi,
+        limit: Option<u64>,
+    ) -> Result<Vec<T>, sea_orm::DbErr> {
+        let mut query = Query::select()
+            .expr_as(Expr::col(("v", column)), "value")
             .expr_as(SqlQuery::count_all(), "visitors")
             .from("latest")
             .join_as(
@@ -636,14 +657,15 @@ impl ReportRepository {
                     .add(Expr::col(("v", Vi::Day)).gte(since.date_naive()))
                     .add(Expr::col(("v", Vi::DeletedAt)).eq(0i64)),
             )
-            .group_by_col(("v", Vi::Channel))
+            .group_by_col(("v", column))
             .order_by("visitors", Order::Desc)
             .order_by("value", Order::Asc)
-            .to_owned()
-            .with(SqlQuery::ctes([("latest", Self::live_latest(site_id, since))]));
-        SqlQuery::fetch_all(&self.db, &query)
-            .await
-            .with_context(|| format!("live channels for {site_id}"))
+            .to_owned();
+        if let Some(limit) = limit {
+            query.limit(limit);
+        }
+        let query = query.with(SqlQuery::ctes([("latest", Self::live_latest(site_id, since))]));
+        SqlQuery::fetch_all(&self.db, &query).await
     }
 
     /// 最近一次真人浏览的时刻（W4a「上次是 …」）。走 `(site_id, event, ts)` 索引倒着扫，碰到第一条 clean 就停。

@@ -283,11 +283,12 @@ impl ReportService {
             .duration_trunc(chrono::Duration::minutes(1))
             .map_err(anyhow::Error::from)?;
         let since = current_minute - chrono::Duration::minutes(Self::LIVE_MINUTES - 1);
-        let (counts, minutes, pages, channels) = tokio::try_join!(
+        let (counts, minutes, pages, channels, countries) = tokio::try_join!(
             self.reports.live_counts(site_id, since),
             self.reports.live_minutes(site_id, since),
             self.reports.live_pages(site_id, since),
             self.reports.live_channels(site_id, since),
+            self.reports.live_countries(site_id, since),
         )?;
         // 有人在时不查「上次是什么时候」（W4a 才用）
         let last_seen_at = match counts.human_visitors {
@@ -300,6 +301,7 @@ impl ReportService {
             per_minute: Self::per_minute(&minutes, since),
             pages,
             channels,
+            countries,
             last_seen_at,
         };
         self.live.put(site_id, report.clone());

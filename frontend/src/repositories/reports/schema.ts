@@ -205,6 +205,10 @@ export type QualityReport = z.infer<typeof QualityReportSchema>;
 export const LiveRowSchema = z.object({ value: z.string(), visitors: z.number() });
 export type LiveRow = z.infer<typeof LiveRowSchema>;
 
+/** W4 Country 的一行（2026-12-08）：`value` 是国家代码，不知道国家时为 null（前端写 Unknown，照样列出）。 */
+export const LiveCountryRowSchema = z.object({ value: z.string().nullable(), visitors: z.number() });
+export type LiveCountryRow = z.infer<typeof LiveCountryRowSchema>;
+
 /** W4 最近 30 分钟。`per_minute` 30 个数，最后一个是还没走完的这一分钟。 */
 export const LiveReportSchema = z.object({
   human_visitors: z.number(),
@@ -212,6 +216,7 @@ export const LiveReportSchema = z.object({
   per_minute: z.array(z.number()),
   pages: z.array(LiveRowSchema),
   channels: z.array(LiveRowSchema),
+  countries: z.array(LiveCountryRowSchema),
   last_seen_at: z.string().nullable(),
 });
 export type LiveReport = z.infer<typeof LiveReportSchema>;

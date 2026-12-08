@@ -454,6 +454,15 @@ pub struct LiveRow {
     pub visitors: i64,
 }
 
+/// W4 Country 的一行（2026-12-08，设计稿 LiveCard「COUNTRY」）。与 [`LiveRow`] 分开：国家可能不知道，
+/// `value` 为 null 的那行由前端写「Unknown」，照样列出（不藏，这一栏的数才对得上）。
+#[derive(Debug, Clone, Serialize, FromQueryResult)]
+pub struct LiveCountryRow {
+    /// 访问上记的国家代码（同 13 Audience 的 `country`）；不知道时为 null。
+    pub value: Option<String>,
+    pub visitors: i64,
+}
+
 /// W4「最近 30 分钟」（系统设计 §6.6）。不受周期与筛选影响。
 #[derive(Debug, Clone, Serialize)]
 pub struct LiveReport {
@@ -467,6 +476,8 @@ pub struct LiveReport {
     pub pages: Vec<LiveRow>,
     /// 这些访客当前这次访问的渠道。
     pub channels: Vec<LiveRow>,
+    /// 这些访客当前这次访问所在的国家，按人数 Top 4。
+    pub countries: Vec<LiveCountryRow>,
     /// 最近一次真人浏览的时刻；只在最近 30 分钟没有人（W4a）时查，否则为空。
     pub last_seen_at: Option<DateTime<Utc>>,
 }

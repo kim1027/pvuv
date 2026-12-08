@@ -3,8 +3,9 @@ import type React from 'react';
 import { type IntlShape, useIntl } from 'react-intl';
 import { Card } from '@/components/Card';
 import { DateFormat, NumberFormat } from '@/core/format/number-format';
+import { ReportLabels } from '@/core/report/report-labels';
 import { Cx } from '@/core/ui/cx';
-import type { LiveRow } from '@/repositories/reports/schema';
+import type { LiveCountryRow, LiveRow } from '@/repositories/reports/schema';
 import { useStores } from '@/stores';
 
 /**
@@ -14,6 +15,11 @@ import { useStores } from '@/stores';
  * 每分钟柱 = 那一分钟有真人浏览的访客，最后一根是还没走完的这一分钟（半透明）。不受周期与筛选影响（底部写明）。
  * 状态：W4 正常 · W4a 现在没人（上次真人访问是什么时候）· 加载中是同形骨架 · 失败一句话（不抢 04c 的位置，04 主体照常）。
  * 「updated …」写成绝对时刻（设计稿是「4 seconds ago」，那要每秒重绘；15 秒一刷的卡片写时刻同样说清新不新）。
+ *
+ * 2026-12-08 加第五栏 Country（用户「来自哪个国家的数据，可以展示在此处吗？」→ 设计稿 W4 / W4b →「设计没问题」）：
+ * 按访客最近一次访问所在的国家数人，Top 4；一行是国家代码小标签 + 当前界面语言的国家名（`ReportLabels`，同 13 Audience）+ 人数。
+ * 不放国旗：国旗 emoji 在 Windows 上只显示两个字母，为一栏引一套国旗图不划算（设计稿 Notes OPEN 39）。
+ * 不知道国家的那行写「Unknown」、标签「--」、字色降一档，照样列出。行不能点、不加筛选：这张卡本来就不受筛选影响。
  */
 const LiveCard = observer(() => {
   const intl = useIntl();
@@ -49,7 +55,8 @@ const LiveCard = observer(() => {
       as="section"
       aria-labelledby="uv-live"
       data-screen-label={nobody ? 'W4a Nobody right now' : 'W4 Last 30 minutes'}
-      className="grid grid-cols-[minmax(170px,0.9fr)_minmax(260px,2fr)_minmax(200px,1.2fr)_minmax(200px,1.2fr)] gap-6 px-5 py-[18px] max-lg:grid-cols-2"
+      // 五栏的最小宽度照设计稿（人数 160 · 柱 220 · 页面 180 · 渠道 150 · 国家 170），1100px 宽放得下；窄屏两栏，国家排到渠道下面
+      className="grid grid-cols-[minmax(160px,0.8fr)_minmax(220px,1.6fr)_minmax(180px,1.2fr)_minmax(150px,1fr)_minmax(170px,1fr)] gap-6 px-5 py-[18px] max-lg:grid-cols-2"
     >
       <div className="flex flex-col justify-center gap-1.5">
         <h2 id="uv-live" className="m-0 inline-flex items-center gap-2 font-mono text-[10px] font-medium tracking-[0.1em] text-muted">
@@ -64,7 +71,7 @@ const LiveCard = observer(() => {
       </div>
 
       {nobody ? (
-        <div className="col-span-3 flex flex-col justify-center gap-1.5 max-lg:col-span-1">
+        <div className="col-span-4 flex flex-col justify-center gap-1.5 max-lg:col-span-1">
           <span className="text-sm font-semibold text-ink">{intl.formatMessage({ id: 'report.live.nobody' })}</span>
           <span className="text-[13px] leading-relaxed">{LiveText.lastSeen(intl, data.last_seen_at, live.updatedAt)}</span>
         </div>
@@ -92,8 +99,9 @@ const LiveCard = observer(() => {
               <span>{intl.formatMessage({ id: 'report.live.axis.now' })}</span>
             </div>
           </div>
-          <LiveList title={intl.formatMessage({ id: 'report.live.readingNow' })} rows={data.pages} mono />
-          <LiveList title={intl.formatMessage({ id: 'report.live.cameFrom' })} rows={data.channels} />
+          <LiveList title={intl.formatMessage({ id: 'report.live.readingNow' })} items={LiveItems.plain(data.pages)} mono />
+          <LiveList title={intl.formatMessage({ id: 'report.live.cameFrom' })} items={LiveItems.plain(data.channels)} />
+          <LiveList title={intl.formatMessage({ id: 'report.live.country' })} items={LiveItems.countries(intl, data.countries)} />
         </>
       )}
 
@@ -106,20 +114,54 @@ const LiveCard = observer(() => {
   );
 });
 
-/** Reading now / Came from 的一栏。 */
-const LiveList: React.FC<{ title: string; rows: LiveRow[]; mono?: boolean }> = ({ title, rows, mono }) => (
+/** W4 一栏里的一行：显示的字、可选的代码小标签（Country）、要不要降一档字色（Unknown）。 */
+interface LiveItem {
+  key: string;
+  label: string;
+  visitors: number;
+  code?: string;
+  muted?: boolean;
+}
+
+/** Reading now / Came from / Country 的一栏。 */
+const LiveList: React.FC<{ title: string; items: LiveItem[]; mono?: boolean }> = ({ title, items, mono }) => (
   <div className="flex min-w-0 flex-col gap-1.5">
     <span className="font-mono text-[10px] tracking-[0.08em] text-muted">{title}</span>
-    {rows.map((row) => (
-      <span key={row.value} className="flex justify-between gap-2.5 text-[13px]">
-        <span title={row.value} className={Cx.join('truncate text-ink', mono && 'font-mono text-xs')}>
-          {row.value}
+    {items.map((item) => (
+      <span key={item.key} className="flex items-center justify-between gap-2.5 text-[13px]">
+        <span className="flex min-w-0 items-center gap-2">
+          {item.code && (
+            <span aria-hidden="true" className="w-6 flex-none rounded bg-raised text-center font-mono text-[10px] leading-4 text-muted">
+              {item.code}
+            </span>
+          )}
+          <span title={item.label} className={Cx.join('truncate', item.muted ? 'text-muted' : 'text-ink', mono && 'font-mono text-xs')}>
+            {item.label}
+          </span>
         </span>
-        <span className="font-mono text-xs">{NumberFormat.int(row.visitors)}</span>
+        <span className="font-mono text-xs">{NumberFormat.int(item.visitors)}</span>
       </span>
     ))}
   </div>
 );
+
+/** 后端的行 → 一栏里的行。 */
+class LiveItems {
+  /** Reading now / Came from：值原样显示。 */
+  static plain(rows: LiveRow[]): LiveItem[] {
+    return rows.map((row) => ({ key: row.value, label: row.value, visitors: row.visitors }));
+  }
+
+  /** Country：代码大写进小标签，名字按界面语言取；不知道国家（null）写 Unknown、标签「--」。 */
+  static countries(intl: IntlShape, rows: LiveCountryRow[]): LiveItem[] {
+    return rows.map((row) => {
+      if (!row.value) {
+        return { key: '', label: intl.formatMessage({ id: 'report.value.unknown' }), visitors: row.visitors, code: '--', muted: true };
+      }
+      return { key: row.value, label: ReportLabels.value('country', row.value), visitors: row.visitors, code: row.value.toUpperCase() };
+    });
+  }
+}
 
 /** W4 里随数据换说法的几句（每种说法是一整句消息，不拼碎片：译文的语序与英文不同）。 */
 class LiveText {
