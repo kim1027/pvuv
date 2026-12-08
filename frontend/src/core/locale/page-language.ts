@@ -97,7 +97,7 @@ export class PageLanguage {
   }
 
   /**
-   * 一张公开页在各个**已发布**语言下的地址（hreflang、sitemap 的 `xhtml:link`、页脚的语言切换都用这一份）。不是公开页的给空表。
+   * 一张公开页在各个**已发布**语言下的地址（hreflang、页脚的语言切换都用这一份）。不是公开页的给空表。
    * @param pathname 这一页任一语言的地址（`/pricing` 或 `/zh/pricing` 结果相同）
    */
   static alternates(pathname: string): ReadonlyArray<{ readonly language: ContentLanguage; readonly path: string }> {
@@ -108,7 +108,8 @@ export class PageLanguage {
 
   /**
    * 一张公开页的全部 hreflang（第 2 期，2026-12-07）：每种已发布语言的每个写法一条（含自己；中文 `zh-CN` + `zh`，`LocaleTags.hreflangs`），
-   * 再加 `x-default` → 英文。页面 `<head>`（`PublicHead`）、sitemap 的 `xhtml:link`、构建检查（`SnapshotCheck`）都用这一份，三处不各拼一遍。
+   * 再加 `x-default` → 英文。页面 `<head>`（`PublicHead`）与构建检查（`SnapshotCheck`）都用这一份，不各拼一遍。
+   * sitemap 不写 hreflang（2026-12-08 照 meme：Google 认 `<head>` 一处就够，见 `scripts/prerender/sitemap.ts`）。
    * 只有一种语言已发布、或不是公开页时给空表（自己指自己没有意义，照 meme 的 `Seo`）。
    * @param pathname 这一页任一语言的地址
    * @returns `hreflang` 值与站内路径（调用方各自换成绝对地址）

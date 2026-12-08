@@ -33,7 +33,7 @@ export class LocaleTags {
   /**
    * 一种语言的页在 hreflang 里挂哪几个值（第 2 期，2026-12-07）。中文挂两条指向同一页：`zh-CN`（用户定的写法）与 `zh`——
    * 只写 `zh-CN` 时，浏览器语言是 `zh-SG`、`zh-TW` 这类的中文用户匹配不上，会落到 x-default 的英文页（系统设计 §2）。
-   * Google 允许同一地址挂多个 hreflang 值；sitemap 的 `xhtml:link` 与页面 `<head>` 用同一份（{@link hreflangs}）。
+   * Google 允许同一地址挂多个 hreflang 值；只写在页面 `<head>`（{@link hreflangs}），sitemap 不写（2026-12-08 照 meme）。
    */
   private static readonly HREFLANG: Readonly<Record<ContentLanguage, readonly string[]>> = { en: ['en'], zh: ['zh-CN', 'zh'] };
 

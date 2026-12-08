@@ -40,14 +40,14 @@
 
 - 机械门禁（过不了就是没做完）：`make lint`（含 `routes:check`）+ 前端生产构建（`bun run --filter @uvmeter/frontend build`，要本机 Chrome）。
   构建后一步的 `SnapshotCheck` 查：H1、`<html lang>`、title、description（超 160 警告）、canonical、og:url、robots `index, follow`、`.md` alternate、
-  `.md` 恰好一个 `# `、登录后的入口、`<img>` 的 alt、孤儿页；`Sitemap.check` 查 sitemap：样式表文件在产物里、`<loc>` 不重复、
-  每条 hreflang 指向的地址也在 sitemap 里、lastmod 是不晚于今天的 `YYYY-MM-DD`。
+  `.md` 恰好一个 `# `、登录后的入口、`<img>` 的 alt、孤儿页；`Sitemap.check` 查 sitemap：`<loc>` 不重复、
+  lastmod 是不晚于今天的 `YYYY-MM-DD`。
 - 人工：打开这一页的 `dist/client/<页>.md` 读一遍，确认不看图也读得懂；结构化数据在产物 HTML 里核对一次。
 - **爬虫文件要在浏览器里打开看一眼**（2026-12-08 补：v0.1.3 加了 hreflang 后 sitemap 在 Chrome 里挤成一段文字，发版后才被用户发现）。
   动到页面清单、语言版本、`sitemap.ts` / `llms-txt.ts` / `robots.txt` 时，构建后在本地 Chrome 里打开 `sitemap.xml`、`robots.txt`、`llms.txt`、
   任一 `.md`：排版可读、中文不乱码；发版后在正式站同样看一遍，并核对返回头（sitemap `application/xml`、txt 带 `charset=utf-8`、`.md` 带 canonical `Link`）。
-  sitemap 的浏览器排版靠 `public/sitemap.css`（Chrome 已移除 XSLT，不要换回 XSL）。
-  用官方 `sitemap.xsd` 严格校验会因 `xhtml:link` 报错，这是那份 XSD 不认识 XHTML 命名空间，不是我们的问题，不要为它删 hreflang。
+  sitemap 照 meme 只写 `<loc>` / `<lastmod>`，**hreflang 只放页面 `<head>`**，不要再往 sitemap 里加 `xhtml:link`
+  （带 XHTML 命名空间的元素会让 Chrome 不显示 XML 树、整份挤成一段；Google 认 `<head>` 一处就够）。
 - **不是 SEO 的改动**（重构、性能、删功能）碰到公开页时，改前改后的公开产物（去掉资源 hash 与 TanStack 时间戳后的 HTML、JSON-LD、`.md`、
   sitemap、`llms.txt`、`robots.txt`）逐个 diff，**必须零差异**；有差异就说明每一处是不是有意的。
 - 发布：IndexNow **随 `make deploy-frontend` 自动提交**（发布前拿每页 `.md` 与正式站比，只报改过 / 新加的页，规则见

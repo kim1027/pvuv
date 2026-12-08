@@ -8,7 +8,7 @@
   应用页（控制台、登录）= `ssr: false` 的 SPA 外壳，`noindex`。
 - `worker.ts` 负责 www / http 301、`/api` 同源转发、公开页实时 SSR、SPA 外壳与爬虫文件。
 - robots 是 `public/robots.txt`；sitemap / `llms.txt` / `llms-full.txt` / 各页 `.md` 由构建后一步（`scripts/prerender`，要本机 Chrome）按 `PrerenderRoutes` 写出。
-  sitemap 第二行引用 `public/sitemap.css`，只管浏览器里的排版（带 `xhtml:link` 后 Chrome 不再显示 XML 树；Chrome 已移除 XSLT，所以用 CSS），写之前 `Sitemap.check` 先查一遍。
+  sitemap 照 meme 只有 `<loc>` / `<lastmod>`，写之前 `Sitemap.check` 先查一遍（地址不重复、lastmod 合法）。
 - 正式域名等写死的事实在 `src/core/site/domain.ts`。
 
 ## 多语言（i18n）
@@ -44,7 +44,7 @@
   TanStack 在服务端渲染、浏览器接管、站内跳转时都先按父 → 子跑完 `head()` 再渲染。别把中文包静态 import 进根路由或通用组件（会进英文访客的入口）。
 - **`<html lang>`、hreflang、`og:locale`**：`<html lang>` 在 `routes/__root.tsx` 按地址给（公开页是那一页的语言，应用页与外壳 `en`）。
   hreflang 一页 4 条（en、zh-CN、zh 同指中文页、x-default → 英文），出处只有 `PageLanguage.hreflangs`：`PublicHead`（页面 `<head>`）、
-  `scripts/prerender/sitemap.ts`（`xhtml:link`）、`SnapshotCheck`（逐条核对 + 跨页双向）都用它。`og:locale` 是这一页的语言，其余写 alternate。
+  `SnapshotCheck`（逐条核对 + 跨页双向）都用它。sitemap 不写 hreflang（2026-12-08 照 meme，理由见 `scripts/prerender/sitemap.ts` 文件头）。`og:locale` 是这一页的语言，其余写 alternate。
   结构化数据只在译本加 `inLanguage`。`.md` 的 YAML 头译本多 `lang`；`llms.txt` 在英文「Pages」后按语言分组。
 - **中文控制台（第 3 期，2026-12-07）**：`AppLocale.APP_LANGUAGES = ['en', 'zh']`。顺序是账号（`GET /api/auth/me` 的 `user.locale`）→ localStorage → 浏览器 → 英文；
   `RouteGuards.requireSignIn` 先与身份并行按本机 `prepare()`，身份到了再 `prepare(user.locale)`（账号有值就记进本机并切），所以控制台渲染前语言包已到、不闪英文。
