@@ -42,6 +42,9 @@ export class ReportLabels {
     fbclid: 'Meta',
   };
 
+  /** 后端来源归类里「直接访问」的字面值（`crates/uvmeter-server/src/modules/stats/stats_repository.rs`）。 */
+  private static readonly DIRECT = '(direct)';
+
   /** 设备档的键；显示名在语言包 `report.device.<键>`。 */
   private static readonly DEVICES: ReadonlySet<string> = new Set(['phone', 'tablet', 'desktop']);
 
@@ -74,6 +77,10 @@ export class ReportLabels {
       }
       case 'device':
         return ReportLabels.DEVICES.has(value) ? AppLocale.intl().formatMessage({ id: `report.device.${value}` }) : value;
+      // 看板的来源表（`/stats`）把直接访问写成字面的 `(direct)`（后端 `StatsRepository` 的来源归类）；按界面语言显示
+      // （2026-12-07 i18n 第 3 期：中文看板的底注写「（直接访问）」，表里不能还是英文）。英文值与原文相同
+      case 'source':
+        return value === ReportLabels.DIRECT ? AppLocale.intl().formatMessage({ id: 'report.value.direct' }) : value;
       default:
         return value;
     }

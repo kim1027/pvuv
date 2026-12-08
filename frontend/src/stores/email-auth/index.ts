@@ -1,6 +1,7 @@
 import { HttpClient, type HttpResponse } from '@uvmeter/http-client';
 import { inject, injectable } from '@uvmeter/ioc';
 import { makeAutoObservable } from 'mobx';
+import { AppLocale } from '@/core/locale';
 import { AuthRepository } from '@/repositories/auth/auth.repository';
 import { AuthErrorCode, type Session } from '@/repositories/auth/schema';
 import { AuthStore } from '@/stores/auth';
@@ -62,13 +63,17 @@ export class EmailAuthStore {
     return length >= EmailAuthStore.PASSWORD_MIN && length <= EmailAuthStore.PASSWORD_MAX;
   }
 
+  /**
+   * 下面几个免登录请求带的 `locale` 一律是**当前界面语言**（`AppLocale.current()`；登录注册页是应用页，渲染前已按访客的选择切好）：
+   * 后端靠它挑认证邮件的语言、注册时写进新账号（2026-12-07 i18n 第 3 期）。在这里取而不让页面传：页面不该知道请求要带语言。
+   */
   async signIn(email: string, password: string, turnstileToken: string): Promise<EmailAuthError | null> {
-    return this.session(await this.repo.signInWithEmail(email, password, turnstileToken));
+    return this.session(await this.repo.signInWithEmail(email, password, turnstileToken, AppLocale.current()));
   }
 
   /** 注册：成功只代表「收到了」（拿已注册的邮箱注册也是成功，后端改发一封「你已经有账号了」）。 */
   async signUp(email: string, password: string, turnstileToken: string): Promise<EmailAuthError | null> {
-    return this.accepted(await this.repo.signUpWithEmail(email, password, turnstileToken));
+    return this.accepted(await this.repo.signUpWithEmail(email, password, turnstileToken, AppLocale.current()));
   }
 
   async verifyEmail(token: string): Promise<EmailAuthError | null> {
@@ -76,11 +81,11 @@ export class EmailAuthStore {
   }
 
   async resendConfirm(email: string, turnstileToken: string): Promise<EmailAuthError | null> {
-    return this.accepted(await this.repo.resendConfirm(email, turnstileToken));
+    return this.accepted(await this.repo.resendConfirm(email, turnstileToken, AppLocale.current()));
   }
 
   async forgotPassword(email: string, turnstileToken: string): Promise<EmailAuthError | null> {
-    return this.accepted(await this.repo.forgotPassword(email, turnstileToken));
+    return this.accepted(await this.repo.forgotPassword(email, turnstileToken, AppLocale.current()));
   }
 
   /** 重设链接还能不能用：能用返回它的邮箱，不能用返回失败种类。 */

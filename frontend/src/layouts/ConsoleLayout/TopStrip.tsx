@@ -5,11 +5,13 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import { Link } from '@/core/router';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { SitePages } from '@/core/site/site-pages';
+import AccountMenu from '@/layouts/ConsoleLayout/AccountMenu';
 import { useStores } from '@/stores';
 
 /**
  * 顶条（设计稿 W0 Top strip）：左边是位置（All sites › 站点 › 页面），右边是主题切换（W2，2026-12-04）与账号（头像 · 邮箱 · Sign out）。
  * museify 的顶条右边是余额与账号；本产品的套餐与用量在侧栏底部（套餐块），顶条只留账号。
+ * 2026-12-07 i18n 第 3 期：头像 + 邮箱变成账号菜单的按钮（`AccountMenu`，里面是 Language），Sign out 仍在外面。
  */
 const TopStrip = observer(() => {
   const { auth, sites, ui } = useStores();
@@ -64,14 +66,7 @@ const TopStrip = observer(() => {
       </nav>
       <div className="flex flex-none items-center gap-3">
         <ThemeToggle />
-        {auth.user?.avatar_url ? (
-          <img src={auth.user.avatar_url} alt="" referrerPolicy="no-referrer" className="size-8 rounded-full" />
-        ) : (
-          <span aria-hidden="true" className="grid size-8 place-items-center rounded-full bg-brand-bg text-xs font-bold text-brand-soft">
-            {auth.initials}
-          </span>
-        )}
-        <span className="text-[13px] text-body">{auth.user?.email}</span>
+        <AccountMenu />
         <button type="button" onClick={signOut} className="cursor-pointer px-1 py-1.5 text-[13px] text-muted hover:text-ink">
           <FormattedMessage id="console.signOut" />
         </button>

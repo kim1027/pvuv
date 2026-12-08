@@ -8,6 +8,7 @@ import { TopList } from '@/components/TopList';
 import { TrendChart } from '@/components/TrendChart';
 import { VerdictSummary } from '@/components/VerdictSummary';
 import { NumberFormat } from '@/core/format/number-format';
+import { ReportLabels } from '@/core/report/report-labels';
 import { EmbedSnippet } from '@/core/site/config';
 import type { Overview, QualityRow } from '@/repositories/stats/schema';
 import type { DashboardData } from '@/stores/dashboard';
@@ -111,7 +112,12 @@ export const DashboardBody: React.FC<{ siteId: string; data: DashboardData }> = 
         <TopList
           title={intl.formatMessage({ id: 'report.dashboard.sources' })}
           headLabel={intl.formatMessage({ id: 'report.dashboard.sources.head' })}
-          rows={data.sources.map((row) => ({ key: row.source, label: row.source, visitors: row.visitors, pageviews: row.pageviews }))}
+          rows={data.sources.map((row) => ({
+            key: row.source,
+            label: ReportLabels.value('source', row.source),
+            visitors: row.visitors,
+            pageviews: row.pageviews,
+          }))}
           footnote={intl.formatMessage({ id: 'report.dashboard.sources.foot' })}
         />
       </div>

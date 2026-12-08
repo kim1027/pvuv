@@ -1,5 +1,6 @@
 import { HttpClient, type HttpResponse } from '@uvmeter/http-client';
 import { inject, injectable } from '@uvmeter/ioc';
+import type { ContentLanguage } from '@/core/locale/domain';
 import {
   AcceptedSchema,
   LogoutSchema,
@@ -51,15 +52,33 @@ export class AuthRepository extends BaseRepository {
     return this.http.get(AuthApi.ME, { schema: SessionSchema });
   }
 
-  /** 邮箱注册：回「收到了」（不说邮箱有没有被用过）。 */
-  signUpWithEmail(email: string, password: string, turnstileToken: string) {
-    return this.http.post(AuthApi.EMAIL_SIGN_UP, { email, password, turnstile_token: turnstileToken }, { schema: AcceptedSchema });
+  /**
+   * 存账号的界面语言（顶条「Language」，2026-12-07 i18n 第 3 期）：回更新后的登录态（与 `me` 同形）。
+   * @param locale 只发写死的选项；后端认不出回 `ERR_AUTH_LOCALE_INVALID`
+   */
+  updateLocale(locale: ContentLanguage): Promise<HttpResponse<Session>> {
+    return this.http.patch(AuthApi.ME, { locale }, { schema: SessionSchema });
   }
 
-  signInWithEmail(email: string, password: string, turnstileToken: string): Promise<HttpResponse<Session>> {
+  /**
+   * 邮箱注册：回「收到了」（不说邮箱有没有被用过）。
+   *
+   * 下面几个免登录的请求都带 `locale`（当前界面语言）：那时还没有账号或没登录，后端靠它挑认证邮件的语言
+   * （账号上选过的优先，`AccountLocale::for_mail`），注册时还写进新账号。
+   */
+  signUpWithEmail(email: string, password: string, turnstileToken: string, locale: ContentLanguage) {
+    return this.http.post(
+      AuthApi.EMAIL_SIGN_UP,
+      { email, password, turnstile_token: turnstileToken, locale },
+      { schema: AcceptedSchema },
+    );
+  }
+
+  /** 登录也带 `locale`：没确认邮箱的账号登录时后端会补发确认信（02g）。 */
+  signInWithEmail(email: string, password: string, turnstileToken: string, locale: ContentLanguage): Promise<HttpResponse<Session>> {
     return this.http.post(
       AuthApi.EMAIL_SIGN_IN,
-      { email, password, turnstile_token: turnstileToken },
+      { email, password, turnstile_token: turnstileToken, locale },
       { mode: 'serial', schema: SessionSchema },
     );
   }
@@ -69,12 +88,12 @@ export class AuthRepository extends BaseRepository {
     return this.http.post(AuthApi.EMAIL_VERIFY, { token }, { mode: 'serial', schema: SessionSchema });
   }
 
-  resendConfirm(email: string, turnstileToken: string) {
-    return this.http.post(AuthApi.EMAIL_RESEND, { email, turnstile_token: turnstileToken }, { schema: AcceptedSchema });
+  resendConfirm(email: string, turnstileToken: string, locale: ContentLanguage) {
+    return this.http.post(AuthApi.EMAIL_RESEND, { email, turnstile_token: turnstileToken, locale }, { schema: AcceptedSchema });
   }
 
-  forgotPassword(email: string, turnstileToken: string) {
-    return this.http.post(AuthApi.EMAIL_FORGOT, { email, turnstile_token: turnstileToken }, { schema: AcceptedSchema });
+  forgotPassword(email: string, turnstileToken: string, locale: ContentLanguage) {
+    return this.http.post(AuthApi.EMAIL_FORGOT, { email, turnstile_token: turnstileToken, locale }, { schema: AcceptedSchema });
   }
 
   /** 看一眼重设链接还能不能用（不消耗）。 */

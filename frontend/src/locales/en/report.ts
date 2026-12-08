@@ -7,6 +7,8 @@ export default {
   'report.period.new': 'New',
   'report.period.noChange': 'No change',
   'report.period.before': 'the period before',
+  // 同月的一段日子（`PeriodChange.span`）：`{first}` 是 `Nov 22`，`{day}` 是最后一天的日号
+  'report.period.sameMonth': '{first}–{day}',
 
   // ---- 筛选胶囊（`ReportLabels.chip`，设计稿各表的 `filter` 文案）：`{value}` 是值的显示名 ----
   'report.chip.channel': 'Channel is {value}',

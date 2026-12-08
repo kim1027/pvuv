@@ -45,7 +45,12 @@
   hreflang 一页 4 条（en、zh-CN、zh 同指中文页、x-default → 英文），出处只有 `PageLanguage.hreflangs`：`PublicHead`（页面 `<head>`）、
   `scripts/prerender/sitemap.ts`（`xhtml:link`）、`SnapshotCheck`（逐条核对 + 跨页双向）都用它。`og:locale` 是这一页的语言，其余写 alternate。
   结构化数据只在译本加 `inLanguage`。`.md` 的 YAML 头译本多 `lang`；`llms.txt` 在英文「Pages」后按语言分组。
-- **控制台仍只有英文**：`AppLocale.APP_LANGUAGES = ['en']`；访客选的语言照记（页脚语言切换、打开中文页），第 3 期把 zh 加进这张表才切。
+- **中文控制台（第 3 期，2026-12-07）**：`AppLocale.APP_LANGUAGES = ['en', 'zh']`。顺序是账号（`GET /api/auth/me` 的 `user.locale`）→ localStorage → 浏览器 → 英文；
+  `RouteGuards.requireSignIn` 先与身份并行按本机 `prepare()`，身份到了再 `prepare(user.locale)`（账号有值就记进本机并切），所以控制台渲染前语言包已到、不闪英文。
+  `/reset-password`、`/verify-email`、`/oauth/callback` 的 `beforeLoad` 是 `RouteGuards.prepareLocale`。顶条账号菜单（`layouts/ConsoleLayout/AccountMenu`）切语言走
+  `AuthStore.chooseLocale`：先 `PATCH /api/auth/me {locale}`，存上了才原地切（失败给提示、界面不动），再 `router.invalidate()` 重算 `<title>`。
+  注册 / 登录 / 重发确认 / 忘记密码的请求都带当前 `locale`（后端按它选邮件语言）。应用页的 `<html lang>` 由 `AppIntlProvider` 的 effect 按 `AppLocale` 改写
+  （Document 按地址渲染成 `en`）。`FailureMessage` 在英文界面仍用后端原文（与改前一致），中文界面查 `errcode.<ERR_…>`。
 - **页面语言相关的格式**：公开页的数字与日期按 `intl.locale`（`PlanCatalog.pageviewsText(intl, plan)` 中文紧凑写法、`DateFormat.calendarDay(date, intl.locale)`），
   不按界面语言；中文句子拼接用 `LocaleTags.sentenceGap`。中文排版（字体栈、`:lang(zh)` 的小标题 / 标题字距、行高）在 `tailwind.css`，组件不分语言。
 - `frontend/wrangler.json` 不写注释，各配置项的解释在 `DEPLOY.md`「6. 前端 Worker 的配置项」。

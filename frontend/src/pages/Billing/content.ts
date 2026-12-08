@@ -53,7 +53,7 @@ export class BillingContent {
         return {
           tone: 'info',
           title: intl.formatMessage({ id: 'billing.banner.ended.title' }, { date: beta.endsText }),
-          body: intl.formatMessage({ id: 'billing.banner.ended.body' }, { pageviews: NumberFormat.int(plan.pageviews), sites: plan.sites }),
+          body: intl.formatMessage({ id: 'billing.banner.ended.body' }, { pageviews: PlanCatalog.pageviewsText(intl, plan), sites: plan.sites }),
           cta: intl.formatMessage({ id: 'billing.banner.ended.cta' }),
         };
       default:
@@ -130,11 +130,13 @@ export class BillingContent {
 
   /**
    * 「10,000 human pageviews a month · up to 2 sites」：套餐卡与 After the beta 的每一档共用。
+   * 额度用 `PlanCatalog.pageviewsText`（2026-12-07 i18n 第 3 期，原来是 `NumberFormat.int`）：英文同样是 `10,000`，中文写「1万」，
+   * 与定价页和这一页说明条里的 `plans.beta.after.free` 同一种写法（译名表「数字与价格的写法」）。
    * @param intl 当前界面语言
    * @param plan 套餐
    */
   static limits(intl: IntlShape, plan: Plan): string {
-    return intl.formatMessage({ id: 'billing.plan.limits' }, { pageviews: NumberFormat.int(plan.pageviews), sites: plan.sites });
+    return intl.formatMessage({ id: 'billing.plan.limits' }, { pageviews: PlanCatalog.pageviewsText(intl, plan), sites: plan.sites });
   }
 
   /**

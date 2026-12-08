@@ -40,7 +40,8 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 
 function Document({ children }: { children: React.ReactNode }) {
   // `<html lang>` 按地址（2026-12-07 i18n 第 2 期）：公开页是那一页的语言（`/zh/…` → `zh-CN`）；应用页（控制台、登录）与 SPA 外壳
-  // 仍写 `en`——控制台要到第 3 期才有中文，外壳在知道访客选哪种语言之前就已经是一份静态 HTML
+  // 写 `en`——外壳在知道访客选哪种语言之前就已经是一份静态 HTML。第 3 期中文控制台：应用页的实际语言由 `AppIntlProvider` 在提交后补写
+  // （为什么不在这里按界面语言写，见那里的注释）
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const lang = LocaleTags.html(PageLanguage.ofPublicPage(pathname) ?? PageLanguage.DEFAULT);
   return (

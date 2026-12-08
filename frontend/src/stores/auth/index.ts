@@ -3,6 +3,8 @@ import { inject, injectable } from '@uvmeter/ioc';
 import { makeAutoObservable, runInAction } from 'mobx';
 import { FreeBeta } from '@/core/billing/free-beta';
 import { SessionExpiry } from '@/core/http-client/session-expiry';
+import { AppLocale } from '@/core/locale';
+import type { ContentLanguage } from '@/core/locale/domain';
 import { AuthRepository } from '@/repositories/auth/auth.repository';
 import { AuthErrorCode, type Session, type User } from '@/repositories/auth/schema';
 import { GoogleOAuth } from '@/stores/auth/google-oauth';
@@ -86,6 +88,27 @@ export class AuthStore {
       });
     }
     return this.resolving;
+  }
+
+  /**
+   * 顶条账号菜单选了一种语言（设计稿 W0 Account menu，2026-12-07 i18n 第 3 期）：存到账号上（`PATCH /auth/me`，换设备登录也是这种语言），
+   * 再在本机切过去并记住（`AppLocale.apply`：原地换文案，不跳页、不刷新）。
+   *
+   * 照 meme 的 `AuthStore.rememberLocale`，两处出入：meme 先切本机、存账号失败静默；本仓应用页按「账号 → 本机」定语言（`RouteGuards`），
+   * 账号没存上而本机先切了的话，下一次守卫（刷新、`router.invalidate`）会被账号上的旧值切回去——所以**先存账号、存上了才切**，
+   * 没存上就不切、把失败交给调用方提示。
+   * @param language 菜单里的选项（`AppLocale.choices()`）
+   * @returns 成功为 null；账号没存上时是失败文案（`FailureMessage` 已按界面语言改写），界面不变。
+   *   账号存上了、语言包却没下载下来时抛出（界面停在原来的语言，下次打开按账号切）
+   */
+  async chooseLocale(language: ContentLanguage): Promise<string | null> {
+    if (this.user && this.user.locale !== language) {
+      const res = await this.repo.updateLocale(language);
+      if (!this.http.isOk(res)) return res.message;
+      runInAction(() => this.applySession(res.data));
+    }
+    await AppLocale.apply(language);
+    return null;
   }
 
   /** 授权码换会话。成功返回 null，失败返回失败种类。 */

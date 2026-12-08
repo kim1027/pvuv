@@ -1,13 +1,24 @@
 import { z } from 'zod';
+import type { ContentLanguage } from '@/core/locale/domain';
+
+/**
+ * 账号上的界面语言（`t_users.locale`，后端 `AccountLocale`，2026-12-07 i18n 第 3 期）：与前端的 `ContentLanguage` 同一组取值，两边一起改。
+ * `satisfies` 让这里与 `ContentLanguage` 对不上时 typecheck 报错。
+ */
+export const AccountLocaleSchema = z.enum(['en', 'zh'] as const satisfies readonly ContentLanguage[]);
 
 /**
  * auth 接口的响应形状（snake_case，与 `crates/uvmeter-server/src/modules/auth/domain.rs` 一一对应）。
+ *
+ * `locale`：用户在顶条「Language」选过的语言，null = 没选过（前端按 localStorage → 浏览器语言 → 英文，`AppLocale`）。
+ * 认不出的值（后端将来多一种语言、前端还没跟上）按「没选过」读（`.catch(null)`）：它只是偏好，不能让整个登录态解析失败、把人当成没登录。
  */
 export const UserSchema = z.object({
   user_id: z.string(),
   email: z.string(),
   name: z.string().nullable(),
   avatar_url: z.string().nullable(),
+  locale: AccountLocaleSchema.nullable().catch(null),
 });
 export type User = z.infer<typeof UserSchema>;
 

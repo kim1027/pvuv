@@ -23,8 +23,10 @@ export class RouteGuards {
    */
   static async requireSignIn({ context, location }: { context: RouterContext; location: { href: string } }): Promise<void> {
     const { auth, ui } = context.stores;
-    // 界面语言先就位再渲染（`AppLocale.prepare`，系统设计 i18n §2：控制台不闪英文）；第 1 期中文还是草稿，这一步立即返回
+    // 界面语言先就位再渲染（`AppLocale.prepare`，系统设计 i18n §2：控制台不闪英文）。先按本机的选择 / 浏览器语言准备，与身份确认并行
+    // （多数时候本机记的就是账号的语言，见 `AppLocale.prepare`），再按账号上的语言定稿：不同才会再下载、再切一次，那时页面还没渲染
     await Promise.all([auth.ensureResolved(), AppLocale.prepare()]);
+    await AppLocale.prepare(auth.user?.locale);
     if (!auth.resolved) throw new ServerUnreachableError();
     if (auth.isLoggedIn) return;
     ui.toast(AppLocale.intl().formatMessage({ id: 'console.guard.signIn' }));
@@ -38,6 +40,15 @@ export class RouteGuards {
     if (context.stores.auth.isLoggedIn) {
       throw redirect({ href: RouteGuards.safePath(search.redirect), replace: true });
     }
+  }
+
+  /**
+   * 不限游客、也不确认身份的应用页（`/reset-password`、`/verify-email`、`/oauth/callback`，2026-12-07 i18n 第 3 期补上）：
+   * 只把界面语言准备好再渲染。不等 `/auth/me`：这几页本来不需要知道是谁，多一次往返只为语言不值得；登录过的人的账号语言
+   * 已经记在本机（`AppLocale.prepare`），按本机的选择就对。
+   */
+  static async prepareLocale(): Promise<void> {
+    await AppLocale.prepare();
   }
 
   /** 校验 `/login` 的查询参数：只认站内路径与已知的错误种类。 */

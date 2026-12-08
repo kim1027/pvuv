@@ -1,6 +1,7 @@
 import { useRouterState } from '@tanstack/react-router';
 import { useRef } from 'react';
 import { useIntl } from 'react-intl';
+import { CheckMark } from '@/components/CheckMark';
 import { AppLocale } from '@/core/locale';
 import { LocaleTags } from '@/core/locale/locale-tags';
 import { PageLanguage } from '@/core/locale/page-language';
@@ -13,7 +14,7 @@ import { Link } from '@/core/router';
  * - 每一项都是**真链接**，指向**同一页的另一种语言**（`/pricing` ⇄ `/zh/pricing`），带 `hreflang` 与 `lang`。`<details>` 收起时链接也在
  *   SSR HTML 里，爬虫能沿着走到另一种语言（hreflang 之外的第二条路，系统设计 §2）。所以不用 ThemeToggle 那种「打开才进 DOM」的菜单。
  * - 语言名各用自己的文字写（`LocaleTags.autonym`），当前项打勾、`aria-current="page"`。
- * - 点了记下选择（`AppLocale.remember`）：将来控制台有中文时按它切（第 3 期）。打开中文页本身也会记（`LanguageLayout`），这里补上「切回英文」。
+ * - 点了记下选择（`AppLocale.remember`）：控制台按它切（第 3 期起；账号上选过语言的以账号为准）。打开中文页本身也会记（`LanguageLayout`），这里补上「切回英文」。
  * - 不按 IP / 浏览器语言自动跳转（系统设计 §1：只给入口，不强跳）。
  * - 不是有各语言版本的公开页（或只有一种语言已发布）时不画。
  */
@@ -74,22 +75,7 @@ const LanguageSwitch = () => {
               className="flex min-h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm text-ink no-underline hover:bg-raised"
             >
               <span className="flex-auto">{LocaleTags.autonym(language)}</span>
-              {on ? (
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.4"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                  className="text-brand-text"
-                >
-                  <path d="M5 12l5 5 9-10" />
-                </svg>
-              ) : null}
+              {on ? <CheckMark /> : null}
             </Link>
           );
         })}

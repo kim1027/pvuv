@@ -1,8 +1,138 @@
-import en from '@/locales/en/goals';
+import type en from '@/locales/en/goals';
 
 /**
- * 中文 goals 模块——**第 3 期翻译**（中文控制台，系统设计 `docs/design/2026-12-07-i18n-zh.md` §7）。
- * 2026-12-07 第 2 期只做公开页，这一份暂用英文原文，好让 `src/locales/zh.ts` 的 key 一条不少（照 meme 首发一种语言时的做法）。
- * 它只在控制台出现，而控制台在第 3 期之前不会切到中文（`AppLocale.APP_LANGUAGES`），公开页上不会露出这些英文。第 3 期换成逐条中文。
+ * 中文 goals 模块（与 `@/locales/en/goals` 一一对应，2026-12-07 i18n 第 3 期中文控制台；译名表 `docs/l10n/zh-glossary.md`）。机翻初稿，待第 4 期 APP 批母语审校。
+ *
+ * - 「Page visit / Custom event」「Counts」「Not counted」「What brings …」「Credit」等照译名表「控制台的页名与按钮」；
+ * - 判定名 bot / suspect 不译（「判定为 bot 或 suspect」）；表头原文是等宽大写，中文直接写词（`:lang(zh)` 下不转大写）；
+ * - `{pattern}` `{name}` `{revenue}` `{first}` `{second}` 是等宽的代码值（事件名、路径、属性名），不译；`uvmeter.track()` 不译。
  */
-export default en satisfies Record<keyof typeof en, string>;
+export default {
+  'goals.loadFailed': '目标没有加载出来',
+  'goals.makeIt': '设为目标',
+
+  'goals.tiles.label': '目标',
+  'goals.tile.select': '在下方查看 {goal}',
+  'goals.tile.edit': '编辑 {goal}',
+  'goals.tile.kind.page': '页面',
+  'goals.tile.kind.event': '事件',
+  'goals.tile.rate': '{count, plural, other {# 位访客}} · 转化率 {rate}',
+  'goals.tile.noRevenue': '还没有收到收入金额',
+  'goals.tile.revenue': '收入 {money} · {delta}',
+
+  'goals.suggested.lead': '<blue>你的网站还发送了</blue>这些还不是目标的事件：',
+  'goals.suggested.chip': '{name} · {count} · 设为目标',
+
+  'goals.empty.kicker': '还没有目标',
+  'goals.empty.title': '确定哪些行为算转化',
+  'goals.empty.lead':
+    '目标可以是访客到达的某个页面，也可以是网站发送的某个事件。目标会统计全部历史数据，如果这些访问已经有了，马上就能看到数字。只计真人访问，机器人的转化单独列出。',
+  'goals.empty.page.title': '统计一个页面',
+  'goals.empty.page.body': '比如 {first} 或 {second}。用你已经装好的脚本就行，网站上不用改任何东西。',
+  'goals.empty.page.button': '添加页面目标',
+  'goals.empty.event.title': '发送一个事件',
+  'goals.empty.event.body': '用于不是页面的行为：注册、下载、购买。加上 {revenue} 就能看到金额。',
+  'goals.empty.event.docs': '如何追踪目标和收入 →',
+  'goals.empty.seen': '网站已经在发送的事件 · 最近 {days} 天',
+
+  'goals.daily.title': '每天的 {goal}',
+  'goals.daily.legend': '转化（真人访问）',
+  'goals.daily.chartLabel': '最近 {days} 天每天的 {goal}：共 {total} 次转化，上一个时间范围 {previous} 次。',
+  'goals.daily.barLabel': '{day}：{count, plural, other {# 次转化}}；{previousDay}：{previous}',
+  'goals.daily.tip': '{count, plural, other {# 次转化}} · 占真人访客的 {rate}',
+  'goals.daily.nothing': '还没有数据',
+  'goals.nothing.why.page.never': '最近 {days} 天及更早，都没有真人访问到达与 {pattern} 匹配的页面。',
+  'goals.nothing.why.page.last': '最近 {days} 天没有真人访问到达与 {pattern} 匹配的页面。上一次是在 {date}。',
+  'goals.nothing.why.event.never': '最近 {days} 天及更早，你的网站都没有发送过事件 {pattern}。',
+  'goals.nothing.why.event.last': '最近 {days} 天你的网站没有发送过事件 {pattern}。上一次是在 {date}。',
+  'goals.nothing.hint.event': '事件名要完全一致，区分大小写。请检查网站上 uvmeter.track() 里的名字，或者编辑目标时选一个网站已经在发送的事件。',
+  'goals.nothing.hint.page': '路径匹配时不含域名和查询参数；* 匹配任意内容。',
+  'goals.nothing.hint.pageSimilar':
+    '路径匹配时不含域名和查询参数；* 匹配任意内容。开头相同的已有页面：{pages}。如果其中有你要的那个，编辑一下目标即可。',
+
+  'goals.sources.title': '带来 {goal} 的来源',
+  'goals.sources.byLabel': '拆分维度',
+  'goals.sources.creditLabel': '归因',
+  'goals.sources.empty': '这段时间没有真人访问。',
+  'goals.sources.note': '{credit}转化率 = 完成转化的真人访客 ÷ 真人访客。点一行，就能按它筛选所有报表。',
+  'goals.creditNote.first': '归因：每位完成转化的访客最初从哪里来（同一浏览器，最多往前追溯 13 个月）。',
+  'goals.creditNote.visit': '归因：完成转化的那次访问从哪里来。',
+  'goals.by.channel': '渠道',
+  'goals.by.channel.head': '渠道',
+  'goals.by.source': '来源',
+  'goals.by.source.head': '来源',
+  'goals.by.campaign': '活动',
+  'goals.by.campaign.head': '活动',
+  'goals.by.landing_page': '进入页',
+  'goals.by.landing_page.head': '进入页',
+  'goals.credit.visit': '转化所在的访问',
+  'goals.credit.first': '首次访问',
+  'goals.col.value': '值',
+  'goals.col.humanVisitors': '真人访客',
+  'goals.col.conversions': '转化次数',
+  'goals.col.conversionRate': '转化率',
+  'goals.col.revenue': '收入',
+  'goals.value.direct': '（直接访问）',
+  'goals.value.noCampaign': '（无活动）',
+  'goals.value.unknown': '未知',
+
+  'goals.notCounted.title': '未计入',
+  'goals.notCounted.lead': '判定为 bot 或 suspect 的访问里的目标事件 · 不计入上面任何数字',
+  'goals.notCounted.note':
+    '虚假注册和表单垃圾会出现在这里，而不会拉高你的转化率。多数非真人：这个目标一半以上的事件来自 bot 或 suspect 访问，建议给那个表单加上验证码或蜜罐字段。',
+  'goals.notCounted.empty': '没有需要排除的：这段时间的每个目标事件都来自真人访问。',
+  'goals.col.goal': '目标',
+  'goals.col.notCounted': '未计入',
+  'goals.col.ofAllEvents': '占全部事件',
+  'goals.col.topReason': '主要原因',
+  'goals.col.topNetwork': '主要网络',
+
+  'goals.modal.kicker.edit': '编辑目标',
+  'goals.modal.kicker.new': '新建目标',
+  'goals.modal.title.edit': '编辑 {name}',
+  'goals.modal.title.editUnnamed': '编辑目标',
+  'goals.modal.title.add': '添加目标',
+  'goals.modal.name': '名称',
+  'goals.modal.name.hint': '显示在卡片上的名字，比如「注册」或「买了菜谱」。',
+  'goals.modal.counts': '统计方式',
+  'goals.modal.kind': '目标类型',
+  'goals.modal.kind.event': '自定义事件',
+  'goals.modal.kind.page': '页面访问',
+  'goals.modal.kindFixed': '目标的类型不能修改。如果要统计{kind, select, event {页面} other {事件}}，请新建一个目标。',
+  'goals.modal.footnote.edit': '保存后会按全部历史数据重新统计这个目标。',
+  'goals.modal.footnote.add': '添加后立即统计全部历史数据，不用等。只计真人访问。',
+  'goals.modal.notSaved': '没有保存',
+  'goals.modal.delete': '删除目标',
+  'goals.modal.cancel': '取消',
+  'goals.modal.saving': '正在保存…',
+  'goals.modal.save': '保存',
+  'goals.modal.add': '添加目标',
+  'goals.modal.confirm.title': '删除「{name}」？',
+  'goals.modal.confirm.leaves': '这个目标和它的数字会从「目标」页移除。',
+  'goals.modal.confirm.stays': '{pattern} 的{kind, select, page {访问} other {事件}}数据都会保留。重新添加这个目标，所有数字都会回来。',
+  'goals.modal.confirm.keep': '保留',
+  'goals.modal.confirm.deleting': '正在删除…',
+  'goals.modal.event': '事件名',
+  'goals.modal.event.loading': '正在加载网站发送的事件…',
+  'goals.modal.event.taken': '已经是目标',
+  'goals.modal.event.other': '其他名字',
+  'goals.modal.event.other.hint': '传给 uvmeter.track() 的确切名字，区分大小写。',
+  'goals.modal.event.typeOther': '+ 其他名字（网站还没发送过的事件）',
+  'goals.modal.event.hint': '最近 7 天网站发送过的事件及次数。名字要完全一致，区分大小写。',
+  'goals.modal.revenue': '此事件带收入',
+  'goals.modal.revenue.read': '从 {revenue} 读取金额，币种为',
+  'goals.modal.revenue.currency': '币种',
+  'goals.modal.revenue.other': '其他币种的事件仍算作转化，但金额不计入。',
+  'goals.modal.page': '页面路径',
+  'goals.modal.page.hint': '不含域名和查询参数。* 匹配任意内容：{pattern} 也会统计 {match}。',
+  'goals.modal.page.matches': '匹配的已有页面',
+  'goals.modal.page.views': '{views} 次浏览',
+  'goals.modal.page.none': '还没有匹配的页面。如果页面还没上线，这没关系，上线后就会开始统计。',
+
+  'goals.toast.saved': '目标已保存，正在按全部历史数据重新统计',
+  'goals.toast.added': '目标已添加，正在统计全部历史数据',
+  'goals.toast.deleted': '目标已删除，它的事件数据都还在',
+  'goals.error.deleteFailed': '没能删除目标，请重试。',
+  'goals.error.unknown': '出了点问题，请重试。',
+  'goals.error.saveFailed': '没能保存目标，请重试。',
+} satisfies Record<keyof typeof en, string>;

@@ -11,13 +11,13 @@ import { PageLanguage } from '@/core/locale/page-language';
  *
  * ## 判定顺序（应用页）
  *
- * 1. 账号上的 `locale`（第 3 期，由 `AuthStore` 经 {@link apply} 写到这里）；
+ * 1. 账号上的 `locale`（第 3 期：控制台的登录守卫确认身份后传给 {@link prepare}；顶条「Language」经 `AuthStore.chooseLocale` → {@link apply}）；
  * 2. 用户选过 → localStorage `uvmeter-locale`（`LocaleTags.STORAGE_KEY`；打开过 `/zh` 公开页的访客也记成 zh，第 2 期）；
  * 3. 没选过 → 浏览器语言（`zh*` → zh）；
  * 4. 都认不出 → 英文。
  *
  * 这种语言的控制台还没译好（{@link APP_LANGUAGES}）、还没发布（`PageLanguage.isLive`）或没有语言包（`LocaleBundles.available`）时
- * 不切过去，给英文：第 1 期中文是草稿；第 2 期（2026-12-07）中文公开页发布了、控制台还没译，所以控制台仍然永远是英文。
+ * 不切过去，给英文：第 1 期中文是草稿；第 2 期中文公开页发布了、控制台还没译；2026-12-07 第 3 期控制台译完，中文控制台上线。
  *
  * ## 只管应用页
  *
@@ -30,10 +30,11 @@ import { PageLanguage } from '@/core/locale/page-language';
  */
 export class AppLocale {
   /**
-   * 应用页（控制台、登录注册）已经译好的语言。2026-12-07 第 2 期中文公开页发布、中文语言包也登记了（`LocaleBundles`），但控制台模块
-   * （`src/locales/zh` 里标「第 3 期翻译」的那几份）还是英文原文：这时切过去会是中英夹杂、日期按中文写的控制台，所以第 3 期译完再加 `zh`。
+   * 应用页（控制台、登录注册）已经译好的语言。2026-12-07 第 2 期中文公开页发布时控制台模块还是英文原文，切过去会是中英夹杂的控制台，
+   * 所以只有 `en`；同日第 3 期把控制台 8 个模块（auth / billing / console / sites / report / goals / funnels / retention）译完，加上 `zh`。
+   * 以后加新语言：控制台模块译完再加进来，公开页先发布不受影响。
    */
-  private static readonly APP_LANGUAGES: readonly ContentLanguage[] = ['en'];
+  private static readonly APP_LANGUAGES: readonly ContentLanguage[] = ['en', 'zh'];
 
   /** 界面正在用的语言（MobX 可观察：根路由的 `IntlProvider` 跟着它换文案）。服务端 / 预渲染永远是英文。 */
   private static readonly active = observable.box<ContentLanguage>(LocaleTags.FALLBACK);
@@ -83,8 +84,13 @@ export class AppLocale {
   /**
    * 应用页渲染前调（`RouteGuards`）：目标语言是英文以外的就下载、切过去。下载失败**不挡页面**：停在英文，
    * 但不存成用户的选择，下次打开再试。返回时界面已经是最终的语言。
+   *
+   * 账号上选过语言（`account`）时以它为准，并记进本机（{@link remember}）：登出后的登录页、下次打开时与身份确认并行的那次猜测
+   * （`RouteGuards.requireSignIn`）都按它，不会先切到本机旧的选择再切回来（照 meme：账号语言经 `apply` 写进 localStorage）。
+   * @param account 账号上的语言（`/auth/me` 的 `user.locale`）；游客、没选过、或还不知道是谁时不传
    */
-  static async prepare(): Promise<void> {
+  static async prepare(account?: ContentLanguage | null): Promise<void> {
+    if (account) AppLocale.remember(account);
     const language = AppLocale.detect();
     if (language === AppLocale.current()) return;
     try {
@@ -101,7 +107,7 @@ export class AppLocale {
   }
 
   /**
-   * 记住访客选的语言，不切界面（页脚的语言切换、打开过某种语言的公开页时用；第 2 期 2026-12-07）。
+   * 记住访客选的语言，不切界面（页脚的语言切换、打开过某种语言的公开页时用；第 2 期 2026-12-07；第 3 期账号上的语言也经这里记进本机）。
    * 应用页下次 {@link prepare} 时按它切——前提是那种语言的控制台已经译好（{@link APP_LANGUAGES}）。
    */
   static remember(language: ContentLanguage): void {
@@ -112,11 +118,23 @@ export class AppLocale {
     }
   }
 
+  /**
+   * 控制台能切到的语言（顶条账号菜单「Language」的选项，设计稿 W0 Account menu，2026-12-07 第 3 期），按 `LocaleTags.SUPPORTED` 的顺序。
+   * 与 {@link detect} 同一个「能不能切」的判断：菜单里不会出现切了也不生效的语言。
+   */
+  static choices(): readonly ContentLanguage[] {
+    return LocaleTags.SUPPORTED.filter((language) => AppLocale.ready(language));
+  }
+
   /** 用户选过的或浏览器的语言；控制台还没译好、还没发布或没有语言包的给英文。 */
   private static detect(): ContentLanguage {
     const language = AppLocale.stored() ?? AppLocale.fromBrowser();
-    const ready = AppLocale.APP_LANGUAGES.includes(language) && PageLanguage.isLive(language) && LocaleBundles.available(language);
-    return ready ? language : LocaleTags.FALLBACK;
+    return AppLocale.ready(language) ? language : LocaleTags.FALLBACK;
+  }
+
+  /** 这种语言的控制台能不能用：已译好、已发布、有语言包。 */
+  private static ready(language: ContentLanguage): boolean {
+    return AppLocale.APP_LANGUAGES.includes(language) && PageLanguage.isLive(language) && LocaleBundles.available(language);
   }
 
   private static async switchTo(language: ContentLanguage): Promise<void> {

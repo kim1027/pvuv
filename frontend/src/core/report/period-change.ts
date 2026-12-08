@@ -24,11 +24,15 @@ export class PeriodChange {
 
   /**
    * 一段日子（`YYYY-MM-DD`，含两端）：同月 `Nov 22–28`，跨月 `Nov 28 – Dec 4`。
+   * 同月的写法进语言包（`report.period.sameMonth`，2026-12-07 i18n 第 3 期）：中文的日子带「日」，只拼一个数字会是「11月22日–28」。
    * @returns 缺一端时 `the period before`
    */
   static span(first: string | undefined, last: string | undefined): string {
-    if (!first || !last) return AppLocale.intl().formatMessage({ id: 'report.period.before' });
-    if (first.slice(0, 7) === last.slice(0, 7)) return `${DateFormat.shortDay(first)}–${Number(last.slice(8, 10))}`;
+    const intl = AppLocale.intl();
+    if (!first || !last) return intl.formatMessage({ id: 'report.period.before' });
+    if (first.slice(0, 7) === last.slice(0, 7)) {
+      return intl.formatMessage({ id: 'report.period.sameMonth' }, { first: DateFormat.shortDay(first), day: Number(last.slice(8, 10)) });
+    }
     return `${DateFormat.shortDay(first)} – ${DateFormat.shortDay(last)}`;
   }
 }

@@ -41,6 +41,9 @@ export default {
   'console.crumb.billing': 'Plan & usage',
   'console.signOut': 'Sign out',
   'console.signedOut': 'Signed out',
+  // 顶条账号菜单的 Language 一组（`AccountMenu`，设计稿 W0「账号菜单 + 语言」，2026-12-07 i18n 第 3 期）；语言名不进语言包（`LocaleTags.autonym`）
+  'console.language.label': 'Language',
+  'console.language.note': 'Saved to your account, on every device.',
 
   // ---- 侧栏（设计稿 W0 Sidebar / SidebarV2）。Flow v2：Help 改成 Contact support（没有帮助中心，就是一封邮件）----
   'console.sidebar.newSite': 'New site',

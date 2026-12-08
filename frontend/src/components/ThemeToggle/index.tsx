@@ -1,7 +1,9 @@
 import { observer } from 'mobx-react';
 import type React from 'react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { type MessageDescriptor, useIntl } from 'react-intl';
+import { CheckMark } from '@/components/CheckMark';
+import { Popover } from '@/components/Popover';
 import type { ThemePref } from '@/core/theme/domain';
 import { Cx } from '@/core/ui/cx';
 import { useStores } from '@/stores';
@@ -44,7 +46,7 @@ class ThemeOptions {
 /**
  * 主题切换（设计稿 W2 ThemeToggle，2026-12-04）：公开站页头（Sign in 前）与控制台顶条（账号前）共用。
  * 44 × 44 的图标按钮，点开是 System / Light / Dark 三项（当前项打勾）和一句「System 现在是什么」。选一项或再点按钮关闭；
- * 点别处、按 Esc 也关（Esc 后焦点回到按钮）。
+ * 点别处、按 Esc 也关（Esc 后焦点回到按钮；这套关闭规则在 `Popover`，与顶条账号菜单共用）。
  *
  * 与原型的差别：原型的菜单项是 `menuitemradio`；这里用「展开按钮 + 一组 `aria-pressed` 按钮（fieldset）」——`role="menu"` 要求方向键漫游、
  * Tab 离开即关，三项的小菜单用 Tab 走就够了，少一套键盘逻辑也少一处出错。
@@ -58,31 +60,12 @@ export const ThemeToggle = observer(() => {
   // 挂载前一律按 System 画：预渲染 HTML 里是 System（服务端不知道访客的选择），而页头所在的块是懒加载的，水合时
   // ThemeStore 可能已经读到了记住的选择——直接用 theme.pref 会和 HTML 对不上（实测 React 报 hydration mismatch）
   const [mounted, setMounted] = useState(false);
-  const wrapper = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const menuId = useId();
   const shown: ThemePref = mounted ? theme.pref : 'system';
+  const close = useCallback(() => setOpen(false), []);
 
   useEffect(() => setMounted(true), []);
-
-  useEffect(() => {
-    if (!open) return;
-    const onPointer = (event: PointerEvent) => {
-      if (wrapper.current?.contains(event.target as Node)) return;
-      setOpen(false);
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      setOpen(false);
-      button.current?.focus();
-    };
-    document.addEventListener('pointerdown', onPointer);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('pointerdown', onPointer);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
 
   const pick = (pref: ThemePref) => {
     theme.choose(pref);
@@ -90,7 +73,7 @@ export const ThemeToggle = observer(() => {
   };
 
   return (
-    <div ref={wrapper} className="relative inline-flex">
+    <Popover open={open} onClose={close} trigger={button}>
       <button
         ref={button}
         type="button"
@@ -136,22 +119,7 @@ export const ThemeToggle = observer(() => {
                 className="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-left text-sm text-ink hover:bg-raised"
               >
                 <span className="flex-auto">{intl.formatMessage(item.label)}</span>
-                {on ? (
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.4"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                    className="text-brand-text"
-                  >
-                    <path d="M5 12l5 5 9-10" />
-                  </svg>
-                ) : null}
+                {on ? <CheckMark /> : null}
               </button>
             );
           })}
@@ -160,6 +128,6 @@ export const ThemeToggle = observer(() => {
           </span>
         </fieldset>
       ) : null}
-    </div>
+    </Popover>
   );
 });
