@@ -245,6 +245,8 @@ export default {
   'report.head.network': 'NETWORK',
   'report.head.asn': 'ASN',
   'report.head.type': 'TYPE',
+  // 14.4 Pages 的两色条列（2026-12-08）
+  'report.head.botCrawler': 'BOT / CRAWLER',
 
   // ---- 区块里的 tab ----
   'report.view.all': 'All',
@@ -260,6 +262,7 @@ export default {
   'report.view.crawlers': 'Crawlers',
   'report.view.reasons': 'Why flagged',
   'report.view.networks': 'Networks',
+  'report.view.pages': 'Pages',
 
   // ---- 表格里的值 ----
   'report.value.unknown': 'Unknown',
@@ -272,6 +275,8 @@ export default {
   'report.value.otherNetworks': 'Other networks',
   'report.value.unknownNetwork': 'Unknown network',
   'report.value.dataCenter': 'Data center',
+  // 14.4 Pages：名次之外并成的一行
+  'report.value.otherPages': 'Other pages',
 
   // ---- 11 Pages ----
   'report.pages.all': 'All pages',
@@ -342,9 +347,32 @@ export default {
   'report.quality.byPage.foot': 'Pageviews. Pages that draw form spam or scrapers show up first.',
   'report.quality.byCountry.foot': 'Pageviews.',
   'report.quality.rest': 'Where the rest comes from',
-  'report.quality.crawlers.foot': 'Self-declared crawlers, by name. Bots that hide their name are under Why flagged.',
+  // 2026-12-08 加最后一句：点一行看它抓了哪些页（14d）
+  'report.quality.crawlers.foot':
+    'Self-declared crawlers, by name. Bots that hide their name are under Why flagged. Click a crawler to see the pages it loaded.',
   'report.quality.crawlers.empty.title': 'No crawlers in this period',
-  'report.quality.crawlers.empty.text': 'No search engine or other self-declared crawler visited.',
+  // 2026-12-08 设计稿 OPEN 23 按建议：原来写「visited」，可没执行脚本的爬虫完全可能来过，所以改成「ran the script」
+  'report.quality.crawlers.empty.text': 'No search engine or other self-declared crawler ran the script.',
   'report.quality.reasons.foot': 'Bot and suspect pageviews. One visit can fire several signals, so the rows add up to more than the total.',
   'report.quality.networks.foot': 'Who runs the network the bot and suspect visits came from, as Cloudflare sees it.',
+  // ---- 14.4 Pages（2026-12-08 用户「可以看下 bot 爬取的页面有哪些」，设计稿 14.4 Pages / 14c / 14d 的文案）----
+  'report.quality.pages.foot': 'Bot and crawler pageviews, by page. Suspect isn’t counted here: it may be a person.',
+  // 按一个爬虫筛选后的脚注：`{name}` 是爬虫名
+  'report.quality.pages.footOne':
+    'Pages {name} loaded in this period, as pageviews. The chip narrows this card only; the period and filters above still apply.',
+  // 诚实边界（蓝色信息图标，用户要求写在卡片上、要短）
+  'report.quality.pages.honest':
+    'Only bots and crawlers that ran the script show up here. Most crawlers, AI ones like GPTBot included, don’t run scripts, so this isn’t every fetch: your server logs have the rest.',
+  'report.quality.pages.chip': 'Crawler is {name}',
+  'report.quality.pages.chipNote': 'This card only · not a site-wide filter',
+  'report.quality.pages.chipClear': 'Clear the crawler filter ({name})',
+  // Crawlers 一行的悬停提示
+  'report.quality.pages.pick': '{name} — see the pages it loaded (this card only)',
+  // 14c：「ran the script」而不是「visited」，没执行脚本的爬虫完全可能来过
+  'report.quality.pages.empty.title': 'No bot or crawler ran the script in this period',
+  'report.quality.pages.empty.text':
+    'Bots and crawlers that run the script show up here with the pages they loaded. Most crawlers don’t run scripts, so they never appear here: your server logs have those.',
+  // 设计稿没画这一态（胶囊只从有浏览的行点出来；换了周期 / 筛选或手改地址才会空），照 14c 的口气补的
+  'report.quality.pages.emptyOne.title': '{name} didn’t run the script in this period',
+  'report.quality.pages.emptyOne.text': 'Change the period or filters, or clear the crawler filter to see every bot and crawler.',
 };

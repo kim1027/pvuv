@@ -1,3 +1,4 @@
+use uvmeter_core::classify::crawler_catalog::KnownCrawler;
 use uvmeter_core::score::outcome::Verdict;
 
 use crate::http::error::ApiError;
@@ -5,7 +6,7 @@ use crate::modules::auth::domain::User;
 use crate::modules::site::service::SiteService;
 use crate::modules::stats::breakdown::BreakdownAssembler;
 use crate::modules::stats::domain::{
-    EventWindow, ExclusionBreakdown, OverviewReport, PageRow, QualityRow, SourceRow, StatsQuery, TrendDay,
+    BotPages, EventWindow, ExclusionBreakdown, OverviewReport, PageRow, QualityRow, SourceRow, StatsQuery, TrendDay,
 };
 use crate::modules::stats::stats_repository::StatsRepository;
 use crate::modules::stats::unusual::UnusualDayRule;
@@ -84,6 +85,39 @@ impl StatsService {
             crawlers: self.breakdown.crawlers(crawlers),
             signals: self.breakdown.signals(signals),
             networks: self.breakdown.networks(networks),
+        })
+    }
+
+    /// 14.4 Pages：bot / crawler 打开了哪些页面（2026-12-08，设计稿 14.4 Pages / 14d）。不校验归属，调用方已校验。
+    ///
+    /// 不按爬虫筛选：先按页计数（前 5 + 其他，精确），再只对这 5 页按 UA 拆开算 MOSTLY FROM（两条查询，后一条依赖前一条的页）。
+    /// 按爬虫筛选：先取整站的爬虫 UA（与 Crawlers 一栏同一条查询），用名录挑出这个爬虫的 UA，再按页计数；
+    /// 一个 UA 都没有就不再查。不放进 [`Self::exclusion_breakdown`]：那个也给 14.2 每个异常日各跑一遍，页面用不上。
+    pub async fn bot_pages(&self, window: &EventWindow, crawler: Option<KnownCrawler>) -> anyhow::Result<BotPages> {
+        let Some(crawler) = crawler else {
+            let counts = self.stats.bot_page_counts(window, None).await?;
+            let paths: Vec<String> = counts.iter().filter(|row| !row.is_other).filter_map(|row| row.path.clone()).collect();
+            let uas = if paths.is_empty() {
+                Vec::new()
+            } else {
+                self.stats.crawler_page_user_agents(window, &paths).await?
+            };
+            return Ok(BotPages {
+                crawler: None,
+                rows: self.breakdown.bot_pages(counts, uas),
+            });
+        };
+        let uas = self
+            .breakdown
+            .user_agents_of(&crawler, self.stats.crawler_user_agents(window).await?);
+        let rows = if uas.is_empty() {
+            Vec::new()
+        } else {
+            self.breakdown.crawler_pages(self.stats.bot_page_counts(window, Some(&uas)).await?)
+        };
+        Ok(BotPages {
+            crawler: Some(crawler.name.to_owned()),
+            rows,
         })
     }
 

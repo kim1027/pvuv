@@ -6,7 +6,7 @@ use crate::http::extract::ApiQuery;
 use crate::http::state::AppState;
 use crate::modules::auth::current_user::CurrentUser;
 use crate::modules::report::domain::{
-    AudienceReport, LiveReport, PagesReport, QualityReport, ReportQuery, RetentionQuery, RetentionReport, SourcesReport,
+    AudienceReport, LiveReport, PagesReport, QualityQuery, QualityReport, ReportQuery, RetentionQuery, RetentionReport, SourcesReport,
 };
 
 /// 站点报表接口（挂在 `/api` 下，需要登录且站点属于当前账号）。
@@ -44,12 +44,12 @@ impl ReportController {
         Ok(ApiOk(state.reports.audience(&user, &site_id, &query).await?))
     }
 
-    /// `GET /api/sites/{site_id}/reports/quality`（14）
+    /// `GET /api/sites/{site_id}/reports/quality`（14）：另收 `crawler=<名字>`（14.4 Pages 的卡片内筛选，`QualityQuery`）。
     pub async fn quality(
         State(state): State<AppState>,
         CurrentUser(user): CurrentUser,
         Path(site_id): Path<String>,
-        ApiQuery(query): ApiQuery<ReportQuery>,
+        ApiQuery(query): ApiQuery<QualityQuery>,
     ) -> Result<ApiOk<QualityReport>, ApiError> {
         Ok(ApiOk(state.reports.quality(&user, &site_id, &query).await?))
     }

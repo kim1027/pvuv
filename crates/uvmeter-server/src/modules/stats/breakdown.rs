@@ -1,10 +1,14 @@
 use std::collections::HashMap;
 
 use uvmeter_core::classify::asn::AsnClassifier;
-use uvmeter_core::classify::crawler_catalog::CrawlerCatalog;
+use uvmeter_core::classify::crawler_catalog::{CrawlerCatalog, KnownCrawler};
 use uvmeter_core::score::bot_flags::BotFlags;
+use uvmeter_core::score::outcome::Verdict;
 
-use crate::modules::stats::domain::{CrawlerRow, CrawlerUaRow, NetworkCountRow, NetworkRow, SignalCountRow, SignalRow};
+use crate::modules::stats::domain::{
+    BotPageCountRow, BotPageRow, BotPageSource, CrawlerPageUaRow, CrawlerRow, CrawlerUaRow, NetworkCountRow, NetworkRow,
+    SignalCountRow, SignalRow,
+};
 
 /// 把仓储层的原始计数整理成看板「为什么不算人」三栏要的行（设计稿 04 · Traffic quality，2026-12-03）。
 ///
@@ -56,6 +60,82 @@ impl BreakdownAssembler {
             out.push(CrawlerRow { name: None, operator: None, pageviews: other });
         }
         out
+    }
+
+    /// 名录里叫这个名字的爬虫用过的 UA（14.4 Pages 的卡片内爬虫筛选：仓储层只认 UA，名字在这里认，名录的匹配只有 core 一份）。
+    /// 仓储层归并出的长尾（`user_agent = None`）认不出名字、不算进来——与 [`Self::crawlers`] 同一口径，
+    /// 所以筛选后各页之和等于 Crawlers 一栏里这个爬虫那一行。
+    pub fn user_agents_of(&self, crawler: &KnownCrawler, rows: Vec<CrawlerUaRow>) -> Vec<String> {
+        rows.into_iter()
+            .filter_map(|row| row.user_agent)
+            .filter(|ua| self.catalog.identify(Some(ua)).is_some_and(|found| found.name == crawler.name))
+            .collect()
+    }
+
+    /// 14.4 Pages（不按爬虫筛选）：仓储层已排好前 5 页 + 「Other pages」，这里给前 5 页补上 MOSTLY FROM。
+    /// `uas` 是这几页的「页 × UA」爬虫浏览量（[`StatsRepository::crawler_page_user_agents`](crate::modules::stats::stats_repository::StatsRepository::crawler_page_user_agents)）。
+    pub fn bot_pages(&self, counts: Vec<BotPageCountRow>, uas: Vec<CrawlerPageUaRow>) -> Vec<BotPageRow> {
+        let mut named: HashMap<String, HashMap<&'static str, i64>> = HashMap::new();
+        for row in uas {
+            let Some(crawler) = self.catalog.identify(row.user_agent.as_deref()) else {
+                continue;
+            };
+            *named.entry(row.path).or_default().entry(crawler.name).or_default() += row.pageviews;
+        }
+        counts
+            .into_iter()
+            .map(|row| {
+                let mostly_from = match (&row.path, row.is_other) {
+                    (Some(path), false) => Self::mostly_from(&row, named.get(path)),
+                    _ => None,
+                };
+                BotPageRow {
+                    is_other: row.is_other,
+                    path: row.path,
+                    bot_pageviews: row.bot_pageviews,
+                    crawler_pageviews: row.crawler_pageviews,
+                    mostly_from,
+                }
+            })
+            .collect()
+    }
+
+    /// 14.4 Pages 按一个爬虫筛选后：只有页面与浏览量（设计稿 14d 的列是 PAGE · PAGEVIEWS · SHARE，
+    /// 两色条与 MOSTLY FROM 只会重复胶囊上的名字）。
+    pub fn crawler_pages(&self, counts: Vec<BotPageCountRow>) -> Vec<BotPageRow> {
+        counts
+            .into_iter()
+            .map(|row| BotPageRow {
+                is_other: row.is_other,
+                path: row.path,
+                bot_pageviews: row.bot_pageviews,
+                crawler_pageviews: row.crawler_pageviews,
+                mostly_from: None,
+            })
+            .collect()
+    }
+
+    /// 一页最大的单一来源：bot 合起来算一个；爬虫按名字；名录外的爬虫（含仓储层归并的 UA 长尾）合成「Other crawlers」，
+    /// 它的量 = 这一页的 crawler 总数减去认出名字的部分（总数来自精确的按页计数，不受 UA 条数上限影响）。
+    /// 同票时按 bot → 叫得出名字的爬虫（名字升序）→ Other crawlers 取前者：顺序固定，刷新不跳。
+    fn mostly_from(row: &BotPageCountRow, named: Option<&HashMap<&'static str, i64>>) -> Option<BotPageSource> {
+        let named_total: i64 = named.map_or(0, |names| names.values().sum());
+        let top_named = named.and_then(|names| names.iter().max_by(|a, b| a.1.cmp(b.1).then(b.0.cmp(a.0))));
+        let candidates = [
+            (row.bot_pageviews, Verdict::Bot.as_str(), None),
+            top_named.map_or((0, Verdict::Crawler.as_str(), None), |(name, views)| {
+                (*views, Verdict::Crawler.as_str(), Some((*name).to_owned()))
+            }),
+            (row.crawler_pageviews - named_total, Verdict::Crawler.as_str(), None),
+        ];
+        let mut best: Option<(i64, BotPageSource)> = None;
+        for (views, verdict, name) in candidates {
+            if views <= 0 || best.as_ref().is_some_and(|(top, _)| views <= *top) {
+                continue;
+            }
+            best = Some((views, BotPageSource { verdict, name }));
+        }
+        best.map(|(_, source)| source)
     }
 
     /// 位 → 信号键（`BotFlags` 位名的小写）与是否硬信号，按命中总数降序。

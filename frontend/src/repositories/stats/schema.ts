@@ -83,3 +83,33 @@ export const ExclusionBreakdownSchema = z.object({
   networks: z.array(NetworkRowSchema),
 });
 export type ExclusionBreakdown = z.infer<typeof ExclusionBreakdownSchema>;
+
+/**
+ * 14.4 Pages 一行的 MOSTLY FROM：`verdict = 'bot'`（bot 合起来算一个来源，没有名字）；`verdict = 'crawler'` 且 `name` 为 null =
+ * 名录外的爬虫（Other crawlers）。
+ */
+export const BotPageSourceSchema = z.object({
+  verdict: z.enum(['bot', 'crawler']),
+  name: z.string().nullable(),
+});
+export type BotPageSource = z.infer<typeof BotPageSourceSchema>;
+
+/** 14.4 Pages 的一行；`is_other` = 名次之外并成的「Other pages」（`path` 为 null、`mostly_from` 为 null）。 */
+export const BotPageRowSchema = z.object({
+  is_other: z.boolean(),
+  path: z.string().nullable(),
+  bot_pageviews: z.number(),
+  crawler_pageviews: z.number(),
+  mostly_from: BotPageSourceSchema.nullable(),
+});
+export type BotPageRow = z.infer<typeof BotPageRowSchema>;
+
+/**
+ * 14.4 Pages：bot 与 crawler 打开了哪些页面（14 的 `bot_pages`，后端 `stats::domain::BotPages`，2026-12-08）。
+ * `crawler` 不为 null 时是按这个爬虫筛过的（卡片内胶囊），`rows` 只有它的浏览，`mostly_from` 恒 null。
+ */
+export const BotPagesSchema = z.object({
+  crawler: z.string().nullable(),
+  rows: z.array(BotPageRowSchema),
+});
+export type BotPages = z.infer<typeof BotPagesSchema>;

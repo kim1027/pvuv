@@ -1,10 +1,11 @@
 use chrono::{DateTime, NaiveDate, Utc};
 use sea_orm::FromQueryResult;
 use serde::{Deserialize, Serialize};
+use uvmeter_core::classify::crawler_catalog::{CrawlerCatalog, KnownCrawler};
 
 use crate::http::error::ApiError;
 use crate::modules::report::filter::{ReportFilter, ReportScope};
-use crate::modules::stats::domain::{ExclusionBreakdown, QualityRow, StatsQuery, TrendDay};
+use crate::modules::stats::domain::{BotPages, ExclusionBreakdown, QualityRow, StatsQuery, TrendDay};
 use crate::modules::visit::domain::Who;
 
 /// 报表接口的查询参数（11–14 共用）：`?period_days=30&filter=channel:Email&filter=country:IE`。
@@ -198,6 +199,49 @@ pub struct QualityReport {
     pub by_page: Vec<HumanShareRow>,
     pub by_country: Vec<HumanShareRow>,
     pub breakdown: ExclusionBreakdown,
+    /// 14.4 Pages（2026-12-08）：带了 `crawler` 参数时只有这个爬虫的页面。
+    pub bot_pages: BotPages,
+}
+
+/// `GET reports/quality` 的查询参数：报表的周期与筛选 + 14.4 Pages 的卡片内爬虫筛选 `crawler=<名字>`（2026-12-08 设计稿 14d / OPEN 21）。
+///
+/// 为什么挂在 14 的接口上而不是另开一个：照 15 的页签（`GoalsReportQuery` 的 `by` / `credit`）——页面状态在地址里，跟着整页一个请求走
+/// （系统设计 §6.2：每个报表一个接口），前端换爬虫时静默重拉、不闪骨架。`crawler` 只作用于 `bot_pages`，不进 W3 的 `filter`：
+/// 它是事件级的，放进跨报表筛选 11–13 会全空（系统设计 §13 第 1 条）。不用 `#[serde(flatten)]` 嵌 `ReportQuery`（同 `RetentionQuery`）。
+#[derive(Debug, Clone, Deserialize)]
+pub struct QualityQuery {
+    pub period_days: Option<u32>,
+    #[serde(default)]
+    pub filter: Vec<String>,
+    /// 名录（`CrawlerCatalog`）里的爬虫名，不分大小写；空串当没给。
+    pub crawler: Option<String>,
+}
+
+impl QualityQuery {
+    pub fn report(&self) -> ReportQuery {
+        ReportQuery {
+            period_days: self.period_days,
+            filter: self.filter.clone(),
+        }
+    }
+
+    /// 卡片内的爬虫筛选。只认名录里叫得出名字的爬虫（不分大小写，给回名录里的写法；「Other crawlers」那一行不能点，设计稿 14d）；
+    /// 认不出照筛选的惯例回 `ERR_COMMON_INVALID`（`ReportFilter::parse` 对未知维度、未知屏宽档也是这样），不静默当成没筛——
+    /// 地址被手改时让人看得出来。
+    ///
+    /// 按名字查放在这里、不加到 core 的 `CrawlerCatalog` 上：只有源站用，而 `crawler_catalog.rs` 在入库 wasm 产物的指纹里
+    /// （`make wasm-check`），为一个浏览器用不到的查找重编 wasm 不值得；名单本身仍只有 core 那一份（`entries()`）。
+    pub fn crawler(&self) -> Result<Option<KnownCrawler>, ApiError> {
+        let Some(name) = self.crawler.as_deref().filter(|name| !name.is_empty()) else {
+            return Ok(None);
+        };
+        CrawlerCatalog::default()
+            .entries()
+            .map(|(_, crawler)| crawler)
+            .find(|crawler| crawler.name.eq_ignore_ascii_case(name))
+            .map(Some)
+            .ok_or_else(|| ApiError::Invalid(format!("unknown crawler `{name}`")))
+    }
 }
 
 /// W4 最近 30 分钟里的一行（Reading now / Came from）。

@@ -1,6 +1,7 @@
 import type React from 'react';
 import { useState } from 'react';
 import { type IntlShape, useIntl } from 'react-intl';
+import { VerdictSplitBar } from '@/components/VerdictSplitBar';
 import { NumberFormat } from '@/core/format/number-format';
 import { Cx } from '@/core/ui/cx';
 
@@ -10,9 +11,10 @@ import { Cx } from '@/core/ui/cx';
  * `human` 真人占比（< 50% 琥珀色 + MOSTLY NOT HUMAN）· `txt` 文字 ·
  * `rate` 转化率 0–1（一位小数；条按「样本够的行」里的最大值归一，FEW VISITS 的行条与字都变灰，设计稿 15.3）· `money` 金额（列的 `currency`）·
  * `step` 一步的通过率 0–1（一位小数、不画条；低于列的 `baseline` 的 ¾ 标红 = 这一组在这步卡住，FEW VISITS 的行变灰；
- * 没有 `baseline` 的是汇总列，用 ink 字，设计稿 16.3）。
+ * 没有 `baseline` 的是汇总列，用 ink 字，设计稿 16.3）·
+ * `split` bot | crawler 两色条 + 「bot / crawler」两个数（`SplitValue`；条按本列最大的合计归一，不可排序，KitV2 11 VerdictSplitBar）。
  */
-export type ColumnKind = 'label' | 'n' | 'p' | 'dur' | 'delta' | 'share' | 'human' | 'txt' | 'rate' | 'money' | 'step';
+export type ColumnKind = 'label' | 'n' | 'p' | 'dur' | 'delta' | 'share' | 'human' | 'txt' | 'rate' | 'money' | 'step' | 'split';
 
 export interface ReportColumn {
   head: string;
@@ -25,6 +27,11 @@ export interface ReportColumn {
   currency?: string;
   /** `step` 列的对照值（整体在这一步的通过率，0–1）。 */
   baseline?: number;
+  /**
+   * `share` 列的条用 crawler 判定色（14.4 的爬虫占比，2026-12-08 设计稿）：判定色是数据，爬虫的占比画成真人的青色会被读成「真人」。
+   * 不给 = 默认的 clean 青色。
+   */
+  crawlerTone?: boolean;
 }
 
 /** `delta` 列的值：本周期与上一周期。 */
@@ -33,13 +40,24 @@ export interface DeltaValue {
   prev: number;
 }
 
-export type CellValue = string | number | null | DeltaValue;
+/** `split` 列的值：bot 与 crawler 浏览量。 */
+export interface SplitValue {
+  bot: number;
+  crawler: number;
+}
+
+export type CellValue = string | number | null | DeltaValue | SplitValue;
 
 export interface ReportTableRow {
   key: string;
   cells: CellValue[];
   /** 点这一行加的筛选（`维度:值`）；没有 = 这一行不能点（Unknown、Direct、外链等）。 */
   filter?: string;
+  /**
+   * 点这一行选中的卡片内的值（14.4 Crawlers 的一行 → 爬虫名，交给表格的 `onPick`）：不是 W3 筛选，所以与 `filter` 分开，
+   * 悬停提示直接用 `title`（说清「只作用于这张卡片」），不用「点一下筛选每个报表」那句。
+   */
+  pick?: string;
   /** Unknown / Other：灰色、永远排最后。 */
   muted?: boolean;
   /** 悬停提示（长路径看全）。 */
@@ -62,12 +80,16 @@ export const ReportTable: React.FC<{
   columns: ReportColumn[];
   rows: ReportTableRow[];
   onFilter: (term: string) => void;
-}> = ({ label, columns, rows, onFilter }) => {
+  /** 带 `pick` 的行被点时（14.4 Crawlers → Pages 的爬虫胶囊）；不给则这些行不能点。 */
+  onPick?: (value: string) => void;
+}> = ({ label, columns, rows, onFilter, onPick }) => {
   const [sort, setSort] = useState<{ index: number; desc: boolean } | null>(null);
   const grid = columns.map((column) => column.width).join(' ');
   const sorted = ReportTableSort.apply(rows, sort);
   const maxShare = columns.map((column, i) => {
-    if (column.kind === 'share') return Math.max(0, ...rows.map((row) => ReportTableSort.number(row.cells[i])));
+    if (column.kind === 'share' || column.kind === 'split') {
+      return Math.max(0, ...rows.map((row) => ReportTableSort.number(row.cells[i])));
+    }
     // 转化率的条只拿样本够的行来归一：9 个访客里 1 单 = 11%，不该把别的行都压成一截
     if (column.kind === 'rate') {
       const steady = rows.filter((row) => ReportTableSort.tag(row, columns) !== 'FEW VISITS');
@@ -82,7 +104,7 @@ export const ReportTable: React.FC<{
       <thead className="block">
         <tr className="grid gap-3 border-b border-line2 px-2 pb-2" style={{ gridTemplateColumns: grid }}>
           {columns.map((column, i) => {
-            const sortable = column.kind !== 'label' && column.kind !== 'txt';
+            const sortable = column.kind !== 'label' && column.kind !== 'txt' && column.kind !== 'split';
             const active = sort?.index === i;
             const align = column.kind === 'label' || column.kind === 'txt' ? 'text-left' : 'text-right';
             const head = 'font-mono text-[10px] font-normal tracking-[0.08em] text-muted';
@@ -122,7 +144,7 @@ export const ReportTable: React.FC<{
             className={Cx.join(
               'relative grid min-h-11 items-center gap-3 border-b border-line2 px-2 text-left text-[13px] last:border-b-0',
               row.muted ? 'text-muted' : 'text-body',
-              row.filter && 'hover:bg-raised',
+              (row.filter || (row.pick && onPick)) && 'hover:bg-raised',
             )}
             style={{ gridTemplateColumns: grid }}
           >
@@ -135,6 +157,7 @@ export const ReportTable: React.FC<{
                 columns={columns}
                 maxShare={maxShare[i]}
                 onFilter={i === 0 ? onFilter : undefined}
+                onPick={i === 0 ? onPick : undefined}
               />
             ))}
           </tr>
@@ -157,7 +180,9 @@ const ReportCell: React.FC<{
   maxShare: number;
   /** 只给第一列：这一行能筛选时，标签变成按钮。 */
   onFilter?: (term: string) => void;
-}> = ({ column, value, row, columns, maxShare, onFilter }) => {
+  /** 只给第一列：这一行带 `pick` 时，标签变成按钮。 */
+  onPick?: (value: string) => void;
+}> = ({ column, value, row, columns, maxShare, onFilter, onPick }) => {
   const intl = useIntl();
   const right = 'flex min-w-0 items-center justify-end gap-2 font-mono';
   switch (column.kind) {
@@ -165,6 +190,9 @@ const ReportCell: React.FC<{
       const tag = row.muted ? null : ReportTableSort.tag(row, columns);
       const text = String(value ?? '');
       const term = row.filter;
+      const pick = row.pick;
+      const rowButton =
+        "min-w-0 cursor-pointer truncate appearance-none border-0 bg-transparent p-0 text-left font-[inherit] text-[13px] text-ink after:absolute after:inset-0 after:content-['']";
       return (
         <td className="flex min-w-0 items-center gap-2">
           {term && onFilter ? (
@@ -176,8 +204,12 @@ const ReportCell: React.FC<{
                   : intl.formatMessage({ id: 'report.table.filterThis' })
               }
               onClick={() => onFilter(term)}
-              className="min-w-0 cursor-pointer truncate appearance-none border-0 bg-transparent p-0 text-left font-[inherit] text-[13px] text-ink after:absolute after:inset-0 after:content-['']"
+              className={rowButton}
             >
+              {text}
+            </button>
+          ) : pick && onPick ? (
+            <button type="button" title={row.title} onClick={() => onPick(pick)} className={rowButton}>
               {text}
             </button>
           ) : (
@@ -235,16 +267,25 @@ const ReportCell: React.FC<{
       const tone = few ? 'text-muted' : stalls ? 'text-red' : column.baseline === undefined ? 'text-ink' : 'text-body';
       return <td className={Cx.join(right, tone)}>{`${(value * 100).toFixed(1)}%`}</td>;
     }
+    case 'split': {
+      const split = ReportTableSort.split(value);
+      return (
+        <td className={right}>
+          {split ? <VerdictSplitBar bot={split.bot} crawler={split.crawler} max={maxShare} /> : '—'}
+        </td>
+      );
+    }
     case 'share':
     case 'human': {
       const share = typeof value === 'number' ? value : 0;
       const low = column.kind === 'human' && share < 0.5;
       const width = column.kind === 'share' ? (maxShare > 0 ? Math.max(2, (share / maxShare) * 100) : 0) : share * 100;
+      const bar = low ? 'bg-amber' : column.crawlerTone ? 'bg-verdict-crawler' : 'bg-verdict-clean';
       return (
         <td className={Cx.join(right, low && 'text-amber')}>
           <span className="h-1.5 min-w-[30px] flex-auto rounded-full bg-line2">
             <span
-              className={Cx.join('block h-1.5 rounded-full', low ? 'bg-amber' : 'bg-verdict-clean')}
+              className={Cx.join('block h-1.5 rounded-full', bar)}
               style={{ width: `${Math.round(width)}%` }}
             />
           </span>
@@ -278,8 +319,15 @@ class ReportTableSort {
 
   static number(value: CellValue): number {
     if (typeof value === 'number') return value;
-    if (value && typeof value === 'object') return value.cur;
+    const split = ReportTableSort.split(value);
+    if (split) return split.bot + split.crawler;
+    if (value && typeof value === 'object' && 'cur' in value) return value.cur;
     return -1;
+  }
+
+  /** `split` 列的值（别的形状给 null）。 */
+  static split(value: CellValue): SplitValue | null {
+    return value && typeof value === 'object' && 'bot' in value ? value : null;
   }
 
   /** 真人占比 < 50% 优先于样本太小（前者是这一行有问题，后者只是数太少）。 */
@@ -303,7 +351,7 @@ class ReportTableSort {
 
   /** `▲ 12%` / `▼ 8%`，不上色（设计稿 04 / 12.1：涨跌本身不是好坏）；上一周期为 0 → `new`。 */
   static delta(intl: IntlShape, value: CellValue): string {
-    if (!value || typeof value !== 'object') return '—';
+    if (!value || typeof value !== 'object' || !('cur' in value)) return '—';
     if (value.prev === 0) return value.cur > 0 ? intl.formatMessage({ id: 'report.table.delta.new' }) : '—';
     const change = (value.cur - value.prev) / value.prev;
     if (Math.abs(change) < 0.005) return '0%';

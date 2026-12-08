@@ -9,7 +9,8 @@ import { LoadFailedNotice } from '@/components/LoadFailedNotice';
 import { ReportHeader } from '@/components/ReportHeader';
 import { SiteNotFound } from '@/components/SiteNotFound';
 import { ReportLabels } from '@/core/report/report-labels';
-import { ReportSearch, type ReportSearchState } from '@/core/report/report-search';
+import { QualitySearch, type QualitySearchState } from '@/core/report/quality-search';
+import { ReportSearch } from '@/core/report/report-search';
 import { SitePages } from '@/core/site/site-pages';
 import ReportCard from '@/pages/SiteReport/ReportCard';
 import { ReportSections } from '@/pages/SiteReport/report-sections';
@@ -21,11 +22,12 @@ import type { ReportData, ReportKind } from '@/stores/report';
  * 四个报表因同一个原因变化，所以是同一个页面，只是区块不同，见 `report-sections`）。
  *
  * 状态：加载中骨架 · 加载失败 + 重试 · 11a 还没有数据（不带筛选、这段时间一个访客都没有）·
- * 11d 筛选没匹配（带筛选、没有真人访问）· 有数据。周期与筛选在地址里（`ReportSearch`），侧栏切报表时原样带过去。
+ * 11d 筛选没匹配（带筛选、没有真人访问）· 有数据。周期与筛选在地址里（`ReportSearch`），侧栏切报表时原样带过去；
+ * 14 另有 14.4 Pages 的爬虫胶囊 `?crawler=`（`QualitySearch`，只属于那张卡片，侧栏不带走）。
  */
 const SiteReport = observer(({ kind }: { kind: ReportKind }) => {
   const { siteId } = useParams({ strict: false }) as { siteId: string };
-  const search = useSearch({ strict: false }) as ReportSearchState;
+  const search = useSearch({ strict: false }) as QualitySearchState;
   const navigate = useNavigate();
   const intl = useIntl();
   const { report, sites } = useStores();
@@ -34,16 +36,18 @@ const SiteReport = observer(({ kind }: { kind: ReportKind }) => {
   const days = ReportSearch.days(search);
   const filters = ReportSearch.filters(search);
   const filterKey = filters.join('\n');
+  // 14.4 Pages 的爬虫胶囊只属于 14；别的报表的路由不认 `crawler`，这里也不读
+  const crawler = kind === 'quality' ? QualitySearch.crawler(search) : null;
 
   useEffect(() => {
-    void report.load(kind, siteId, { days, filters });
-  }, [kind, siteId, days, filterKey]);
+    void report.load(kind, siteId, { days, filters }, crawler);
+  }, [kind, siteId, days, filterKey, crawler]);
   useEffect(() => () => report.dispose(), []);
 
   if (sites.loaded && !site) return <SiteNotFound />;
 
   // 只改地址：数据由上面的 effect 跟着地址重新拉（返回 / 前进也一样）
-  const go = (next: ReportSearchState) => void navigate({ to: '.', search: next as never });
+  const go = (next: QualitySearchState) => void navigate({ to: '.', search: next as never });
   const data = report.status === 'ready' && report.data?.kind === kind ? report.data : null;
   const state = data ? SiteReportState.of(data, filters.length > 0) : null;
 
@@ -102,6 +106,7 @@ const SiteReport = observer(({ kind }: { kind: ReportKind }) => {
               key={section.id}
               section={section}
               onFilter={(term) => go(ReportSearch.withFilter(search, term))}
+              onLocal={(value) => go(QualitySearch.withCrawler(search, value))}
             />
           ))}
         </div>

@@ -221,6 +221,8 @@ export default {
   'report.head.network': '网络',
   'report.head.asn': 'ASN',
   'report.head.type': '类型',
+  // 判定名不翻译（设计稿 14.4 ZH.heads）
+  'report.head.botCrawler': 'bot / crawler',
 
   'report.view.all': '全部',
   'report.view.campaign': '活动',
@@ -235,6 +237,7 @@ export default {
   'report.view.crawlers': '爬虫',
   'report.view.reasons': '标记原因',
   'report.view.networks': '网络',
+  'report.view.pages': '页面',
 
   'report.value.unknown': '未知',
   'report.value.direct': '（直接访问）',
@@ -244,6 +247,7 @@ export default {
   'report.value.otherNetworks': '其他网络',
   'report.value.unknownNetwork': '未知网络',
   'report.value.dataCenter': '数据中心',
+  'report.value.otherPages': '其他页面',
 
   'report.pages.all': '全部页面',
   'report.pages.all.foot':
@@ -298,9 +302,24 @@ export default {
   'report.quality.byPage.foot': '浏览量。招来垃圾表单提交或爬取程序的页面排在前面。',
   'report.quality.byCountry.foot': '浏览量。',
   'report.quality.rest': '其余来自哪里',
-  'report.quality.crawlers.foot': '按名称列出自报身份的爬虫。隐藏名称的机器人见「标记原因」。',
+  'report.quality.crawlers.foot': '按名称列出自报身份的爬虫。隐藏名称的机器人见「标记原因」。点击一个爬虫，查看它抓取过的页面。',
   'report.quality.crawlers.empty.title': '这段时间没有爬虫',
-  'report.quality.crawlers.empty.text': '没有搜索引擎或其他自报身份的爬虫来过。',
+  'report.quality.crawlers.empty.text': '没有搜索引擎或其他自报身份的爬虫执行脚本。',
   'report.quality.reasons.foot': '判定为 bot 和 suspect 的浏览量。一次访问可能触发多个信号，所以各行加起来会超过总数。',
   'report.quality.networks.foot': '判定为 bot 和 suspect 的访问所在网络的运营方（以 Cloudflare 的识别为准）。',
+  // 14.4 Pages（2026-12-08，设计稿 AnalyticsReport 的 ZH.pages / ZH.empty）
+  'report.quality.pages.foot': '判定为 bot 和 crawler 的浏览量，按页面拆分。suspect 不计入，它可能是真人。',
+  'report.quality.pages.footOne': '{name} 在这段时间抓取的页面，按浏览量计。这个筛选只作用于这张卡片，上方的时间范围和筛选照常生效。',
+  'report.quality.pages.honest':
+    '只有执行了统计脚本的机器人和爬虫才会出现在这里。多数爬虫（包括 GPTBot 等 AI 爬虫）不执行脚本，所以这里不是全部的抓取；完整记录要看服务器日志。',
+  'report.quality.pages.chip': '爬虫：{name}',
+  'report.quality.pages.chipNote': '只作用于这张卡片，不是全站筛选',
+  'report.quality.pages.chipClear': '清除爬虫筛选（{name}）',
+  'report.quality.pages.pick': '查看 {name} 抓取过的页面（只作用于这张卡片）',
+  'report.quality.pages.empty.title': '这段时间没有机器人或爬虫执行脚本',
+  'report.quality.pages.empty.text':
+    '执行了统计脚本的机器人和爬虫会连同它们打开的页面出现在这里。多数爬虫不执行脚本，所以不会出现；要看它们，请查服务器日志。',
+  // 设计稿没画这一态，照 14c 的口气补的
+  'report.quality.pages.emptyOne.title': '{name} 在这段时间没有执行脚本',
+  'report.quality.pages.emptyOne.text': '换一个时间范围或筛选，或者清除爬虫筛选，查看全部机器人和爬虫。',
 } satisfies Record<keyof typeof en, string>;

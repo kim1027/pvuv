@@ -1,5 +1,6 @@
 //! 统计查询域：看板（04）用的概览、趋势、Top 页面、来源、流量质量；以及流量质量的明细（爬虫名字 · 被判原因 · 来源网络）——
-//! 明细 2026-12-04 起只给 14 Traffic quality（`report` 模块经 `StatsService::exclusion_breakdown` 调），04 收短后不再有自己的接口。
+//! 明细 2026-12-04 起只给 14 Traffic quality（`report` 模块经 `StatsService::exclusion_breakdown` 调），04 收短后不再有自己的接口；
+//! 2026-12-08 起另有 14.4 Pages（bot / crawler 打开了哪些页面，`StatsService::bot_pages`）。
 
 pub mod breakdown;
 pub mod controller;

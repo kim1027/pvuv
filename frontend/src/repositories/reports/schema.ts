@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { DailyPointSchema, ExclusionBreakdownSchema, QualityRowSchema } from '@/repositories/stats/schema';
+import { BotPagesSchema, DailyPointSchema, ExclusionBreakdownSchema, QualityRowSchema } from '@/repositories/stats/schema';
 
 /** 报表接口的响应形状（snake_case，与 `crates/uvmeter-server/src/modules/report/domain.rs` 一一对应）。 */
 
@@ -102,6 +102,8 @@ export const QualityReportSchema = z.object({
   by_page: z.array(HumanShareRowSchema),
   by_country: z.array(HumanShareRowSchema),
   breakdown: ExclusionBreakdownSchema,
+  /** 14.4 Pages（2026-12-08）；请求带了 `crawler` 时只有这个爬虫的页面。 */
+  bot_pages: BotPagesSchema,
 });
 export type QualityReport = z.infer<typeof QualityReportSchema>;
 

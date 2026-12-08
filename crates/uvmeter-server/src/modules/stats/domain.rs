@@ -195,11 +195,62 @@ pub struct NetworkRow {
     pub suspect_pageviews: i64,
 }
 
+/// 14.4 Pages：bot 与 crawler 打开了哪些页面（2026-12-08 用户「可以看下 bot 爬取的页面有哪些」，设计稿 14.4 Pages / 14d）。
+///
+/// 只算判定为 bot 或 crawler 的 pageview；suspect 不算（可能是真人，用户同日定）。前 5 页单列，其余并成最后一行「Other pages」，
+/// 与同一张卡的 Crawlers / Networks 同一条规则。
+#[derive(Debug, Clone, Serialize)]
+pub struct BotPages {
+    /// 卡片内的爬虫筛选（名录里的写法）；为 `Some` 时 `rows` 只有这个爬虫的浏览，`bot_pageviews` 恒 0、`mostly_from` 恒空。
+    pub crawler: Option<String>,
+    /// 按浏览量降序；`is_other` 的一行（有的话）在最后。
+    pub rows: Vec<BotPageRow>,
+}
+
+/// 14.4 Pages 的一行。
+#[derive(Debug, Clone, Serialize)]
+pub struct BotPageRow {
+    /// 是否为名次之外归并出来的「Other pages」行（这一行 `path` 为空）。
+    pub is_other: bool,
+    pub path: Option<String>,
+    pub bot_pageviews: i64,
+    pub crawler_pageviews: i64,
+    /// 这一页最大的单一来源（MOSTLY FROM）；「Other pages」与按爬虫筛选时为空。
+    pub mostly_from: Option<BotPageSource>,
+}
+
+/// MOSTLY FROM 的取值：bot 合起来算一个来源（bot 伪装成浏览器、没有名字，只写「bot」）；爬虫按 `CrawlerCatalog` 的名字，
+/// 名录外的（含 UA 归并的长尾）合成「Other crawlers」（`name = None`）。
+#[derive(Debug, Clone, Serialize)]
+pub struct BotPageSource {
+    /// `bot` 或 `crawler`（`Verdict::as_str`）。
+    pub verdict: &'static str,
+    /// 爬虫名；bot 与「Other crawlers」为 `None`。
+    pub name: Option<String>,
+}
+
 /// 仓储层的原始行：某个 User-Agent 的爬虫浏览量（名次之外的已归并，`user_agent` 为 `None`）。
 #[derive(Debug, Clone, FromQueryResult)]
 pub struct CrawlerUaRow {
     pub user_agent: Option<String>,
     pub pageviews: i64,
+}
+
+/// 仓储层的原始行：某一页上某个 User-Agent 的爬虫浏览量（14.4 Pages 算 MOSTLY FROM 用；名次之外的 UA 已归并为 `None`）。
+#[derive(Debug, Clone, FromQueryResult)]
+pub struct CrawlerPageUaRow {
+    pub path: String,
+    pub user_agent: Option<String>,
+    pub pageviews: i64,
+}
+
+/// 仓储层的原始行：某一页的 bot / crawler 浏览量（前几页单列，其余并成 `is_other` 的一行，`path` 为空）。
+#[derive(Debug, Clone, FromQueryResult)]
+pub struct BotPageCountRow {
+    pub is_other: bool,
+    pub path: Option<String>,
+    pub bot_pageviews: i64,
+    pub crawler_pageviews: i64,
 }
 
 /// 仓储层的原始行：某个信号位的命中次数。

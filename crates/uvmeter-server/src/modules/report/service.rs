@@ -3,7 +3,8 @@ use chrono::{DurationRound, Utc};
 use crate::http::error::ApiError;
 use crate::modules::auth::domain::User;
 use crate::modules::report::domain::{
-    AudienceReport, ChannelRow, DimensionRow, LiveReport, PagesReport, QualityReport, ReportQuery, SourcesReport, UnusualDayRow,
+    AudienceReport, ChannelRow, DimensionRow, LiveReport, PagesReport, QualityQuery, QualityReport, ReportQuery, SourcesReport,
+    UnusualDayRow,
 };
 use crate::modules::report::filter::{FilterDimension, ReportScope};
 use crate::modules::report::live_cache::LiveCache;
@@ -116,16 +117,19 @@ impl ReportService {
         })
     }
 
-    pub async fn quality(&self, user: &User, site_id: &str, query: &ReportQuery) -> Result<QualityReport, ApiError> {
-        let scope = self.scope(user, site_id, query).await?;
+    pub async fn quality(&self, user: &User, site_id: &str, query: &QualityQuery) -> Result<QualityReport, ApiError> {
+        // 参数先于归属校验（同 `scope`）：非法的爬虫名不必查库
+        let crawler = query.crawler()?;
+        let scope = self.scope(user, site_id, &query.report()).await?;
         let window = scope.event_window();
-        let (verdicts, daily, by_source, by_page, by_country, breakdown) = tokio::try_join!(
+        let (verdicts, daily, by_source, by_page, by_country, breakdown, bot_pages) = tokio::try_join!(
             self.stats.quality(&window),
             self.stats.daily(&window),
             self.reports.human_share_by(&scope, FilterDimension::Source),
             self.reports.human_share_by_page(&scope),
             self.reports.human_share_by(&scope, FilterDimension::Country),
             self.stats_service.exclusion_breakdown(&window),
+            self.stats_service.bot_pages(&window, crawler),
         )?;
         let judged = self.unusual.judge(&daily);
         let unusual_days = self
@@ -139,6 +143,7 @@ impl ReportService {
             by_page,
             by_country,
             breakdown,
+            bot_pages,
         })
     }
 

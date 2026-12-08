@@ -14,7 +14,7 @@ import type {
   ReportTotals,
   SourcesReport,
 } from '@/repositories/reports/schema';
-import type { DailyPoint, QualityRow } from '@/repositories/stats/schema';
+import type { BotPageRow, BotPageSource, BotPages, DailyPoint, QualityRow } from '@/repositories/stats/schema';
 import type { ReportData } from '@/stores/report';
 
 /** 一个区块里的一个 tab（没有 tab 的区块只有一个 view）。 */
@@ -24,8 +24,22 @@ export interface ReportView {
   columns: ReportColumn[];
   rows: ReportTableRow[];
   foot: string;
+  /** 脚注下的「诚实边界」一句（蓝色信息图标，KitV2 11；14.4 Pages：只看得到执行了脚本的 bot / 爬虫）。 */
+  honest?: string;
   /** 这个 view 没有行时画的说明（设计稿 12a / 12b / 14b）；不给就说一句通用的「这段时间里没有」。`label` 是设计稿编号，不译。 */
   empty?: { label: string; title: string; text: string; code?: string };
+}
+
+/**
+ * 卡片内的筛选（14.4 Pages 的爬虫胶囊，2026-12-08 设计稿 14d）：只作用于这张卡片的一个 view，不是 W3 筛选。
+ * 带 `pick` 的行（Crawlers 的一行）选中一个值，卡片切到 `view` 并在页签下方出胶囊；点胶囊清掉、仍停在 `view`。
+ * 选中的值在地址里（`QualitySearch`），这里只给画胶囊要的字。
+ */
+export interface LocalFilter {
+  /** 胶囊作用于哪个 view（14.4 → `pages`）。 */
+  view: string;
+  /** 已选中时胶囊上的字、旁边常驻的说明、按钮的读屏名；null = 没选。 */
+  chip: { label: string; note: string; clearLabel: string } | null;
 }
 
 /**
@@ -34,7 +48,7 @@ export interface ReportView {
  * 这一种画法没人用了也一起删（设计稿留着它的渲染分支备用；代码不留死代码，广告防护上线时照新设计稿再加）。
  */
 export type ReportSection =
-  | { kind: 'table'; id: string; title: string; wide: boolean; views: ReportView[] }
+  | { kind: 'table'; id: string; title: string; wide: boolean; views: ReportView[]; local?: LocalFilter }
   | { kind: 'verdicts'; id: string; title: string; wide: true; verdicts: QualityRow[]; daily: DailyPoint[] };
 
 /**
@@ -46,6 +60,8 @@ export type ReportSection =
  * 与设计稿不同的地方（2026-12-04 第 2 期，回写设计稿）：
  * - 11.4 外链、14.2 异常日、14.4 三栏的行**不能点成筛选**：外链 / 天 / 信号 / 网络 / 爬虫都不是访问级的维度，
  *   放进跨报表的筛选里 11–13 会全空（系统设计 §6.1 只给 14 用的 `flag` / `network` 先不做）。
+ *   2026-12-08 起 14.4 Crawlers 的行改为选中卡片内的爬虫胶囊、切到 Pages（`LocalFilter`，设计稿 14d），仍不是 W3 筛选；
+ *   Why flagged / Networks / Pages 的行不能点（设计稿同日对齐了这一条）。
  * - 14.4 Networks 没有 HUMAN SHARE 列：明细只统计 bot / suspect，没有「这个网络的真人浏览」；换成「是不是数据中心」。
  * - 13.3 不展开浏览器 / 系统的版本（设计稿「Open a browser for its versions」）：访问表没有版本列，以后要再加。
  * - 13.2 / 13.3 / 13.4 / 13.5 只列有真人访客的行（这几张表没有 HUMAN SHARE 列，0 个真人的行只是噪音）。
@@ -355,6 +371,19 @@ export class ReportSections {
       empty: clean,
     });
     const crawlerTotal = report.breakdown.crawlers.reduce((sum, row) => sum + row.pageviews, 0);
+    // 14.4 的 Crawlers / Pages 空了画哪一种（设计稿 `emptyOn` 与 `sec.empty`）：这段时间一条都没被标记 → 14b Nothing flagged；
+    // 有标记、只是没有爬虫 / 没有 bot 与爬虫执行脚本 → 各自的 14b No crawlers / 14c。原来 Crawlers 空了一律画 14b No crawlers。
+    const flagged = report.verdicts.some((row) => row.verdict !== 'clean' && row.pageviews > 0);
+    const noCrawlers = {
+      label: '14b No crawlers',
+      title: t({ id: 'report.quality.crawlers.empty.title' }),
+      text: t({ id: 'report.quality.crawlers.empty.text' }),
+    };
+    const noScriptBots = {
+      label: '14c Pages · no bot ran the script',
+      title: t({ id: 'report.quality.pages.empty.title' }),
+      text: t({ id: 'report.quality.pages.empty.text' }),
+    };
     return [
       { kind: 'verdicts', id: '14.1', title: t({ id: 'report.quality.verdicts' }), wide: true, verdicts: report.verdicts, daily: report.daily },
       ReportSections.table('14.2', t({ id: 'report.quality.unusual' }), true, {
@@ -413,79 +442,174 @@ export class ReportSections {
           t({ id: 'report.quality.byCountry.foot' }),
         ),
       ]),
-      ReportSections.table('14.4', t({ id: 'report.quality.rest' }), true, [
-        {
-          key: 'crawlers',
-          label: t({ id: 'report.view.crawlers' }),
-          columns: [
-            { head: t({ id: 'report.head.crawler' }), kind: 'label', width: 'minmax(0,1.2fr)' },
-            { head: t({ id: 'report.head.who' }), kind: 'txt', width: 'minmax(0,1.2fr)' },
-            { head: t({ id: 'report.head.pageviews' }), kind: 'n', width: '100px' },
-            { head: t({ id: 'report.head.share' }), kind: 'share', width: 'minmax(140px,1.4fr)' },
-          ],
-          rows: report.breakdown.crawlers.map((row) => ({
-            key: row.name ?? '(other)',
-            muted: row.name === null,
-            cells: [
-              row.name ?? t({ id: 'report.value.otherCrawlers' }),
-              row.operator ?? t({ id: 'report.value.crawlerOperatorUnknown' }),
-              row.pageviews,
-              ReportSections.ratio(row.pageviews, crawlerTotal),
+      ReportSections.table(
+        '14.4',
+        t({ id: 'report.quality.rest' }),
+        true,
+        [
+          {
+            key: 'crawlers',
+            label: t({ id: 'report.view.crawlers' }),
+            columns: [
+              { head: t({ id: 'report.head.crawler' }), kind: 'label', width: 'minmax(0,1.2fr)' },
+              { head: t({ id: 'report.head.who' }), kind: 'txt', width: 'minmax(0,1.2fr)' },
+              { head: t({ id: 'report.head.pageviews' }), kind: 'n', width: '100px' },
+              // 占比条用 crawler 色（2026-12-08 设计稿：判定色是数据，青色会被读成「真人」）
+              { head: t({ id: 'report.head.share' }), kind: 'share', width: 'minmax(140px,1.4fr)', crawlerTone: true },
             ],
-          })),
-          foot: t({ id: 'report.quality.crawlers.foot' }),
-          empty: {
-            label: '14b No crawlers',
-            title: t({ id: 'report.quality.crawlers.empty.title' }),
-            text: t({ id: 'report.quality.crawlers.empty.text' }),
-          },
-        },
-        {
-          key: 'reasons',
-          label: t({ id: 'report.view.reasons' }),
-          columns: [
-            { head: t({ id: 'report.head.signal' }), kind: 'label', width: 'minmax(0,1fr)' },
-            { head: t({ id: 'report.head.meaning' }), kind: 'txt', width: 'minmax(0,2fr)' },
-            { head: t({ id: 'report.head.pageviews' }), kind: 'n', width: '100px' },
-          ],
-          rows: report.breakdown.signals.map((row) => {
-            const look = SignalMeta.of(row.signal);
-            return {
-              key: row.signal,
+            rows: report.breakdown.crawlers.map((row) => ({
+              key: row.name ?? '(other)',
+              muted: row.name === null,
+              // 叫得出名字的一行点了看它抓了哪些页（14d）；「Other crawlers」不是一个爬虫，不能点
+              pick: row.name ?? undefined,
+              title: row.name === null ? undefined : t({ id: 'report.quality.pages.pick' }, { name: row.name }),
               cells: [
-                row.hard ? t({ id: 'report.value.alwaysBot' }, { signal: look.name }) : look.name,
-                look.help || null,
-                row.bot_pageviews + row.suspect_pageviews,
+                row.name ?? t({ id: 'report.value.otherCrawlers' }),
+                row.operator ?? t({ id: 'report.value.crawlerOperatorUnknown' }),
+                row.pageviews,
+                ReportSections.ratio(row.pageviews, crawlerTotal),
               ],
-            };
-          }),
-          foot: t({ id: 'report.quality.reasons.foot' }),
-          empty: clean,
-        },
-        {
-          key: 'networks',
-          label: t({ id: 'report.view.networks' }),
-          columns: [
-            { head: t({ id: 'report.head.network' }), kind: 'label', width: 'minmax(0,1.6fr)' },
-            { head: t({ id: 'report.head.asn' }), kind: 'txt', width: '100px' },
-            { head: humanHeads.notHuman, kind: 'n', width: '100px' },
-            { head: t({ id: 'report.head.type' }), kind: 'txt', width: '110px' },
-          ],
-          rows: report.breakdown.networks.map((row) => ({
-            key: row.is_other ? '(other)' : `AS${row.asn ?? '?'}`,
-            muted: row.is_other,
-            cells: [
-              row.is_other ? t({ id: 'report.value.otherNetworks' }) : (row.as_organization ?? t({ id: 'report.value.unknownNetwork' })),
-              row.asn === null || row.is_other ? null : `AS${row.asn}`,
-              row.bot_pageviews + row.suspect_pageviews,
-              row.datacenter ? t({ id: 'report.value.dataCenter' }) : null,
+            })),
+            foot: t({ id: 'report.quality.crawlers.foot' }),
+            empty: flagged ? noCrawlers : clean,
+          },
+          {
+            key: 'reasons',
+            label: t({ id: 'report.view.reasons' }),
+            columns: [
+              { head: t({ id: 'report.head.signal' }), kind: 'label', width: 'minmax(0,1fr)' },
+              { head: t({ id: 'report.head.meaning' }), kind: 'txt', width: 'minmax(0,2fr)' },
+              { head: t({ id: 'report.head.pageviews' }), kind: 'n', width: '100px' },
             ],
-          })),
-          foot: t({ id: 'report.quality.networks.foot' }),
-          empty: clean,
-        },
-      ]),
+            rows: report.breakdown.signals.map((row) => {
+              const look = SignalMeta.of(row.signal);
+              return {
+                key: row.signal,
+                cells: [
+                  row.hard ? t({ id: 'report.value.alwaysBot' }, { signal: look.name }) : look.name,
+                  look.help || null,
+                  row.bot_pageviews + row.suspect_pageviews,
+                ],
+              };
+            }),
+            foot: t({ id: 'report.quality.reasons.foot' }),
+            empty: clean,
+          },
+          {
+            key: 'networks',
+            label: t({ id: 'report.view.networks' }),
+            columns: [
+              { head: t({ id: 'report.head.network' }), kind: 'label', width: 'minmax(0,1.6fr)' },
+              { head: t({ id: 'report.head.asn' }), kind: 'txt', width: '100px' },
+              { head: humanHeads.notHuman, kind: 'n', width: '100px' },
+              { head: t({ id: 'report.head.type' }), kind: 'txt', width: '110px' },
+            ],
+            rows: report.breakdown.networks.map((row) => ({
+              key: row.is_other ? '(other)' : `AS${row.asn ?? '?'}`,
+              muted: row.is_other,
+              cells: [
+                row.is_other
+                  ? t({ id: 'report.value.otherNetworks' })
+                  : (row.as_organization ?? t({ id: 'report.value.unknownNetwork' })),
+                row.asn === null || row.is_other ? null : `AS${row.asn}`,
+                row.bot_pageviews + row.suspect_pageviews,
+                row.datacenter ? t({ id: 'report.value.dataCenter' }) : null,
+              ],
+            })),
+            foot: t({ id: 'report.quality.networks.foot' }),
+            empty: clean,
+          },
+          ReportSections.botPages(report.bot_pages, flagged ? noScriptBots : clean),
+        ],
+        ReportSections.crawlerChip(report.bot_pages.crawler),
+      ),
     ];
+  }
+
+  /**
+   * 14.4 Pages（2026-12-08 用户「可以看下 bot 爬取的页面有哪些」，设计稿 14.4 Pages / 14d）：bot + crawler 浏览量按页，suspect 不算。
+   * 没有爬虫胶囊：PAGE · PAGEVIEWS · BOT / CRAWLER · MOSTLY FROM；有胶囊：PAGE · PAGEVIEWS · SHARE（这个爬虫的浏览里占多少，crawler 色），
+   * 两色条与 MOSTLY FROM 只会重复胶囊。两种都不标 FEW VISITS（那是说真人样本太少；一页被爬 6 次不是「访问少」），行都不能点
+   * （页面不是 W3 筛选；11 Pages 只算真人，点过去看到的不是 bot 干了什么）。诚实边界两种都写。
+   * @param empty 不带胶囊、一行都没有时画什么（14c；这段时间一条都没被标记时是 14b Nothing flagged，同设计稿 `sec.empty`）
+   */
+  private static botPages(pages: BotPages, empty: NonNullable<ReportView['empty']>): ReportView {
+    const t = ReportSections.t;
+    const head = { page: ReportSections.pageColumn(), pageviews: t({ id: 'report.head.pageviews' }) };
+    const base = { key: 'pages', label: t({ id: 'report.view.pages' }), honest: t({ id: 'report.quality.pages.honest' }) };
+    const page = (row: BotPageRow) => row.path ?? t({ id: 'report.value.otherPages' });
+    const key = (row: BotPageRow) => row.path ?? '(other)';
+    const name = pages.crawler;
+    if (name === null) {
+      return {
+        ...base,
+        columns: [
+          { ...head.page, width: 'minmax(0,1.6fr)' },
+          { head: head.pageviews, kind: 'n', width: '100px' },
+          { head: t({ id: 'report.head.botCrawler' }), kind: 'split', width: 'minmax(150px,1.4fr)' },
+          { head: t({ id: 'report.head.mostlyFrom' }), kind: 'txt', width: 'minmax(0,1fr)' },
+        ],
+        rows: pages.rows.map((row) => ({
+          key: key(row),
+          muted: row.is_other,
+          title: row.path ?? undefined,
+          cells: [
+            page(row),
+            row.bot_pageviews + row.crawler_pageviews,
+            { bot: row.bot_pageviews, crawler: row.crawler_pageviews },
+            ReportSections.mostlyFrom(row.mostly_from),
+          ],
+        })),
+        foot: t({ id: 'report.quality.pages.foot' }),
+        empty,
+      };
+    }
+    const total = pages.rows.reduce((sum, row) => sum + row.crawler_pageviews, 0);
+    return {
+      ...base,
+      columns: [
+        { ...head.page, width: 'minmax(0,1.6fr)' },
+        { head: head.pageviews, kind: 'n', width: '100px' },
+        { head: t({ id: 'report.head.share' }), kind: 'share', width: 'minmax(140px,1.6fr)', crawlerTone: true },
+      ],
+      rows: pages.rows.map((row) => ({
+        key: key(row),
+        muted: row.is_other,
+        title: row.path ?? undefined,
+        cells: [page(row), row.crawler_pageviews, ReportSections.ratio(row.crawler_pageviews, total)],
+      })),
+      foot: t({ id: 'report.quality.pages.footOne' }, { name }),
+      // 设计稿没有这一态：胶囊只从有浏览的 Crawlers 行点出来，只有换了周期 / 筛选或手改地址才会空
+      empty: {
+        label: '14d Pages · one crawler, no pages',
+        title: t({ id: 'report.quality.pages.emptyOne.title' }, { name }),
+        text: t({ id: 'report.quality.pages.emptyOne.text' }),
+      },
+    };
+  }
+
+  /** 14.4 的卡片内筛选：胶囊作用于 Pages；`crawler` 是后端回的（名录里的写法），没有就不出胶囊。 */
+  private static crawlerChip(crawler: string | null): LocalFilter {
+    const t = ReportSections.t;
+    if (crawler === null) return { view: 'pages', chip: null };
+    return {
+      view: 'pages',
+      chip: {
+        label: t({ id: 'report.quality.pages.chip' }, { name: crawler }),
+        note: t({ id: 'report.quality.pages.chipNote' }),
+        clearLabel: t({ id: 'report.quality.pages.chipClear' }, { name: crawler }),
+      },
+    };
+  }
+
+  /**
+   * MOSTLY FROM：bot 只写「bot」（判定名不翻译；bot 伪装成浏览器、没有名字；2026-12-08 设计稿 OPEN 22 按建议，不带网络）；
+   * 爬虫写名录里的名字；名录外的写「Other crawlers」。
+   */
+  private static mostlyFrom(source: BotPageSource | null): string | null {
+    if (source === null) return null;
+    if (source.verdict === 'bot') return 'bot';
+    return source.name ?? ReportSections.t({ id: 'report.value.otherCrawlers' });
   }
 
   /** 带 HUMAN SHARE 的维度表（12.2、12.3、13.1）；`totals` 给了就多一列 SHARE。 */
@@ -567,8 +691,14 @@ export class ReportSections {
     return value === null ? ReportSections.t({ id: 'report.value.unknown' }) : ReportLabels.value(dimension, value);
   }
 
-  private static table(id: string, title: string, wide: boolean, views: ReportView | ReportView[]): ReportSection {
-    return { kind: 'table', id, title, wide, views: Array.isArray(views) ? views : [views] };
+  private static table(
+    id: string,
+    title: string,
+    wide: boolean,
+    views: ReportView | ReportView[],
+    local?: LocalFilter,
+  ): ReportSection {
+    return { kind: 'table', id, title, wide, views: Array.isArray(views) ? views : [views], local };
   }
 
   private static ratio(part: number, whole: number): number {

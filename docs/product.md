@@ -18,3 +18,5 @@
   定位改为「只算真人的网站统计 + 转化追踪」（英文首页主词 web analytics and conversion tracking，中文 网站流量统计 + 自定义转化分析）。
   功能上线时再出设计稿、重新选词。产品内部（代码、系统设计）照常保留这项规划。
 - 看板「Traffic quality」下方三栏（2026-12-03）：爬虫按名字（`uvmeter-core` 的 `CrawlerCatalog`）· 被判原因（`BotFlags` 各位）· 来源网络（ASN）；bot 不给名字。
+  2026-12-08 起 14 的这张卡多一栏 Pages：判定为 bot 或 crawler 的浏览量按页面（suspect 不算），可按一个爬虫只看它的页面（卡片内筛选，不是全站筛选）；
+  卡片上写明只看得到执行了脚本的 bot / 爬虫（口径与实现见 `docs/design/2026-12-04-site-reports.md` §19）。

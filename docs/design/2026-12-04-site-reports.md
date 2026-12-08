@@ -256,7 +256,7 @@ SDK 的会话在 30 分钟无操作、跨 UTC 自然日、或带新 UTM 时结�
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET | `reports/pages` · `reports/sources` · `reports/audience` · `reports/quality` | `period_days`、`filter`；返回该页各区块 |
+| GET | `reports/pages` · `reports/sources` · `reports/audience` · `reports/quality` | `period_days`、`filter`；返回该页各区块。`quality` 另收 `crawler`（14.4 Pages 的卡片内筛选，见 §19） |
 | GET | `reports/goals` | `period_days`、`filter`、`goal_id`、`by`(channel\|source\|campaign\|landing_page)、`credit`(visit\|first)；返回 tiles、daily、breakdown、not_counted、seen_events |
 | GET · POST · PATCH · DELETE | `goals` · `goals/{goal_id}` | 规则 CRUD（GET 列表、POST 新建、PATCH 改名 / 规则 / 收入，类型不能改）；重名 → 40041 `ERR_GOAL_NAME_TAKEN`，找不到 → 40441 |
 | GET | `events/seen` · `pages/seen?pattern=` | M4 / 15c / M4a 的候选 |
@@ -485,3 +485,36 @@ SEO 再改，并且与 Goals 同版上线；其它公开页零差异。
 - 公开接口 `GET /api/tools/channel?url=`（`modules/tool`，不要登录、不读库）：`PageUrl::parse` → `ChannelClassifier`（`referrer_host` 恒空），
   回 `{ channel, medium_known, medium_suggestion }`；`url` 解析不出主机或超过 2048 字节回业务错误 `40051 ERR_TOOL_URL_INVALID`。
 - 单元测试：仓库禁自由函数（`#[test]` 函数也算），渠道用例写成 `ChannelClassifier` 方法上的文档测试，`cargo test -p uvmeter-core` 会跑。
+
+## 19. 14.4 Pages：bot 与爬虫打开了哪些页面（2026-12-08，已实现）
+
+起因：用户「关于数据分析里面，加上 1. 可以看下 bot 爬取的页面有哪些」；设计稿（AnalyticsReport 14.4 Pages / 14c / 14d、KitV2 11）用户「可以」，
+Design notes OPEN 20–23 全按建议。
+
+**口径**：`t_events` 里 `event = pageview`、`verdict IN ('bot', 'crawler')`（suspect 不算，可能是真人），按 `path` 分组；时间范围与 W3 筛选照常作用
+（同 14 的其他区块，经 `EventWindow` 的会话子查询）。前 5 页单列 + 「Other pages」一行（与同一张卡的 Crawlers / Networks 同一条规则）。
+
+**列**：PAGE · PAGEVIEWS（bot + crawler）· BOT / CRAWLER（两色条 + 「bot / crawler」两个数，不可排序）· MOSTLY FROM。MOSTLY FROM = 这一页最大的单一来源：
+bot 合起来算一个、只写「bot」（OPEN 22：不带网络）；爬虫写 `CrawlerCatalog` 认出的名字；名录外的（含 UA 归并出的长尾）写「Other crawlers」，
+它的量 = 这一页 crawler 总数减去认出名字的部分。同票按 bot → 名字升序 → Other crawlers。不标 FEW VISITS；行不能点。
+
+**卡片内的爬虫筛选**（14d）：Crawlers 一栏点一个叫得出名字的爬虫 → 切到 Pages、页签下出胶囊「Crawler is X ✕」+ 常驻「This card only · not a site-wide filter」；
+点胶囊清掉，仍停在 Pages。列变成 PAGE · PAGEVIEWS · SHARE（占这个爬虫浏览的比例，crawler 色）。选中的爬虫在地址栏 `?crawler=<名字>`（OPEN 21，同 15 的页签）：
+刷新不丢；切周期 / 去筛选时保留；侧栏切到别的报表不带走（侧栏只认周期与 W3 筛选）。它**不是** W3 筛选：爬虫是事件级的，放进 W3 会让 11–13 全空（§13 第 1 条）。
+Crawlers 的占比条同日改成 crawler 色；Why flagged / Networks / Pages 的行不能点。
+
+**实现**：
+- 接口：挂在 `GET reports/quality` 上，多收 `crawler`、多回 `bot_pages`（不另开端点）：照 15 的页签——页面状态在地址里、跟着整页一个请求（§6.2），
+  前端只换爬虫时静默重拉（`ReportStore.load` 判断「只差爬虫」就不回加载态）。响应
+  `bot_pages: { crawler: string | null, rows: [{ is_other, path, bot_pageviews, crawler_pageviews, mostly_from: { verdict: "bot" | "crawler", name } | null }] }`；
+  带 `crawler` 时 `bot_pageviews` 恒 0、`mostly_from` 恒空，`crawler` 回名录里的写法。
+- `crawler` 校验：`QualityQuery::crawler` 在 `CrawlerCatalog::entries()` 里按名字找（不分大小写；不加到 core 上，免得为浏览器用不到的查找重编入库的 wasm），只认名录里的名字（「Other crawlers」不是一个爬虫，那一行不能点）；认不出回 `ERR_COMMON_INVALID`
+  （同 `ReportFilter::parse` 对未知维度的处理），前端显示「加载失败」。空串当没给。
+- 查询（`StatsRepository`）：`bot_page_counts`（按页计数 + 前 5 / 其他，精确）；不筛爬虫时再对这 5 页跑 `crawler_page_user_agents`（「页 × UA」，
+  与 Crawlers 的 `crawler_user_agents` 共用 `crawler_ua_query`，同一个 500 条 UA 上限、长尾归并成 NULL）算 MOSTLY FROM。筛爬虫时先取整站爬虫 UA，
+  在 `BreakdownAssembler::user_agents_of` 里用名录挑出这个爬虫的 UA，再 `bot_page_counts(window, Some(uas))`——名录的子串匹配只有 core 一份，不在 SQL 里重写；
+  归并掉的长尾认不出名字，所以筛选后的合计与 Crawlers 那一行相等。「前 N + 其他」抽成 `StatsRepository::top_with_other`，Networks 与 Pages 共用。
+- 不放进 `StatsService::exclusion_breakdown`：那个也给 14.2 每个异常日各跑一遍，页面用不上；单独的 `StatsService::bot_pages`。
+- 空状态：一条都没被标记 → 14b Nothing flagged（Crawlers 同步改成这样，原来一律是 No crawlers）；有标记但没有 bot / 爬虫执行脚本 → 14c；
+  按爬虫筛选后一页都没有（换了周期 / 筛选或手改地址才会出现，设计稿没画）→ 「X didn’t run the script in this period」。
+- 14b No crawlers 的正文由「visited」改成「ran the script」（OPEN 23，中英同批）。

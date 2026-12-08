@@ -58,8 +58,15 @@ export class ReportsRepository extends BaseRepository {
     return this.http.get(ReportsApi.of(siteId, 'audience'), { params: ReportsApi.params(params), schema: AudienceReportSchema });
   }
 
-  quality(siteId: string, params: ReportParams): Promise<HttpResponse<QualityReport>> {
-    return this.http.get(ReportsApi.of(siteId, 'quality'), { params: ReportsApi.params(params), schema: QualityReportSchema });
+  /**
+   * 14 Traffic quality。
+   * @param crawler 14.4 Pages 的卡片内爬虫筛选（名录里的名字）；null = 不筛。只作用于 `bot_pages`，不是 W3 筛选
+   */
+  quality(siteId: string, params: ReportParams, crawler: string | null): Promise<HttpResponse<QualityReport>> {
+    return this.http.get(ReportsApi.of(siteId, 'quality'), {
+      params: { ...ReportsApi.params(params), crawler: crawler ?? undefined },
+      schema: QualityReportSchema,
+    });
   }
 
   /** W4：不受周期与筛选影响，不带参数。 */
