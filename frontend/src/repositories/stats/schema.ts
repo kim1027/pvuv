@@ -23,21 +23,6 @@ export const DailyPointSchema = z.object({
 });
 export type DailyPoint = z.infer<typeof DailyPointSchema>;
 
-export const PageRowSchema = z.object({
-  hostname: z.string(),
-  path: z.string(),
-  pageviews: z.number(),
-  visitors: z.number(),
-});
-export type PageRow = z.infer<typeof PageRowSchema>;
-
-export const SourceRowSchema = z.object({
-  source: z.string(),
-  pageviews: z.number(),
-  visitors: z.number(),
-});
-export type SourceRow = z.infer<typeof SourceRowSchema>;
-
 /** 判定取值：与 `uvmeter-core` 的 `Verdict`（snake_case 序列化）一致。 */
 export const VerdictSchema = z.enum(['clean', 'suspect', 'bot', 'crawler']);
 export type Verdict = z.infer<typeof VerdictSchema>;

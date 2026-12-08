@@ -199,11 +199,18 @@ impl App {
         let stats_repository = StatsRepository::new(self.db.clone());
         let stats = StatsService::new(sites.clone(), stats_repository.clone());
         let report_repository = ReportRepository::new(self.db.clone());
-        let reports = ReportService::new(sites.clone(), report_repository.clone(), stats_repository.clone(), stats.clone());
         let free_beta = FreeBeta::new(&self.config.billing);
         let rule_limit = RuleLimit::new(free_beta);
         let goal_repository = GoalRepository::new(self.db.clone(), self.ids.clone());
         let goal_report_repository = GoalReportRepository::new(self.db.clone());
+        let reports = ReportService::new(
+            sites.clone(),
+            report_repository.clone(),
+            stats_repository.clone(),
+            stats.clone(),
+            goal_repository.clone(),
+            goal_report_repository.clone(),
+        );
         let goals = GoalService::new(
             sites.clone(),
             goal_repository.clone(),

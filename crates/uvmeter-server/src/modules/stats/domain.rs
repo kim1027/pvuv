@@ -122,23 +122,6 @@ pub struct TrendDay {
     pub unusual: bool,
 }
 
-/// Top 页面。
-#[derive(Debug, Clone, Serialize, FromQueryResult)]
-pub struct PageRow {
-    pub hostname: String,
-    pub path: String,
-    pub pageviews: i64,
-    pub visitors: i64,
-}
-
-/// 来源：有 utm_source 用它，否则用来源域名，都没有（或站内跳转）记为 `(direct)`。
-#[derive(Debug, Clone, Serialize, FromQueryResult)]
-pub struct SourceRow {
-    pub source: String,
-    pub pageviews: i64,
-    pub visitors: i64,
-}
-
 /// 流量质量：各判定的浏览量。
 #[derive(Debug, Clone, Serialize, FromQueryResult)]
 pub struct QualityRow {

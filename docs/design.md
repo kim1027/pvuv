@@ -29,6 +29,12 @@
   `SidebarV2` 改成三段（顶部 / 底部固定、YOUR SITES 单独滚动）+ 树线 + 当前站点置顶 + 10 个站点起的「Find a site」+ 矮窗口一行套餐块；
   评审板 `SidebarStates`（7 个状态并排：1 个站点 · 12 个站点 · 查找中 · 长站点名 · 中文无匹配 · 浅色矮窗口 · All sites 矮窗口）；
   `KitV2` 12（新令牌 `navOn`、原子 NavRow、树线、三段滚动区）与 12b（筛选框、一行套餐块）；PROTOTYPE 面板新组 SIDEBAR (W0)。
+  2026-12-08 04 Overview 与 11 Pages 按站长要看的重画（用户「overview 展示的数据，不是我想看的…」「page 页面，列了全部的页面…」→
+  「浏览量可以一起保留， pages 默认打开增长的，收进更多」→「确认」，设计稿 `1796717035-fef6`；Notes OPEN 36–38 按建议关闭后为 `1796722419-c264`）：
+  `DashboardScreenV2` 磁贴换成 Visitors · Pageviews · From search · From AI assistants · Conversions（带涨跌）、新 What changed、
+  Search landing pages 换掉 Top pages、Channels 换掉 Sources，趋势图不变（04f / 04h / 04i）；`AnalyticsReport` 11.1 改名 Pages、五个页签 Growing 在前、
+  All 带 CHANGE 与查找框，新 11.5 Sections，11.2 / 11.3 收进 More（11e）。实现与稿的出入记在 Notes 的 DECIDED 与 `pages/SiteReport/report-sections.ts` 的注释里
+  （11.5 只有目录行填查找框；查找框在按访客排的前 500 页里找）。
 - 冻结的旧版本：**Flow v1**（画布 Flow v1 页，`project/*.dc.html`，入口 `Main`；只读不改）。v2 沿用 v1 而只换色的：04 看板、05 站点设置。
 - 本地只读副本：`.design/flow-v1/`（不入库，随时会过期，以 claude.ai 上的为准）
 - 前端令牌文件：`frontend/tailwind.css` 的 `@theme`，变量名与 Kit 画板的令牌同名；共享原子在 `frontend/src/components/`

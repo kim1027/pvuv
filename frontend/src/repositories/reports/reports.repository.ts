@@ -4,6 +4,8 @@ import { BaseRepository } from '@/repositories/base.repository';
 import {
   type AudienceReport,
   AudienceReportSchema,
+  type DashboardReport,
+  DashboardReportSchema,
   type LiveReport,
   LiveReportSchema,
   type PagesReport,
@@ -30,7 +32,7 @@ export interface RetentionParams extends ReportParams {
 
 /** 报表接口的路径：`/sites/{site_id}/reports/{kind}`。 */
 class ReportsApi {
-  static of(siteId: string, kind: 'pages' | 'sources' | 'audience' | 'quality' | 'live' | 'retention'): string {
+  static of(siteId: string, kind: 'dashboard' | 'pages' | 'sources' | 'audience' | 'quality' | 'live' | 'retention'): string {
     return `/sites/${siteId}/reports/${kind}`;
   }
 
@@ -44,6 +46,11 @@ class ReportsApi {
 export class ReportsRepository extends BaseRepository {
   constructor(@inject(HttpClient) http: HttpClient) {
     super(http);
+  }
+
+  /** 04 的对比数据（磁贴、渠道、搜索落地页、What changed）。04 不带筛选，只传周期。 */
+  dashboard(siteId: string, days: number): Promise<HttpResponse<DashboardReport>> {
+    return this.http.get(ReportsApi.of(siteId, 'dashboard'), { params: { period_days: days }, schema: DashboardReportSchema });
   }
 
   pages(siteId: string, params: ReportParams): Promise<HttpResponse<PagesReport>> {

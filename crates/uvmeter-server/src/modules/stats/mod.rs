@@ -23,8 +23,6 @@ impl StatsModule {
         Router::new()
             .route("/sites/{site_id}/stats/overview", get(StatsController::overview))
             .route("/sites/{site_id}/stats/daily", get(StatsController::daily))
-            .route("/sites/{site_id}/stats/pages", get(StatsController::pages))
-            .route("/sites/{site_id}/stats/sources", get(StatsController::sources))
             .route("/sites/{site_id}/stats/quality", get(StatsController::quality))
     }
 }

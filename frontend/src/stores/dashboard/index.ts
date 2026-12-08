@@ -1,19 +1,21 @@
 import { HttpClient } from '@uvmeter/http-client';
 import { inject, injectable } from '@uvmeter/ioc';
 import { makeAutoObservable, runInAction } from 'mobx';
-import type { DailyPoint, Overview, PageRow, QualityRow, SourceRow } from '@/repositories/stats/schema';
+import { ReportsRepository } from '@/repositories/reports/reports.repository';
+import type { DashboardReport } from '@/repositories/reports/schema';
+import type { DailyPoint, Overview, QualityRow } from '@/repositories/stats/schema';
 import { StatsRepository } from '@/repositories/stats/stats.repository';
 
 /**
- * 看板的一次完整数据（五个接口一起到齐才画，避免各块各自闪）。
+ * 看板的一次完整数据（四个接口一起到齐才画，避免各块各自闪）。
  * 2026-12-04 起不再取 `breakdown`：04 的流量质量收短，三栏明细只在 14（`ReportStore`）。
+ * 2026-12-08 起不再取 Top pages / Sources，换成 `changes`（`reports/dashboard`：磁贴的对比、渠道、搜索落地页、What changed）。
  */
 export interface DashboardData {
   overview: Overview;
   daily: DailyPoint[];
-  pages: PageRow[];
-  sources: SourceRow[];
   quality: QualityRow[];
+  changes: DashboardReport;
 }
 
 /** 看板的状态：设计稿 04（ready）· 04a（loading）· 04b（empty）· 04c（error）。 */
@@ -28,7 +30,7 @@ export type DashboardFailure = 'unreachable' | 'server';
 /**
  * 站点看板（设计稿 04）。页面级，有 `dispose`。
  *
- * 五个统计接口并发；任何一个失败就整体算「加载失败」并给重试（04c），而不是画半张看板 ——
+ * 四个接口并发；任何一个失败就整体算「加载失败」并给重试（04c），而不是画半张看板 ——
  * 一半有数一半空白时人分不清是「没流量」还是「没加载出来」。
  * 「还没有数据」（04b）= 加载成功但这段时间里一条 pageview 都没有（含被排除的），新站点刚加上就是这样。
  */
@@ -48,11 +50,12 @@ export class DashboardStore {
 
   constructor(
     @inject(StatsRepository) private readonly repo: StatsRepository,
+    @inject(ReportsRepository) private readonly reports: ReportsRepository,
     @inject(HttpClient) private readonly http: HttpClient,
   ) {
-    makeAutoObservable<DashboardStore, 'repo' | 'http' | 'ticket'>(
+    makeAutoObservable<DashboardStore, 'repo' | 'reports' | 'http' | 'ticket'>(
       this,
-      { repo: false, http: false, ticket: false },
+      { repo: false, reports: false, http: false, ticket: false },
       { autoBind: true },
     );
   }
@@ -63,20 +66,19 @@ export class DashboardStore {
     this.days = days;
     this.status = 'loading';
     this.failure = null;
-    const [overview, daily, pages, sources, quality] = await Promise.all([
+    const [overview, daily, quality, changes] = await Promise.all([
       this.repo.overview(siteId, days),
       this.repo.daily(siteId, days),
-      this.repo.pages(siteId, days),
-      this.repo.sources(siteId, days),
       this.repo.quality(siteId, days),
+      this.reports.dashboard(siteId, days),
     ]);
     if (ticket !== this.ticket) return;
     runInAction(() => {
       const ok = this.http;
-      if (!ok.isOk(overview) || !ok.isOk(daily) || !ok.isOk(pages) || !ok.isOk(sources) || !ok.isOk(quality)) {
+      if (!ok.isOk(overview) || !ok.isOk(daily) || !ok.isOk(quality) || !ok.isOk(changes)) {
         this.status = 'error';
         // 任一是传输层失败就说「没响应」：那时其余接口多半也是同样原因，重试是对的出路
-        const responses = [overview, daily, pages, sources, quality];
+        const responses = [overview, daily, quality, changes];
         this.failure = responses.some((res) => res.code < 0) ? 'unreachable' : 'server';
         this.data = null;
         return;
@@ -84,9 +86,8 @@ export class DashboardStore {
       this.data = {
         overview: overview.data,
         daily: daily.data,
-        pages: pages.data,
-        sources: sources.data,
         quality: quality.data,
+        changes: changes.data,
       };
       this.status = DashboardStore.isEmpty(this.data) ? 'empty' : 'ready';
     });

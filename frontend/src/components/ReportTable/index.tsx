@@ -1,8 +1,10 @@
 import type React from 'react';
 import { useState } from 'react';
-import { type IntlShape, useIntl } from 'react-intl';
+import { useIntl } from 'react-intl';
+import { DeltaText, DeltaTone } from '@/components/DeltaText';
 import { VerdictSplitBar } from '@/components/VerdictSplitBar';
 import { NumberFormat } from '@/core/format/number-format';
+import { type PeriodDelta, PeriodChange } from '@/core/report/period-change';
 import { Cx } from '@/core/ui/cx';
 
 /**
@@ -12,9 +14,26 @@ import { Cx } from '@/core/ui/cx';
  * `rate` 转化率 0–1（一位小数；条按「样本够的行」里的最大值归一，FEW VISITS 的行条与字都变灰，设计稿 15.3）· `money` 金额（列的 `currency`）·
  * `step` 一步的通过率 0–1（一位小数、不画条；低于列的 `baseline` 的 ¾ 标红 = 这一组在这步卡住，FEW VISITS 的行变灰；
  * 没有 `baseline` 的是汇总列，用 ink 字，设计稿 16.3）·
- * `split` bot | crawler 两色条 + 「bot / crawler」两个数（`SplitValue`；条按本列最大的合计归一，不可排序，KitV2 11 VerdictSplitBar）。
+ * `split` bot | crawler 两色条 + 「bot / crawler」两个数（`SplitValue`；条按本列最大的合计归一，不可排序，KitV2 11 VerdictSplitBar）·
+ * `gain` 带符号的人数变化（+260 绿 / −290 红，2026-12-08 设计稿 11.1 GAINED / LOST）。
+ *
+ * `delta` 2026-12-08 起与磁贴同一种写法（`PeriodChange.delta`：▲ 绿 / ▼ 红、一位小数、New / No change）：设计稿 11 的 CHANGE 列上了色，
+ * 12.1 用的是同一个列种类，一起变（原来不上色、取整，说「涨跌本身不是好坏」；用户 2026-12-04 已要求磁贴的涨跌上色，表格跟上）。
  */
-export type ColumnKind = 'label' | 'n' | 'p' | 'dur' | 'delta' | 'share' | 'human' | 'txt' | 'rate' | 'money' | 'step' | 'split';
+export type ColumnKind =
+  | 'label'
+  | 'n'
+  | 'p'
+  | 'dur'
+  | 'delta'
+  | 'gain'
+  | 'share'
+  | 'human'
+  | 'txt'
+  | 'rate'
+  | 'money'
+  | 'step'
+  | 'split';
 
 export interface ReportColumn {
   head: string;
@@ -58,6 +77,11 @@ export interface ReportTableRow {
    * 悬停提示直接用 `title`（说清「只作用于这张卡片」），不用「点一下筛选每个报表」那句。
    */
   pick?: string;
+  /**
+   * 点这一行把这个字填进页面的查找框（11.5 Sections 的目录行 → 11.1 All，2026-12-08 设计稿 rowAction 'section'）：
+   * W3 的 page 筛选只认一个完整路径，筛不出「一个目录下的页面」，所以不走 `filter`。悬停提示用 `title`。
+   */
+  find?: string;
   /** Unknown / Other：灰色、永远排最后。 */
   muted?: boolean;
   /** 悬停提示（长路径看全）。 */
@@ -82,7 +106,9 @@ export const ReportTable: React.FC<{
   onFilter: (term: string) => void;
   /** 带 `pick` 的行被点时（14.4 Crawlers → Pages 的爬虫胶囊）；不给则这些行不能点。 */
   onPick?: (value: string) => void;
-}> = ({ label, columns, rows, onFilter, onPick }) => {
+  /** 带 `find` 的行被点时（11.5 → 11.1 的查找框）；不给则这些行不能点。 */
+  onFind?: (query: string) => void;
+}> = ({ label, columns, rows, onFilter, onPick, onFind }) => {
   const [sort, setSort] = useState<{ index: number; desc: boolean } | null>(null);
   const grid = columns.map((column) => column.width).join(' ');
   const sorted = ReportTableSort.apply(rows, sort);
@@ -144,7 +170,7 @@ export const ReportTable: React.FC<{
             className={Cx.join(
               'relative grid min-h-11 items-center gap-3 border-b border-line2 px-2 text-left text-[13px] last:border-b-0',
               row.muted ? 'text-muted' : 'text-body',
-              (row.filter || (row.pick && onPick)) && 'hover:bg-raised',
+              (row.filter || (row.pick && onPick) || (row.find && onFind)) && 'hover:bg-raised',
             )}
             style={{ gridTemplateColumns: grid }}
           >
@@ -158,6 +184,7 @@ export const ReportTable: React.FC<{
                 maxShare={maxShare[i]}
                 onFilter={i === 0 ? onFilter : undefined}
                 onPick={i === 0 ? onPick : undefined}
+                onFind={i === 0 ? onFind : undefined}
               />
             ))}
           </tr>
@@ -182,7 +209,9 @@ const ReportCell: React.FC<{
   onFilter?: (term: string) => void;
   /** 只给第一列：这一行带 `pick` 时，标签变成按钮。 */
   onPick?: (value: string) => void;
-}> = ({ column, value, row, columns, maxShare, onFilter, onPick }) => {
+  /** 只给第一列：这一行带 `find` 时，标签变成按钮。 */
+  onFind?: (query: string) => void;
+}> = ({ column, value, row, columns, maxShare, onFilter, onPick, onFind }) => {
   const intl = useIntl();
   const right = 'flex min-w-0 items-center justify-end gap-2 font-mono';
   switch (column.kind) {
@@ -191,6 +220,7 @@ const ReportCell: React.FC<{
       const text = String(value ?? '');
       const term = row.filter;
       const pick = row.pick;
+      const find = row.find;
       const rowButton =
         "min-w-0 cursor-pointer truncate appearance-none border-0 bg-transparent p-0 text-left font-[inherit] text-[13px] text-ink after:absolute after:inset-0 after:content-['']";
       return (
@@ -210,6 +240,10 @@ const ReportCell: React.FC<{
             </button>
           ) : pick && onPick ? (
             <button type="button" title={row.title} onClick={() => onPick(pick)} className={rowButton}>
+              {text}
+            </button>
+          ) : find && onFind ? (
+            <button type="button" title={row.title} onClick={() => onFind(find)} className={rowButton}>
               {text}
             </button>
           ) : (
@@ -240,8 +274,21 @@ const ReportCell: React.FC<{
       return <td className={right}>{typeof value === 'number' ? `${Math.round(value * 100)}%` : '—'}</td>;
     case 'dur':
       return <td className={right}>{NumberFormat.duration(typeof value === 'number' ? value : null)}</td>;
-    case 'delta':
-      return <td className={right}>{ReportTableSort.delta(intl, value)}</td>;
+    case 'delta': {
+      const delta = ReportTableSort.delta(value);
+      if (!delta) return <td className={Cx.join(right, 'text-muted')}>—</td>;
+      return (
+        <td className={right}>
+          <DeltaText delta={delta} />
+        </td>
+      );
+    }
+    case 'gain': {
+      if (typeof value !== 'number') return <td className={Cx.join(right, 'text-muted')}>—</td>;
+      const sign = value > 0 ? '+' : value < 0 ? '−' : '';
+      const tone = value > 0 ? 'up' : value < 0 ? 'down' : 'flat';
+      return <td className={Cx.join(right, DeltaTone.of(tone))}>{`${sign}${NumberFormat.int(Math.abs(value))}`}</td>;
+    }
     case 'money':
       return <td className={right}>{typeof value === 'number' ? NumberFormat.money(value, column.currency ?? 'USD') : '—'}</td>;
     case 'rate': {
@@ -321,7 +368,12 @@ class ReportTableSort {
     if (typeof value === 'number') return value;
     const split = ReportTableSort.split(value);
     if (split) return split.bot + split.crawler;
-    if (value && typeof value === 'object' && 'cur' in value) return value.cur;
+    // `delta` 列按变化的比例排，不按现在的数（设计稿 2026-12-08「A delta column sorts by the change, not by the count」）；
+    // 上一期是 0（New）排在所有涨幅前面
+    if (value && typeof value === 'object' && 'cur' in value) {
+      if (value.prev === 0) return value.cur > 0 ? Number.MAX_SAFE_INTEGER : 0;
+      return (value.cur - value.prev) / value.prev;
+    }
     return -1;
   }
 
@@ -349,12 +401,10 @@ class ReportTableSort {
     'FEW VISITS': 'report.table.tag.fewVisits',
   };
 
-  /** `▲ 12%` / `▼ 8%`，不上色（设计稿 04 / 12.1：涨跌本身不是好坏）；上一周期为 0 → `new`。 */
-  static delta(intl: IntlShape, value: CellValue): string {
-    if (!value || typeof value !== 'object' || !('cur' in value)) return '—';
-    if (value.prev === 0) return value.cur > 0 ? intl.formatMessage({ id: 'report.table.delta.new' }) : '—';
-    const change = (value.cur - value.prev) / value.prev;
-    if (Math.abs(change) < 0.005) return '0%';
-    return `${change > 0 ? '▲' : '▼'} ${Math.round(Math.abs(change) * 100)}%`;
+  /** `delta` 列的写法（`PeriodChange.delta`）；值不是 `DeltaValue` 或两期都是 0 时为 null（画 `—`）。 */
+  static delta(value: CellValue): PeriodDelta | null {
+    if (!value || typeof value !== 'object' || !('cur' in value)) return null;
+    if (value.cur === 0 && value.prev === 0) return null;
+    return PeriodChange.delta(value.cur, value.prev);
   }
 }

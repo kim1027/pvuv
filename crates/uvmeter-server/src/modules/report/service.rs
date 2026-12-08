@@ -1,13 +1,20 @@
+use std::collections::{HashMap, HashSet};
+
 use chrono::{DurationRound, Utc};
+use uvmeter_core::classify::channel::Channel;
 
 use crate::http::error::ApiError;
 use crate::modules::auth::domain::User;
+use crate::modules::goal::goal_report_repository::GoalReportRepository;
+use crate::modules::goal::goal_repository::GoalRepository;
 use crate::modules::report::domain::{
-    AudienceReport, ChannelRow, DimensionRow, LiveReport, PagesReport, QualityQuery, QualityReport, ReportQuery, SourcesReport,
-    UnusualDayRow,
+    AllPageRow, AudienceReport, ChannelRow, Compared, ConversionsTile, DashboardReport, DimensionRow, LiveReport, MoverKind, MoverRow,
+    Movers, NewPageRow, PageChangeRow, PageOriginRow, PageVisitorsRow, PagesReport, PeriodChange, QualityQuery, QualityReport,
+    ReportQuery, SearchPageRow, SourcesReport, UnusualDayRow,
 };
 use crate::modules::report::filter::{FilterDimension, ReportScope};
 use crate::modules::report::live_cache::LiveCache;
+use crate::modules::report::page_insights::PageInsights;
 use crate::modules::report::report_repository::{LiveMinute, ReportRepository};
 use crate::modules::site::service::SiteService;
 use crate::modules::stats::domain::{DailyPoint, ExclusionBreakdown};
@@ -20,12 +27,16 @@ use crate::modules::stats::unusual::UnusualDayRule;
 /// 每个报表一个接口、一次回全部区块（系统设计 §6.2：各块都是小表，一次请求最简单）；区块的查询并发。
 /// 先校验站点归属（经 `SiteService`），再按周期与筛选拼出 [`ReportScope`]。
 /// 14 的判定、按天、三栏明细与 04 同一套查询（`StatsRepository` / `StatsService::exclusion_breakdown`），只是带上筛选。
+/// 04 的对比数据（[`Self::dashboard`]）也在这里：它读访问表与目标，与 12.1、15 同一套查询（目标的仓储直接用，不经 `GoalService`：
+/// 那边的方法都会再查一次归属）。
 #[derive(Debug, Clone)]
 pub struct ReportService {
     sites: SiteService,
     reports: ReportRepository,
     stats: StatsRepository,
     stats_service: StatsService,
+    goals: GoalRepository,
+    goal_reports: GoalReportRepository,
     live: LiveCache,
     unusual: UnusualDayRule,
 }
@@ -36,34 +47,148 @@ impl ReportService {
     /// W4 的分钟数。
     const LIVE_MINUTES: i64 = 30;
 
-    pub fn new(sites: SiteService, reports: ReportRepository, stats: StatsRepository, stats_service: StatsService) -> Self {
+    pub fn new(
+        sites: SiteService,
+        reports: ReportRepository,
+        stats: StatsRepository,
+        stats_service: StatsService,
+        goals: GoalRepository,
+        goal_reports: GoalReportRepository,
+    ) -> Self {
         Self {
             sites,
             reports,
             stats,
             stats_service,
+            goals,
+            goal_reports,
             live: LiveCache::default(),
             unusual: UnusualDayRule,
         }
     }
 
+    /// 11 Pages（2026-12-08 起 11.1 分 Growing · Declining · New · To improve · All，加 11.5 Sections；规则在 [`PageInsights`]）。
+    /// 先并发取两期的按页 / 按目录计数与搜索落地页，再只为 New 的候选补两条小查询（上期确认没人看、MOSTLY FROM）。
     pub async fn pages(&self, user: &User, site_id: &str, query: &ReportQuery) -> Result<PagesReport, ApiError> {
         let scope = self.scope(user, site_id, query).await?;
-        let (totals, pages_total, all_pages, entry_pages, exit_pages, outbound_links) = tokio::try_join!(
+        let previous = scope.previous();
+        let (
+            totals,
+            pages_total,
+            all_pages,
+            current_pages,
+            previous_pages,
+            search_entries,
+            site,
+            sections,
+            previous_sections,
+            entry_pages,
+            exit_pages,
+            outbound_links,
+        ) = tokio::try_join!(
             self.reports.totals(&scope),
             self.reports.pages_total(&scope),
             self.reports.all_pages(&scope),
+            self.reports.page_visitors(&scope),
+            self.reports.page_visitors(&previous),
+            self.reports.search_entries(&scope, &[], ReportRepository::COMPARE_LIMIT),
+            self.reports.site_engagement(&scope),
+            self.reports.sections(&scope, PageInsights::TAB_ROWS as u64),
+            self.reports.sections(&previous, ReportRepository::COMPARE_LIMIT),
             self.reports.entry_pages(&scope),
             self.reports.exit_pages(&scope),
             self.reports.outbound_links(&scope),
         )?;
+        let changes = PageInsights::pair(
+            current_pages.iter().map(|row| (row.path.clone(), row.visitors)),
+            previous_pages.iter().map(|row| (row.path.clone(), row.visitors)),
+        );
+        let before: HashMap<&str, i64> = previous_pages.iter().map(|row| (row.path.as_str(), row.visitors)).collect();
+        let all_pages = all_pages
+            .into_iter()
+            .map(|stats| AllPageRow {
+                previous_visitors: before.get(stats.path.as_str()).copied().unwrap_or(0),
+                stats,
+            })
+            .collect();
+        let new_pages = self.new_pages(&scope, &previous, &current_pages, &previous_pages).await?;
         Ok(PagesReport {
             totals,
             pages_total,
             all_pages,
+            growing: Self::page_changes(PageInsights::gaining(&changes, PageInsights::TAB_ROWS), &current_pages),
+            declining: Self::page_changes(PageInsights::losing(&changes, PageInsights::TAB_ROWS), &current_pages),
+            new_pages,
+            to_improve: PageInsights::to_improve(&search_entries, &site),
+            comparable: PageInsights::comparable(&changes),
+            search_comparable: PageInsights::search_comparable(&search_entries),
+            site,
+            sections: PageInsights::sections(sections, &previous_sections),
             entry_pages,
             exit_pages,
             outbound_links,
+        })
+    }
+
+    /// 04 Overview 的对比数据（2026-12-08 设计稿 04）：磁贴（访客、从搜索来、从 AI 来、转化）· 渠道 · 搜索落地页 · What changed。
+    /// 04 不带筛选（前端不传 `filter`），但收 `ReportQuery`，周期的默认值与上限与 11–14 同一处。
+    pub async fn dashboard(&self, user: &User, site_id: &str, query: &ReportQuery) -> Result<DashboardReport, ApiError> {
+        let scope = query.scope(site_id)?;
+        let site = self.sites.require_owned(user, site_id).await?;
+        let previous = scope.previous();
+        let (totals, previous_totals, channels, previous_channels, current_pages, previous_pages, sources, previous_sources, search_now, goals) = tokio::try_join!(
+            self.reports.totals(&scope),
+            self.reports.totals(&previous),
+            self.reports.known_dimension(&scope, FilterDimension::Channel),
+            self.reports.known_dimension(&previous, FilterDimension::Channel),
+            self.reports.page_visitors(&scope),
+            self.reports.page_visitors(&previous),
+            self.reports.known_dimension_for_compare(&scope, FilterDimension::Source),
+            self.reports.known_dimension_for_compare(&previous, FilterDimension::Source),
+            self.reports.search_entries(&scope, &[], PageInsights::SEARCH_PAGE_ROWS),
+            self.goals.list(site_id),
+        )?;
+        let search_paths: Vec<String> = search_now.iter().map(|row| row.path.clone()).collect();
+        let (search_before, converters) = tokio::try_join!(
+            async {
+                if search_paths.is_empty() {
+                    return Ok(Vec::new());
+                }
+                self.reports
+                    .search_entries(&previous, &search_paths, PageInsights::SEARCH_PAGE_ROWS)
+                    .await
+            },
+            async {
+                if goals.is_empty() {
+                    return Ok(None);
+                }
+                self.goal_reports.converters(&scope, &goals).await.map(Some)
+            },
+        )?;
+        let search_before: HashMap<&str, i64> = search_before.iter().map(|row| (row.path.as_str(), row.visits)).collect();
+        Ok(DashboardReport {
+            // 站点在上一周期的第一刻之前就建好了，上一周期才是完整的（04f）
+            has_previous: site.created_at <= previous.event_window().start(),
+            visitors: Compared {
+                current: totals.visitors,
+                previous: previous_totals.visitors,
+            },
+            from_search: Self::channel_pair(&channels, &previous_channels, Channel::Search),
+            from_ai: Self::channel_pair(&channels, &previous_channels, Channel::Ai),
+            conversions: converters.map(|converters| ConversionsTile {
+                goals: goals.len(),
+                converters,
+            }),
+            channels: Self::with_previous(channels, &previous_channels),
+            search_pages: search_now
+                .into_iter()
+                .map(|row| SearchPageRow {
+                    previous_visits: search_before.get(row.path.as_str()).copied().unwrap_or(0),
+                    path: row.path,
+                    visits: row.visits,
+                })
+                .collect(),
+            movers: Self::movers(&current_pages, &previous_pages, &sources, &previous_sources),
         })
     }
 
@@ -185,6 +310,118 @@ impl ReportService {
         let scope = query.scope(site_id)?;
         self.sites.require_owned(user, site_id).await?;
         Ok(scope)
+    }
+
+    /// 11.1 New：上期排名里没有的候选，去上期确认真没人看，再配上 MOSTLY FROM。两条查询都只带候选（最多 40 页），并发。
+    async fn new_pages(
+        &self,
+        scope: &ReportScope,
+        previous: &ReportScope,
+        current: &[PageVisitorsRow],
+        before: &[PageVisitorsRow],
+    ) -> anyhow::Result<Vec<NewPageRow>> {
+        let candidates = PageInsights::new_candidates(current, before);
+        if candidates.is_empty() {
+            return Ok(Vec::new());
+        }
+        let (seen, origins) = tokio::try_join!(
+            self.reports.seen_paths(previous, &candidates),
+            self.reports.page_origins(scope, &candidates),
+        )?;
+        let seen: HashSet<&str> = seen.iter().map(String::as_str).collect();
+        let origins: HashMap<&str, &PageOriginRow> = origins.iter().map(|row| (row.path.as_str(), row)).collect();
+        Ok(current
+            .iter()
+            .filter(|row| candidates.contains(&row.path) && !seen.contains(row.path.as_str()))
+            .take(PageInsights::TAB_ROWS)
+            .map(|row| {
+                let origin = origins.get(row.path.as_str());
+                NewPageRow {
+                    path: row.path.clone(),
+                    visitors: row.visitors,
+                    first_seen_at: row.first_seen_at,
+                    channel: origin.map(|origin| origin.channel.clone()),
+                    referrer_host: origin.and_then(|origin| origin.referrer_host.clone()),
+                }
+            })
+            .collect())
+    }
+
+    /// 排好的涨跌配上本期的访问数（FROM SEARCH）。只在上期有的页面（本期 0 人）没有本期的行，访问记 0。
+    fn page_changes(changes: Vec<PeriodChange<String>>, current: &[PageVisitorsRow]) -> Vec<PageChangeRow> {
+        let now: HashMap<&str, &PageVisitorsRow> = current.iter().map(|row| (row.path.as_str(), row)).collect();
+        changes
+            .into_iter()
+            .map(|change| {
+                let row = now.get(change.key.as_str());
+                PageChangeRow {
+                    visits: row.map_or(0, |row| row.visits),
+                    search_visits: row.map_or(0, |row| row.search_visits),
+                    path: change.key,
+                    visitors: change.current,
+                    previous_visitors: change.previous,
+                }
+            })
+            .collect()
+    }
+
+    /// 04 What changed：页面与来源站点一起排（同一个门槛、按变化的人数），各取 5 个涨的、5 个跌的。
+    fn movers(
+        current_pages: &[PageVisitorsRow],
+        previous_pages: &[PageVisitorsRow],
+        sources: &[DimensionRow],
+        previous_sources: &[DimensionRow],
+    ) -> Movers {
+        let pages = PageInsights::pair(
+            current_pages.iter().map(|row| (row.path.clone(), row.visitors)),
+            previous_pages.iter().map(|row| (row.path.clone(), row.visitors)),
+        );
+        let site_pairs = |rows: &[DimensionRow]| -> Vec<(String, i64)> {
+            rows.iter()
+                .filter_map(|row| Some((row.value.clone()?, row.visitors)))
+                .collect()
+        };
+        let sites = PageInsights::pair(site_pairs(sources), site_pairs(previous_sources));
+        // 键带上类别再合在一起排：同一个字符串既是路径又是站点名时分得开
+        let tagged: Vec<PeriodChange<(MoverKind, String)>> = pages
+            .into_iter()
+            .map(|change| (MoverKind::Page, change))
+            .chain(sites.into_iter().map(|change| (MoverKind::Source, change)))
+            .map(|(kind, change)| PeriodChange {
+                key: (kind, change.key),
+                current: change.current,
+                previous: change.previous,
+            })
+            .collect();
+        let rows = |changes: Vec<PeriodChange<(MoverKind, String)>>| -> Vec<MoverRow> {
+            changes
+                .into_iter()
+                .map(|change| MoverRow {
+                    kind: change.key.0,
+                    value: change.key.1,
+                    visitors: change.current,
+                    previous_visitors: change.previous,
+                })
+                .collect()
+        };
+        Movers {
+            comparable: PageInsights::comparable(&tagged),
+            gaining: rows(PageInsights::gaining(&tagged, PageInsights::MOVER_ROWS)),
+            losing: rows(PageInsights::losing(&tagged, PageInsights::MOVER_ROWS)),
+        }
+    }
+
+    /// 某个渠道两期的真人访客（这一期没有这个渠道记 0）。
+    fn channel_pair(current: &[DimensionRow], previous: &[DimensionRow], channel: Channel) -> Compared {
+        let of = |rows: &[DimensionRow]| {
+            rows.iter()
+                .find(|row| row.value.as_deref() == Some(channel.as_str()))
+                .map_or(0, |row| row.visitors)
+        };
+        Compared {
+            current: of(current),
+            previous: of(previous),
+        }
     }
 
     /// 12.1：给每个渠道配上上一周期的真人访客（上一周期没有这个渠道记 0）。

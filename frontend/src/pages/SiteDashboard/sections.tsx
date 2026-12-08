@@ -4,12 +4,13 @@ import { Link } from '@/core/router';
 import { Card, CardTitle, Kicker } from '@/components/Card';
 import { CodeSnippet } from '@/components/CodeSnippet';
 import { StatTile } from '@/components/StatTile';
-import { TopList } from '@/components/TopList';
 import { TrendChart } from '@/components/TrendChart';
 import { VerdictSummary } from '@/components/VerdictSummary';
 import { NumberFormat } from '@/core/format/number-format';
-import { ReportLabels } from '@/core/report/report-labels';
+import { PeriodChange } from '@/core/report/period-change';
 import { EmbedSnippet } from '@/core/site/config';
+import { ChannelsCard, SearchPagesCard, WhatChangedCard } from '@/pages/SiteDashboard/ChangeCards';
+import { DashboardView } from '@/pages/SiteDashboard/dashboard-view';
 import type { Overview, QualityRow } from '@/repositories/stats/schema';
 import type { DashboardData } from '@/stores/dashboard';
 
@@ -30,6 +31,10 @@ export const DashboardSkeleton: React.FC = () => (
     </div>
     <Card className="p-5">
       <div className="skeleton h-[220px]" />
+    </Card>
+    {/* What changed（2026-12-08 设计稿的骨架多了这一块） */}
+    <Card className="p-5">
+      <div className="skeleton h-[180px]" />
     </Card>
   </div>
 );
@@ -60,71 +65,96 @@ export const DashboardEmpty: React.FC<{ siteId: string }> = ({ siteId }) => {
   );
 };
 
-/** 有数据：指标卡 · 趋势 · Top 页面 / 来源 · 流量质量。口径：除「Not human」外只算 clean。 */
-export const DashboardBody: React.FC<{ siteId: string; data: DashboardData }> = ({ siteId, data }) => {
+/**
+ * 有数据：指标卡 · 趋势 · What changed · 搜索落地页 / 渠道 · 流量质量（2026-12-08 设计稿 04，用户「浏览量可以一起保留」→「确认」）。
+ * 口径：只算真人。磁贴各自与上一周期比；站点比上一周期新（04f，`has_previous` 为 false）时都不比。
+ * 趋势图保持原样（Notes OPEN 37：不按渠道分层，「从哪来」由渠道卡回答）。
+ */
+export const DashboardBody: React.FC<{ siteId: string; days: number; data: DashboardData }> = ({ siteId, days, data }) => {
   const intl = useIntl();
-  const { overview } = data;
-  const all = overview.pageviews + overview.excluded_pageviews;
+  const { overview, changes } = data;
+  const previousSpan = changes.has_previous ? DashboardView.previousSpan(data.daily, days) : null;
+  const delta = (current: number, previous: number) =>
+    previousSpan ? { change: PeriodChange.delta(current, previous), previousSpan } : null;
+  const visitors = changes.visitors.current;
+  const conversions = changes.conversions;
+  const goalsLink = (id: string) => (
+    <Link to="/sites/$siteId/goals" params={{ siteId }} className="self-start text-xs font-semibold">
+      {intl.formatMessage({ id })}
+    </Link>
+  );
   return (
     <>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3.5">
         <StatTile
           label={intl.formatMessage({ id: 'report.dashboard.tile.visitors' })}
-          value={NumberFormat.int(overview.visitors)}
+          value={NumberFormat.int(visitors)}
+          delta={delta(visitors, changes.visitors.previous)}
           note={intl.formatMessage({ id: 'report.dashboard.tile.visitors.note' })}
         />
         <StatTile
           label={intl.formatMessage({ id: 'report.dashboard.tile.pageviews' })}
           value={NumberFormat.int(overview.pageviews)}
+          delta={delta(overview.pageviews, overview.previous_pageviews)}
           note={intl.formatMessage({ id: 'report.dashboard.tile.pageviews.note' })}
         />
         <StatTile
-          label={intl.formatMessage({ id: 'report.dashboard.tile.sessions' })}
-          value={NumberFormat.int(overview.sessions)}
-          note={intl.formatMessage({ id: 'report.dashboard.tile.sessions.note' })}
-        />
-        <StatTile
-          label={intl.formatMessage({ id: 'report.dashboard.tile.duration' })}
-          value={NumberFormat.duration(overview.avg_duration_ms)}
-          note={intl.formatMessage({ id: 'report.dashboard.tile.duration.note' })}
-        />
-        <StatTile
-          label={intl.formatMessage({ id: 'report.dashboard.tile.notHuman' })}
-          value={NumberFormat.int(overview.excluded_pageviews)}
+          label={intl.formatMessage({ id: 'report.dashboard.tile.search' })}
+          value={NumberFormat.int(changes.from_search.current)}
+          delta={delta(changes.from_search.current, changes.from_search.previous)}
           note={intl.formatMessage(
-            { id: 'report.dashboard.tile.notHuman.note' },
-            { percent: NumberFormat.percent(overview.excluded_pageviews, all) },
+            { id: 'report.dashboard.tile.search.note' },
+            { percent: DashboardTiles.share(changes.from_search.current, visitors, 0) },
           )}
         />
+        <StatTile
+          label={intl.formatMessage({ id: 'report.dashboard.tile.ai' })}
+          value={NumberFormat.int(changes.from_ai.current)}
+          delta={delta(changes.from_ai.current, changes.from_ai.previous)}
+          note={intl.formatMessage(
+            { id: 'report.dashboard.tile.ai.note' },
+            { percent: DashboardTiles.share(changes.from_ai.current, visitors, 1) },
+          )}
+        />
+        {/* 04h 还没有目标：不写 0（会被读成「没人转化」），不比，给去建目标的入口 */}
+        {conversions ? (
+          <StatTile
+            label={intl.formatMessage({ id: 'report.dashboard.tile.conversions' })}
+            value={NumberFormat.int(conversions.converters.current)}
+            delta={delta(conversions.converters.current, conversions.converters.previous)}
+            note={intl.formatMessage(
+              { id: 'report.dashboard.tile.conversions.note' },
+              { percent: DashboardTiles.share(conversions.converters.current, visitors, 1), goals: conversions.goals },
+            )}
+            action={goalsLink('report.dashboard.tile.conversions.more')}
+          />
+        ) : (
+          <StatTile
+            label={intl.formatMessage({ id: 'report.dashboard.tile.conversions' })}
+            value="—"
+            note={intl.formatMessage({ id: 'report.dashboard.tile.conversions.none' })}
+            action={goalsLink('report.dashboard.tile.conversions.setUp')}
+          />
+        )}
       </div>
       <TrendChart points={data.daily} />
+      <WhatChangedCard siteId={siteId} days={days} previousSpan={previousSpan} movers={changes.movers} />
       <div className="grid grid-cols-[repeat(auto-fit,minmax(360px,1fr))] gap-4">
-        <TopList
-          title={intl.formatMessage({ id: 'report.dashboard.topPages' })}
-          headLabel={intl.formatMessage({ id: 'report.dashboard.topPages.head' })}
-          rows={data.pages.map((row) => ({
-            key: `${row.hostname}${row.path}`,
-            label: `${row.hostname}${row.path}`,
-            visitors: row.visitors,
-            pageviews: row.pageviews,
-          }))}
-        />
-        <TopList
-          title={intl.formatMessage({ id: 'report.dashboard.sources' })}
-          headLabel={intl.formatMessage({ id: 'report.dashboard.sources.head' })}
-          rows={data.sources.map((row) => ({
-            key: row.source,
-            label: ReportLabels.value('source', row.source),
-            visitors: row.visitors,
-            pageviews: row.pageviews,
-          }))}
-          footnote={intl.formatMessage({ id: 'report.dashboard.sources.foot' })}
-        />
+        <SearchPagesCard siteId={siteId} days={days} previousSpan={previousSpan} rows={changes.search_pages} />
+        <ChannelsCard siteId={siteId} days={days} previousSpan={previousSpan} channels={changes.channels} visitors={visitors} />
       </div>
       <QualitySummary siteId={siteId} rows={data.quality} overview={data.overview} />
     </>
   );
 };
+
+/** 磁贴说明里的占比（「50% of visitors」）：分母是真人访客；AI 与转化的数小，多给一位小数（设计稿）。 */
+class DashboardTiles {
+  static share(part: number, visitors: number, digits: number): string {
+    if (visitors <= 0) return '0%';
+    return `${((part / visitors) * 100).toFixed(digits)}%`;
+  }
+}
 
 /**
  * 04 的流量质量（2026-12-04 收短，用户「2 可以」）：判定条 + 四格 + 一句非真人占比 + 去 14 的链接。

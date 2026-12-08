@@ -1,6 +1,6 @@
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { observer } from 'mobx-react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { type IntlShape, useIntl } from 'react-intl';
 import { Link } from '@/core/router';
 import { Button } from '@/components/Button';
@@ -12,7 +12,7 @@ import { ReportLabels } from '@/core/report/report-labels';
 import { QualitySearch, type QualitySearchState } from '@/core/report/quality-search';
 import { ReportSearch } from '@/core/report/report-search';
 import { SitePages } from '@/core/site/site-pages';
-import ReportCard from '@/pages/SiteReport/ReportCard';
+import ReportCard, { type FindRequest } from '@/pages/SiteReport/ReportCard';
 import { ReportSections } from '@/pages/SiteReport/report-sections';
 import { useStores } from '@/stores';
 import type { ReportData, ReportKind } from '@/stores/report';
@@ -38,6 +38,9 @@ const SiteReport = observer(({ kind }: { kind: ReportKind }) => {
   const filterKey = filters.join('\n');
   // 14.4 Pages 的爬虫胶囊只属于 14；别的报表的路由不认 `crawler`，这里也不读
   const crawler = kind === 'quality' ? QualitySearch.crawler(search) : null;
+  // 11 的「更多」（Entry / Exit pages，默认收起，2026-12-08 用户「收进更多」）与 11.5 → 11.1 查找框：页面自己的状态，不进地址
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [findRequest, setFindRequest] = useState<FindRequest | null>(null);
 
   useEffect(() => {
     void report.load(kind, siteId, { days, filters }, crawler);
@@ -52,6 +55,8 @@ const SiteReport = observer(({ kind }: { kind: ReportKind }) => {
   const state = data ? SiteReportState.of(data, filters.length > 0) : null;
 
   const label = intl.formatMessage(page.label);
+  const sections = data ? ReportSections.of(data) : [];
+  const firstMore = sections.find((section) => section.kind === 'table' && section.more)?.id;
 
   return (
     <main data-screen-label={`${page.num} ${label}`} className="flex flex-col gap-5 px-8 py-7">
@@ -101,14 +106,29 @@ const SiteReport = observer(({ kind }: { kind: ReportKind }) => {
       ) : null}
       {state === 'ready' && data ? (
         <div className="grid grid-cols-2 items-start gap-4 max-lg:grid-cols-1">
-          {ReportSections.of(data).map((section) => (
-            <ReportCard
-              key={section.id}
-              section={section}
-              onFilter={(term) => go(ReportSearch.withFilter(search, term))}
-              onLocal={(value) => go(QualitySearch.withCrawler(search, value))}
-            />
-          ))}
+          {sections.flatMap((section) => {
+            const card = (
+              <ReportCard
+                key={section.id}
+                section={section}
+                onFilter={(term) => go(ReportSearch.withFilter(search, term))}
+                onLocal={(value) => go(QualitySearch.withCrawler(search, value))}
+                onFind={(query) => setFindRequest((last) => ({ query, seq: (last?.seq ?? 0) + 1 }))}
+                findRequest={findRequest}
+              />
+            );
+            if (section.kind !== 'table' || !section.more) return card;
+            // 「更多」开关画在第一个收起的区块的位置上；关着时收起的区块都不画
+            const toggle =
+              section.id === firstMore ? (
+                <div key="more" data-screen-label={`${page.num} · More${moreOpen ? ' (open)' : ''}`} className="col-span-full">
+                  <Button kind="ghost" aria-expanded={moreOpen} onClick={() => setMoreOpen(!moreOpen)}>
+                    {ReportSections.more(moreOpen)}
+                  </Button>
+                </div>
+              ) : null;
+            return [toggle, moreOpen ? card : null];
+          })}
         </div>
       ) : null}
     </main>

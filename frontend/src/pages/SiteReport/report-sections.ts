@@ -1,6 +1,6 @@
 import type { MessageDescriptor } from 'react-intl';
 import type { ReportColumn, ReportTableRow } from '@/components/ReportTable';
-import { DateFormat } from '@/core/format/number-format';
+import { DateFormat, NumberFormat } from '@/core/format/number-format';
 import { AppLocale } from '@/core/locale';
 import { ReportLabels } from '@/core/report/report-labels';
 import { type FilterDimension, ReportSearch } from '@/core/report/report-search';
@@ -9,6 +9,7 @@ import type {
   AudienceReport,
   DimensionRow,
   HumanShareRow,
+  PageChangeRow,
   PagesReport,
   QualityReport,
   ReportTotals,
@@ -28,6 +29,23 @@ export interface ReportView {
   honest?: string;
   /** 这个 view 没有行时画的说明（设计稿 12a / 12b / 14b）；不给就说一句通用的「这段时间里没有」。`label` 是设计稿编号，不译。 */
   empty?: { label: string; title: string; text: string; code?: string };
+  /** 带查找框（11.1 All）：`rows` 是可找的全部行，平时只画前 `limit` 行。 */
+  finder?: ViewFinder;
+}
+
+/**
+ * 一个 view 的查找框（2026-12-08 设计稿 11.1 All 的「Find a page」）：按路径的一部分找（不分大小写），找的是 `rows` 的全部
+ * （后端给的前 500 页），不只是画出来的那 `limit` 行。框里的字是卡片自己的状态，不进地址。
+ */
+export interface ViewFinder {
+  limit: number;
+  label: string;
+  placeholder: string;
+  clearLabel: string;
+  /** 没输入时脚注前面那句（「20 of 214 pages, most visitors first; …」）。 */
+  count: string;
+  /** 输入时换成的那句（「3 pages match “/recipes”.」）。 */
+  match: (count: number, query: string) => string;
 }
 
 /**
@@ -48,7 +66,18 @@ export interface LocalFilter {
  * 这一种画法没人用了也一起删（设计稿留着它的渲染分支备用；代码不留死代码，广告防护上线时照新设计稿再加）。
  */
 export type ReportSection =
-  | { kind: 'table'; id: string; title: string; wide: boolean; views: ReportView[]; local?: LocalFilter }
+  | {
+      kind: 'table';
+      id: string;
+      title: string;
+      wide: boolean;
+      views: ReportView[];
+      local?: LocalFilter;
+      /** 页签组的读屏名（11.1 是「Show」）；不给用标题。 */
+      tabsLabel?: string;
+      /** 收在「更多」后面、默认不画（11.2 / 11.3，2026-12-08 用户「收进更多」）；开关的字由 `ReportSections.more` 给。 */
+      more?: boolean;
+    }
   | { kind: 'verdicts'; id: string; title: string; wide: true; verdicts: QualityRow[]; daily: DailyPoint[] };
 
 /**
@@ -67,6 +96,9 @@ export type ReportSection =
  * - 13.2 / 13.3 / 13.4 / 13.5 只列有真人访客的行（这几张表没有 HUMAN SHARE 列，0 个真人的行只是噪音）。
  */
 export class ReportSections {
+  /** 11.1 All 平时画几行（与后端 `PageInsights::TAB_ROWS` 一致，其余页签也是这么多行）；查找时在全部行里找。 */
+  private static readonly PAGE_ROWS = 20;
+
   static of(data: ReportData): ReportSection[] {
     switch (data.kind) {
       case 'pages':
@@ -89,69 +121,172 @@ export class ReportSections {
     return { head: ReportSections.t({ id: 'report.head.page' }), kind: 'label', width: 'minmax(0,2fr)' };
   }
 
+  /**
+   * 11 Pages（2026-12-08 设计稿 11，用户「pages 默认打开增长的，收进更多」→「确认」）：
+   * 11.1 Pages 五个页签（Growing 在前）· 11.5 Sections · 11.4 Outbound（半宽，挨着 Sections）· 更多（11.2 Entry / 11.3 Exit，默认收起）。
+   * 哪些页进 Growing / Declining / New / To improve 由后端 `PageInsights` 判（门槛 20 个访客 / 30 次搜索访问），这里只画。
+   *
+   * 与设计稿不同：11.5 只有「下面还有页面」的目录行（`/recipes/…`）把目录填进 All 的查找框；单页的行（`/about`、`/`）加 Page is 筛选——
+   * 设计稿每行都填查找框，但 `/` 填进去会匹配全部页面、`/cookbook` 会连 `/cookbook-2` 一起列出，单页本来就是一个完整路径，筛选更准。
+   */
   private static pages(report: PagesReport): ReportSection[] {
     const t = ReportSections.t;
     const all = t({ id: 'report.view.all' });
+    const quiet = {
+      label: '11e Not enough visits to compare',
+      title: t({ id: 'report.pages.quiet.title' }),
+      text: t({ id: 'report.pages.quiet.text' }),
+    };
+    const pageRow = (path: string, cells: ReportTableRow['cells']): ReportTableRow => ({
+      key: path,
+      title: path,
+      filter: ReportSearch.term('page', path),
+      cells: [path, ...cells],
+    });
+    const change = (key: 'growing' | 'declining', rows: PageChangeRow[]): ReportView => ({
+      key,
+      label: t({ id: `report.view.${key}` }),
+      columns: [
+        { ...ReportSections.pageColumn(), width: 'minmax(0,2.2fr)' },
+        { head: t({ id: 'report.head.visitors' }), kind: 'n', width: '90px', fewVisits: true },
+        { head: t({ id: key === 'growing' ? 'report.head.gained' : 'report.head.lost' }), kind: 'gain', width: '90px' },
+        { head: t({ id: 'report.head.change' }), kind: 'delta', width: '90px' },
+        { head: t({ id: 'report.head.fromSearch' }), kind: 'p', width: '110px' },
+      ],
+      rows: report.comparable
+        ? rows.map((row) =>
+            pageRow(row.path, [
+              row.visitors,
+              row.visitors - row.previous_visitors,
+              { cur: row.visitors, prev: row.previous_visitors },
+              row.visits > 0 ? row.search_visits / row.visits : null,
+            ]),
+          )
+        : [],
+      foot: t({ id: `report.pages.${key}.foot` }),
+      empty: report.comparable ? undefined : quiet,
+    });
+    const site = report.site;
+    const siteBounce = NumberFormat.percent(site.bounces, site.entries);
+    const siteVisible = NumberFormat.duration(site.avg_visible_ms);
+    const shown = Math.min(ReportSections.PAGE_ROWS, report.all_pages.length);
+    const capped = report.pages_total > report.all_pages.length;
     return [
-      ReportSections.table('11.1', t({ id: 'report.pages.all' }), true, {
+      {
+        ...ReportSections.table('11.1', t({ id: 'report.pages.all' }), true, [
+          change('growing', report.growing),
+          change('declining', report.declining),
+          {
+            key: 'new',
+            label: t({ id: 'report.view.new' }),
+            columns: [
+              { ...ReportSections.pageColumn(), width: 'minmax(0,2.2fr)' },
+              { head: t({ id: 'report.head.visitors' }), kind: 'n', width: '90px', fewVisits: true },
+              { head: t({ id: 'report.head.firstVisit' }), kind: 'txt', width: '110px' },
+              { head: t({ id: 'report.head.mostlyFrom' }), kind: 'txt', width: 'minmax(0,1.2fr)' },
+            ],
+            rows: report.new_pages.map((row) =>
+              pageRow(row.path, [
+                row.visitors,
+                DateFormat.shortDay(row.first_seen_at.slice(0, 10)),
+                ReportSections.origin(row.channel, row.referrer_host),
+              ]),
+            ),
+            foot: t({ id: 'report.pages.new.foot' }),
+          },
+          {
+            key: 'improve',
+            label: t({ id: 'report.view.improve' }),
+            columns: [
+              { ...ReportSections.pageColumn(), width: 'minmax(0,1.8fr)' },
+              { head: t({ id: 'report.head.searchVisits' }), kind: 'n', width: '110px' },
+              { head: t({ id: 'report.head.bounce' }), kind: 'p', width: '80px' },
+              { head: t({ id: 'report.head.visibleTime' }), kind: 'dur', width: '100px' },
+              { head: t({ id: 'report.head.why' }), kind: 'txt', width: 'minmax(0,1.4fr)' },
+            ],
+            rows: report.search_comparable
+              ? report.to_improve.map((row) => {
+                  const bounce = NumberFormat.percent(row.bounces, row.search_visits);
+                  const visible = NumberFormat.duration(row.avg_visible_ms);
+                  const why =
+                    row.high_bounce && row.short_visible
+                      ? t({ id: 'report.pages.improve.both' }, { bounce, visible })
+                      : row.high_bounce
+                        ? t({ id: 'report.pages.improve.bounce' }, { bounce, site: siteBounce })
+                        : t({ id: 'report.pages.improve.visible' }, { visible, site: siteVisible });
+                  return pageRow(row.path, [
+                    row.search_visits,
+                    row.search_visits > 0 ? row.bounces / row.search_visits : null,
+                    row.avg_visible_ms,
+                    why,
+                  ]);
+                })
+              : [],
+            foot: t({ id: 'report.pages.improve.foot' }, { bounce: siteBounce, visible: siteVisible }),
+            empty: report.search_comparable ? undefined : quiet,
+          },
+          {
+            key: 'all',
+            label: all,
+            columns: [
+              { ...ReportSections.pageColumn(), width: 'minmax(0,2.4fr)' },
+              { head: t({ id: 'report.head.visitors' }), kind: 'n', width: '90px', fewVisits: true },
+              { head: t({ id: 'report.head.views' }), kind: 'n', width: '80px' },
+              { head: t({ id: 'report.head.change' }), kind: 'delta', width: '90px' },
+              { head: t({ id: 'report.head.visibleTime' }), kind: 'dur', width: '100px' },
+              { head: t({ id: 'report.head.bounce' }), kind: 'p', width: '80px' },
+              { head: t({ id: 'report.head.exit' }), kind: 'p', width: '70px' },
+            ],
+            rows: report.all_pages.map((row) =>
+              pageRow(row.path, [
+                row.visitors,
+                row.pageviews,
+                { cur: row.visitors, prev: row.previous_visitors },
+                row.avg_visible_ms,
+                row.entries > 0 ? row.bounces / row.entries : null,
+                row.pageviews > 0 ? row.exits / row.pageviews : null,
+              ]),
+            ),
+            foot: t({ id: 'report.pages.all.foot' }),
+            finder: {
+              limit: ReportSections.PAGE_ROWS,
+              label: t({ id: 'report.pages.find' }),
+              placeholder: t({ id: 'report.pages.find.placeholder' }),
+              clearLabel: t({ id: 'report.pages.find.clear' }),
+              // `{shown}` / `{total}` 原样的整数（不加千分位，与原来 All pages 的脚注一致）
+              count: capped
+                ? t({ id: 'report.pages.all.countCapped' }, { shown, total: report.pages_total, cap: report.all_pages.length })
+                : t({ id: 'report.pages.all.count' }, { shown, total: report.pages_total }),
+              match: (count, query) => t({ id: 'report.pages.all.match' }, { count, query }),
+            },
+          },
+        ]),
+        tabsLabel: t({ id: 'report.pages.tabs' }),
+      },
+      ReportSections.table('11.5', t({ id: 'report.pages.sections' }), false, {
         key: 'all',
         label: all,
         columns: [
-          ReportSections.pageColumn(),
-          { head: t({ id: 'report.head.visitors' }), kind: 'n', width: '90px', fewVisits: true },
-          { head: t({ id: 'report.head.views' }), kind: 'n', width: '80px' },
-          { head: t({ id: 'report.head.visibleTime' }), kind: 'dur', width: '110px' },
-          { head: t({ id: 'report.head.bounce' }), kind: 'p', width: '80px' },
-          { head: t({ id: 'report.head.exit' }), kind: 'p', width: '70px' },
+          { head: t({ id: 'report.head.section' }), kind: 'label', width: 'minmax(0,1.4fr)' },
+          { head: t({ id: 'report.head.visitors' }), kind: 'n', width: '80px' },
+          { head: t({ id: 'report.head.change' }), kind: 'delta', width: '84px' },
+          { head: t({ id: 'report.head.pages' }), kind: 'n', width: '64px' },
         ],
-        rows: report.all_pages.map((row) => ({
-          key: row.path,
-          title: row.path,
-          filter: ReportSearch.term('page', row.path),
-          cells: [
-            row.path,
-            row.visitors,
-            row.pageviews,
-            row.avg_visible_ms,
-            row.entries > 0 ? row.bounces / row.entries : null,
-            row.pageviews > 0 ? row.exits / row.pageviews : null,
-          ],
-        })),
-        foot: t({ id: 'report.pages.all.foot' }, { shown: report.all_pages.length, total: report.pages_total }),
+        rows: report.sections.map((row) => {
+          // 「下面还有页面」的目录写成 `/recipes/…`（根 `/` 不会是目录：后端把 `/about` 这类算作自己一段）
+          const label = row.folder ? `${row.section}/…` : row.section;
+          const cells = [label, row.visitors, { cur: row.visitors, prev: row.previous_visitors }, row.pages];
+          if (!row.folder) return { key: row.section, title: row.section, filter: ReportSearch.term('page', row.section), cells };
+          return {
+            key: row.section,
+            title: t({ id: 'report.pages.sections.open' }, { section: label }),
+            find: `${row.section}/`,
+            cells,
+          };
+        }),
+        foot: t({ id: 'report.pages.sections.foot' }),
       }),
-      ReportSections.table('11.2', t({ id: 'report.pages.entry' }), false, {
-        key: 'all',
-        label: all,
-        columns: [
-          ReportSections.pageColumn(),
-          { head: t({ id: 'report.head.entries' }), kind: 'n', width: '80px' },
-          { head: t({ id: 'report.head.bounce' }), kind: 'p', width: '80px' },
-        ],
-        rows: report.entry_pages.map((row) => ({
-          key: row.path,
-          title: row.path,
-          filter: ReportSearch.term('landing_page', row.path),
-          cells: [row.path, row.entries, row.entries > 0 ? row.bounces / row.entries : null],
-        })),
-        foot: t({ id: 'report.pages.entry.foot' }),
-      }),
-      ReportSections.table('11.3', t({ id: 'report.pages.exit' }), false, {
-        key: 'all',
-        label: all,
-        columns: [
-          ReportSections.pageColumn(),
-          { head: t({ id: 'report.head.exits' }), kind: 'n', width: '80px' },
-          { head: t({ id: 'report.head.exitRate' }), kind: 'p', width: '90px' },
-        ],
-        rows: report.exit_pages.map((row) => ({
-          key: row.path,
-          title: row.path,
-          filter: ReportSearch.term('exit_page', row.path),
-          cells: [row.path, row.exits, row.pageviews > 0 ? row.exits / row.pageviews : null],
-        })),
-        foot: t({ id: 'report.pages.exit.foot' }),
-      }),
-      ReportSections.table('11.4', t({ id: 'report.pages.outbound' }), true, {
+      ReportSections.table('11.4', t({ id: 'report.pages.outbound' }), false, {
         key: 'all',
         label: all,
         columns: [
@@ -167,7 +302,56 @@ export class ReportSections {
         })),
         foot: t({ id: 'report.pages.outbound.foot' }),
       }),
+      {
+        ...ReportSections.table('11.2', t({ id: 'report.pages.entry' }), false, {
+        key: 'all',
+        label: all,
+        columns: [
+          ReportSections.pageColumn(),
+          { head: t({ id: 'report.head.entries' }), kind: 'n', width: '80px' },
+          { head: t({ id: 'report.head.bounce' }), kind: 'p', width: '80px' },
+        ],
+        rows: report.entry_pages.map((row) => ({
+          key: row.path,
+          title: row.path,
+          filter: ReportSearch.term('landing_page', row.path),
+          cells: [row.path, row.entries, row.entries > 0 ? row.bounces / row.entries : null],
+        })),
+        foot: t({ id: 'report.pages.entry.foot' }),
+        }),
+        more: true,
+      },
+      {
+        ...ReportSections.table('11.3', t({ id: 'report.pages.exit' }), false, {
+          key: 'all',
+          label: all,
+          columns: [
+            ReportSections.pageColumn(),
+            { head: t({ id: 'report.head.exits' }), kind: 'n', width: '80px' },
+            { head: t({ id: 'report.head.exitRate' }), kind: 'p', width: '90px' },
+          ],
+          rows: report.exit_pages.map((row) => ({
+            key: row.path,
+            title: row.path,
+            filter: ReportSearch.term('exit_page', row.path),
+            cells: [row.path, row.exits, row.pageviews > 0 ? row.exits / row.pageviews : null],
+          })),
+          foot: t({ id: 'report.pages.exit.foot' }),
+        }),
+        more: true,
+      },
     ];
+  }
+
+  /** 「更多」开关的字（11 的 Entry / Exit pages）：开着说收起，关着说展开。 */
+  static more(open: boolean): string {
+    return ReportSections.t({ id: open ? 'report.pages.more.hide' : 'report.pages.more.show' });
+  }
+
+  /** New 的 MOSTLY FROM：「Search · google.com」；没有来源网站时只写渠道（Email、Direct）。 */
+  private static origin(channel: string | null, host: string | null): string {
+    if (!channel) return '—';
+    return host ? `${channel} · ${host}` : channel;
   }
 
   private static sources(report: SourcesReport): ReportSection[] {
@@ -697,7 +881,7 @@ export class ReportSections {
     wide: boolean,
     views: ReportView | ReportView[],
     local?: LocalFilter,
-  ): ReportSection {
+  ): Extract<ReportSection, { kind: 'table' }> {
     return { kind: 'table', id, title, wide, views: Array.isArray(views) ? views : [views], local };
   }
 

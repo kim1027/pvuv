@@ -111,16 +111,219 @@ pub struct OutboundRow {
     pub top_path: Option<String>,
 }
 
-/// 11 Pages。
+/// 11.1 All 的一行：页面的数 + 上一周期的真人访客（CHANGE 列，2026-12-08 设计稿 11.1）。
+#[derive(Debug, Clone, Serialize)]
+pub struct AllPageRow {
+    #[serde(flatten)]
+    pub stats: PageStatRow,
+    /// 上一周期的真人访客；不在上一周期按访客排的前 `ReportRepository::COMPARE_LIMIT` 页里记 0（前端显示 New）。
+    pub previous_visitors: i64,
+}
+
+/// 仓储层的原始行：一页在一个周期里的真人访客与访问（比较两期用：11.1 的 Growing / Declining / New 与 04 的 What changed）。
+#[derive(Debug, Clone, FromQueryResult)]
+pub struct PageVisitorsRow {
+    pub path: String,
+    pub visitors: i64,
+    /// 看过这一页的真人访问（session）。
+    pub visits: i64,
+    /// 其中渠道是 Search 的。
+    pub search_visits: i64,
+    /// 这个周期里这一页第一条真人浏览的时刻（New 的 FIRST VISIT）。
+    pub first_seen_at: DateTime<Utc>,
+}
+
+/// 11.1 Growing / Declining 的一行（2026-12-08 设计稿）。
+#[derive(Debug, Clone, Serialize)]
+pub struct PageChangeRow {
+    pub path: String,
+    pub visitors: i64,
+    pub previous_visitors: i64,
+    /// 本周期看过这一页的真人访问与其中从搜索来的（FROM SEARCH = search_visits ÷ visits）。
+    pub visits: i64,
+    pub search_visits: i64,
+}
+
+/// 仓储层的原始行：一页大部分访问的来路（渠道 + 来源站点，New 的 MOSTLY FROM）。
+#[derive(Debug, Clone, FromQueryResult)]
+pub struct PageOriginRow {
+    pub path: String,
+    pub channel: String,
+    pub referrer_host: Option<String>,
+}
+
+/// 仓储层的原始行：一个路径。
+#[derive(Debug, Clone, FromQueryResult)]
+pub struct PathRow {
+    pub path: String,
+}
+
+/// 11.1 New 的一行：本周期有真人访客、上一周期一个都没有的页面。
+#[derive(Debug, Clone, Serialize)]
+pub struct NewPageRow {
+    pub path: String,
+    pub visitors: i64,
+    /// 本周期这一页第一条真人浏览的时刻。
+    pub first_seen_at: DateTime<Utc>,
+    /// 这一页的访问里最多的「渠道 + 来源站点」组合；查不到时为空。
+    pub channel: Option<String>,
+    pub referrer_host: Option<String>,
+}
+
+/// 仓储层的原始行：从搜索进来、落在这一页的真人访问（04 Search landing pages 与 11.1 To improve 共用）。
+#[derive(Debug, Clone, FromQueryResult)]
+pub struct SearchEntryRow {
+    pub path: String,
+    pub visits: i64,
+    /// 其中只看了这一页的（`pageviews_clean = 1`）。
+    pub bounces: i64,
+    /// 这些访问在这一页上的平均可见时长（毫秒，`page_leave`）；没有离开事件时为空。
+    pub avg_visible_ms: Option<i64>,
+}
+
+/// 11.1 To improve 的一行：搜索进来、很快离开的页面，带它为什么上榜（规则在 `PageInsights`）。
+#[derive(Debug, Clone, Serialize)]
+pub struct ImprovePageRow {
+    pub path: String,
+    pub search_visits: i64,
+    pub bounces: i64,
+    pub avg_visible_ms: Option<i64>,
+    /// 搜索访问的跳出率比全站高出 15 个百分点以上。
+    pub high_bounce: bool,
+    /// 搜索访问在这页的可见时长不到全站的一半。
+    pub short_visible: bool,
+}
+
+/// 全站的跳出与可见时长（To improve 的对照，脚注「Site: bounce 52%, visible time 1m 48s」）。
+#[derive(Debug, Clone, Default, Serialize, FromQueryResult)]
+pub struct SiteEngagement {
+    /// 真人访问数（跳出率的分母）。
+    pub entries: i64,
+    pub bounces: i64,
+    /// 每次浏览的平均可见时长（毫秒）；没有离开事件时为空。
+    pub avg_visible_ms: Option<i64>,
+}
+
+/// 仓储层的原始行：一个目录（路径的第一段）在一个周期里的真人访客。
+#[derive(Debug, Clone, FromQueryResult)]
+pub struct SectionCountRow {
+    /// `/` + 路径第一段（`/recipes`）；根页面是 `/`。
+    pub section: String,
+    /// 去重访客：读了同一目录三页的人只算一次。
+    pub visitors: i64,
+    pub pages: i64,
+    /// 目录下有比它更深的页面（`/recipes/…`）；为 false 时这一行就是一个页面（`/about`）。
+    pub folder: bool,
+}
+
+/// 11.5 Sections 的一行（2026-12-08 设计稿）。
+#[derive(Debug, Clone, Serialize)]
+pub struct SectionRow {
+    pub section: String,
+    pub visitors: i64,
+    pub previous_visitors: i64,
+    pub pages: i64,
+    pub folder: bool,
+}
+
+/// 11 Pages。2026-12-08 起 11.1 分五个页签（Growing · Declining · New · To improve · All），加 11.5 Sections。
 #[derive(Debug, Clone, Serialize)]
 pub struct PagesReport {
     pub totals: ReportTotals,
-    /// 范围内有真人浏览的不同页面数（「8 of 214 pages」）。
+    /// 范围内有真人浏览的不同页面数（「20 of 214 pages」）。
     pub pages_total: i64,
-    pub all_pages: Vec<PageStatRow>,
+    /// All：按真人访客的前 `ReportRepository::ALL_PAGES_LIMIT` 页。前端先列前 20，查找框在这些里找。
+    pub all_pages: Vec<AllPageRow>,
+    pub growing: Vec<PageChangeRow>,
+    pub declining: Vec<PageChangeRow>,
+    pub new_pages: Vec<NewPageRow>,
+    pub to_improve: Vec<ImprovePageRow>,
+    /// To improve 的对照。
+    pub site: SiteEngagement,
+    /// 有页面在本期或上期达到 20 个真人访客；为 false 时 Growing / Declining 画 11e（不是「没有变化」，是「数太少，比不了」）。
+    pub comparable: bool,
+    /// 有页面达到 30 次搜索访问；为 false 时 To improve 画 11e。
+    pub search_comparable: bool,
+    pub sections: Vec<SectionRow>,
     pub entry_pages: Vec<EntryPageRow>,
     pub exit_pages: Vec<ExitPageRow>,
     pub outbound_links: Vec<OutboundRow>,
+}
+
+/// 一个页面 / 来源站点在两期的真人访客（`PageInsights` 比较用，不上线）。键是路径，或 04 的「类别 + 值」。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PeriodChange<K> {
+    pub key: K,
+    pub current: i64,
+    pub previous: i64,
+}
+
+/// 本周期与上一周期的一对数（04 的磁贴）。
+#[derive(Debug, Clone, Copy, Default, Serialize, FromQueryResult)]
+pub struct Compared {
+    pub current: i64,
+    pub previous: i64,
+}
+
+/// 04 的转化磁贴：至少完成一个目标的真人访客（一人只算一次，不管完成了几个目标）。
+#[derive(Debug, Clone, Copy, Serialize)]
+pub struct ConversionsTile {
+    /// 站点的目标数（磁贴说明「4 goals」）。
+    pub goals: usize,
+    pub converters: Compared,
+}
+
+/// 04 Search landing pages 的一行。
+#[derive(Debug, Clone, Serialize)]
+pub struct SearchPageRow {
+    pub path: String,
+    pub visits: i64,
+    pub previous_visits: i64,
+}
+
+/// 04 What changed 的一行属于哪一类：页面（点开 11 Pages）或来源站点（点开 12 Sources）。
+/// `Ord` / `Hash`：页面与站点合在一起排时作键的一部分，同数时页面在前。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MoverKind {
+    Page,
+    Source,
+}
+
+/// 04 What changed 的一行。
+#[derive(Debug, Clone, Serialize)]
+pub struct MoverRow {
+    pub kind: MoverKind,
+    /// 页面路径或来源站点。
+    pub value: String,
+    pub visitors: i64,
+    pub previous_visitors: i64,
+}
+
+/// 04 What changed（2026-12-08 设计稿）：涨得最多与跌得最多的页面和来源站点，按变化的人数各取 5 个。
+#[derive(Debug, Clone, Serialize)]
+pub struct Movers {
+    /// 有页面或来源站点在本期或上期达到 20 个真人访客；为 false 时画 04i。
+    pub comparable: bool,
+    pub gaining: Vec<MoverRow>,
+    pub losing: Vec<MoverRow>,
+}
+
+/// 04 Overview 的对比数据（2026-12-08 用户「浏览量可以一起保留」，设计稿 04）。浏览量、趋势、流量质量仍走 `stats` 的接口；
+/// 这里是要读 `t_visits`（渠道、来源）与目标的部分，所以放在报表域，与 12.1、15 同一套查询。
+#[derive(Debug, Clone, Serialize)]
+pub struct DashboardReport {
+    /// 站点在上一周期开始前就建好了（04f：为 false 时不比，半个周期的「+90%」是假的）。
+    pub has_previous: bool,
+    /// 真人访客（`t_visits`，与 11–14 的 totals 同一口径）。
+    pub visitors: Compared,
+    pub from_search: Compared,
+    pub from_ai: Compared,
+    /// 还没有目标时为空（04h：磁贴不写 0，0 会被读成「没人转化」）。
+    pub conversions: Option<ConversionsTile>,
+    pub channels: Vec<ChannelRow>,
+    pub search_pages: Vec<SearchPageRow>,
+    pub movers: Movers,
 }
 
 /// 12.4 Paid clicks 的一行：带广告点击 id 进来的访问，按广告网络。

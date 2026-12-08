@@ -1,19 +1,13 @@
 import type React from 'react';
 import { FormattedMessage } from 'react-intl';
+import { DeltaText } from '@/components/DeltaText';
 import type { PeriodDelta } from '@/core/report/period-change';
 import { Cx } from '@/core/ui/cx';
 
 /** 磁贴里「▲ 12.0% vs Nov 22–28」那一行（▲ 绿 · ▼ 红 · 其余 muted）。 */
 export const TileDelta: React.FC<{ delta: PeriodDelta; previousSpan: string }> = ({ delta, previousSpan }) => (
   <span className="flex flex-wrap items-baseline gap-1.5 text-xs">
-    <span
-      className={Cx.join(
-        'font-mono font-semibold whitespace-nowrap',
-        delta.tone === 'up' ? 'text-up' : delta.tone === 'down' ? 'text-red' : 'text-muted',
-      )}
-    >
-      {delta.text}
-    </span>
+    <DeltaText delta={delta} />
     <span className="text-muted">
       <FormattedMessage id="common.tile.versus" values={{ span: previousSpan }} />
     </span>

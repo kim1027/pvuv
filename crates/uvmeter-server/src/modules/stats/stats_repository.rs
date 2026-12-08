@@ -12,7 +12,7 @@ use crate::infra::sql::SqlQuery;
 use crate::entity::t_events::{Column as Ev, Entity as Events};
 use crate::modules::stats::domain::{
     BotPageCountRow, CrawlerPageUaRow, CrawlerUaRow, DailyPoint, EventWindow, MonthlySitePageviews, NetworkCountRow, Overview,
-    PageRow, QualityRow, SignalCountRow, SourceRow,
+    QualityRow, SignalCountRow,
 };
 
 /// 看板查询。目前直接扫 `t_events`（按 site_id + event + ts 索引，月分区裁剪）；量上来后改读预聚合表，接口不变。
@@ -23,23 +23,19 @@ use crate::modules::stats::domain::{
 /// 全部用 sea-query 构造器（2026-12-03 用户定：统计查询也不写 SQL 字符串）。构造器里的字面量都会变成绑定参数，
 /// 由此有一条坑：**GROUP BY 不能重复写含参数的表达式**（SELECT 与 GROUP BY 里会是两个不同的 `$n`，PG 认不出是同一个表达式），
 /// 输出别名若与输入列同名，GROUP BY 又会解析成输入列。所以凡是要按「算出来的值」分组的，都先在一层 CTE 里算成普通列，
-/// 外层再按列名分组（见 `daily` 的 `date`、`top_sources` 的 `source`、爬虫与网络的 `bucketed`）。
+/// 外层再按列名分组（见 `daily` 的 `date`、爬虫与网络的 `bucketed`）。
 #[derive(Debug, Clone)]
 pub struct StatsRepository {
     db: DatabaseConnection,
 }
 
 impl StatsRepository {
-    /// Top 列表的条数。
-    const TOP_LIMIT: u64 = 20;
     /// 爬虫按 UA 分组时单列的 UA 数：够覆盖常见爬虫的各种变体，又不让一次查询拉回成千上万行。
     const CRAWLER_UA_LIMIT: i64 = 500;
     /// 「Networks」栏单列的网络数（与设计稿一致：5 个 + 其他）。
     const NETWORK_TOP: i64 = 5;
     /// 14.4 Pages 单列的页数：与同一张卡的 Crawlers / Networks 同一条规则（5 个 + 其他；2026-12-08 设计稿 OPEN 20 按建议）。
     const BOT_PAGE_TOP: i64 = 5;
-    /// 从来源 URL 里取主机名（第 1 个捕获组）。PG 的 `substring(text, pattern)` 是正则版。
-    const REFERRER_HOST_PATTERN: &'static str = "^[a-zA-Z][a-zA-Z0-9+.-]*://([^/:?#]+)";
 
     const PAGEVIEW: &'static str = IngestEvent::PAGEVIEW;
     const PAGE_LEAVE: &'static str = IngestEvent::PAGE_LEAVE;
@@ -111,62 +107,6 @@ impl StatsRepository {
         self.fetch_all(&query)
             .await
             .with_context(|| format!("daily series for {}", window.site_id))
-    }
-
-    pub async fn top_pages(&self, window: &EventWindow) -> anyhow::Result<Vec<PageRow>> {
-        let query = Query::select()
-            .columns([Ev::Hostname, Ev::Path])
-            .expr_as(SqlQuery::count_all(), "pageviews")
-            .expr_as(Func::count_distinct(Expr::col(Ev::VisitorId)), "visitors")
-            .from(Events)
-            .cond_where(window.events())
-            .and_where(Self::is_pageview())
-            .and_where(Self::is_clean())
-            .group_by_columns([Ev::Hostname, Ev::Path])
-            .order_by("pageviews", Order::Desc)
-            .order_by(Ev::Path, Order::Asc)
-            .limit(Self::TOP_LIMIT)
-            .to_owned();
-        self.fetch_all(&query)
-            .await
-            .with_context(|| format!("top pages for {}", window.site_id))
-    }
-
-    /// 来源归类：utm_source 优先；否则取来源 URL 的主机（去掉 www.）；来源是本页主机（站内跳转）或缺失记为 `(direct)`。
-    pub async fn top_sources(&self, window: &EventWindow) -> anyhow::Result<Vec<SourceRow>> {
-        let ref_host = Func::lower(
-            Func::cust("substring").args([Expr::col(Ev::Referrer), Expr::val(Self::REFERRER_HOST_PATTERN)]),
-        );
-        let src = Query::select()
-            .columns([Ev::VisitorId, Ev::Hostname, Ev::UtmSource])
-            .expr_as(ref_host, "ref_host")
-            .from(Events)
-            .cond_where(window.events())
-            .and_where(Self::is_pageview())
-            .and_where(Self::is_clean())
-            .to_owned();
-
-        let source = Expr::case(Expr::col("utm_source").is_not_null(), Expr::col("utm_source"))
-            .case(
-                Expr::col("ref_host").is_null().or(Expr::col("ref_host").equals("hostname")),
-                Expr::val("(direct)"),
-            )
-            .finally(Func::cust("regexp_replace").args([Expr::col("ref_host"), Expr::val("^www\\."), Expr::val("")]));
-        let query = Query::select()
-            .expr_as(source, "source")
-            .expr_as(SqlQuery::count_all(), "pageviews")
-            .expr_as(Func::count_distinct(Expr::col("visitor_id")), "visitors")
-            .from("src")
-            // `src` 里没有叫 source 的列，按输出别名分组
-            .add_group_by([Expr::col("source")])
-            .order_by("pageviews", Order::Desc)
-            .order_by("source", Order::Asc)
-            .limit(Self::TOP_LIMIT)
-            .to_owned()
-            .with(SqlQuery::ctes([("src", src)]));
-        self.fetch_all(&query)
-            .await
-            .with_context(|| format!("top sources for {}", window.site_id))
     }
 
     /// 爬虫浏览量按 User-Agent 归并。名字在服务层用 `CrawlerCatalog` 认（名录是 Rust 代码，SQL 里没法复用）。

@@ -45,15 +45,110 @@ export const OutboundRowSchema = z.object({
   top_path: z.string().nullable(),
 });
 
+/** 11.1 All 的一行：页面的数 + 上一周期的真人访客（CHANGE；为 0 显示 New）。 */
+export const AllPageRowSchema = PageStatRowSchema.extend({ previous_visitors: z.number() });
+export type AllPageRow = z.infer<typeof AllPageRowSchema>;
+
+/** 11.1 Growing / Declining 的一行；FROM SEARCH = search_visits ÷ visits。 */
+export const PageChangeRowSchema = z.object({
+  path: z.string(),
+  visitors: z.number(),
+  previous_visitors: z.number(),
+  visits: z.number(),
+  search_visits: z.number(),
+});
+export type PageChangeRow = z.infer<typeof PageChangeRowSchema>;
+
+/** 11.1 New 的一行；`channel` / `referrer_host` = 这一页的访问里最多的来路（MOSTLY FROM）。 */
+export const NewPageRowSchema = z.object({
+  path: z.string(),
+  visitors: z.number(),
+  first_seen_at: z.string(),
+  channel: z.string().nullable(),
+  referrer_host: z.string().nullable(),
+});
+export type NewPageRow = z.infer<typeof NewPageRowSchema>;
+
+/** 11.1 To improve 的一行；`high_bounce` / `short_visible` = 为什么上榜（后端 `PageInsights` 判好）。 */
+export const ImprovePageRowSchema = z.object({
+  path: z.string(),
+  search_visits: z.number(),
+  bounces: z.number(),
+  avg_visible_ms: z.number().nullable(),
+  high_bounce: z.boolean(),
+  short_visible: z.boolean(),
+});
+export type ImprovePageRow = z.infer<typeof ImprovePageRowSchema>;
+
+/** 全站的跳出与可见时长（To improve 的对照）。 */
+export const SiteEngagementSchema = z.object({
+  entries: z.number(),
+  bounces: z.number(),
+  avg_visible_ms: z.number().nullable(),
+});
+export type SiteEngagement = z.infer<typeof SiteEngagementSchema>;
+
+/** 11.5 Sections 的一行：`section` 是 `/` + 路径第一段；`folder` = 下面有更深的页面（显示成 `/recipes/…`）。 */
+export const SectionRowSchema = z.object({
+  section: z.string(),
+  visitors: z.number(),
+  previous_visitors: z.number(),
+  pages: z.number(),
+  folder: z.boolean(),
+});
+export type SectionRow = z.infer<typeof SectionRowSchema>;
+
 export const PagesReportSchema = z.object({
   totals: ReportTotalsSchema,
   pages_total: z.number(),
-  all_pages: z.array(PageStatRowSchema),
+  all_pages: z.array(AllPageRowSchema),
+  growing: z.array(PageChangeRowSchema),
+  declining: z.array(PageChangeRowSchema),
+  new_pages: z.array(NewPageRowSchema),
+  to_improve: z.array(ImprovePageRowSchema),
+  site: SiteEngagementSchema,
+  /** false = 没有页面在本期或上期达到 20 个真人访客：Growing / Declining 画 11e。 */
+  comparable: z.boolean(),
+  /** false = 没有页面达到 30 次搜索访问：To improve 画 11e。 */
+  search_comparable: z.boolean(),
+  sections: z.array(SectionRowSchema),
   entry_pages: z.array(EntryPageRowSchema),
   exit_pages: z.array(ExitPageRowSchema),
   outbound_links: z.array(OutboundRowSchema),
 });
 export type PagesReport = z.infer<typeof PagesReportSchema>;
+
+/** 本周期与上一周期的一对数（04 的磁贴）。 */
+export const ComparedSchema = z.object({ current: z.number(), previous: z.number() });
+export type Compared = z.infer<typeof ComparedSchema>;
+
+export const MoverRowSchema = z.object({
+  kind: z.enum(['page', 'source']),
+  value: z.string(),
+  visitors: z.number(),
+  previous_visitors: z.number(),
+});
+export type MoverRow = z.infer<typeof MoverRowSchema>;
+
+/**
+ * 04 的对比数据（`GET reports/dashboard`，后端 `report::domain::DashboardReport`，2026-12-08 设计稿 04）。
+ * `has_previous` = false 时不比（04f）；`conversions` 为 null = 还没有目标（04h）；`movers.comparable` = false 画 04i。
+ */
+export const DashboardReportSchema = z.object({
+  has_previous: z.boolean(),
+  visitors: ComparedSchema,
+  from_search: ComparedSchema,
+  from_ai: ComparedSchema,
+  conversions: z.object({ goals: z.number(), converters: ComparedSchema }).nullable(),
+  channels: z.array(ChannelRowSchema),
+  search_pages: z.array(z.object({ path: z.string(), visits: z.number(), previous_visits: z.number() })),
+  movers: z.object({
+    comparable: z.boolean(),
+    gaining: z.array(MoverRowSchema),
+    losing: z.array(MoverRowSchema),
+  }),
+});
+export type DashboardReport = z.infer<typeof DashboardReportSchema>;
 
 export const PaidClickRowSchema = z.object({ value: z.string(), clicks: z.number(), human: z.number() });
 

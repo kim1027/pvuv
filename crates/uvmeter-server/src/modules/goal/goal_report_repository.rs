@@ -17,6 +17,7 @@ use crate::modules::goal::domain::{
     Goal, GoalBreakdownRow, GoalBy, GoalCountRow, GoalCredit, GoalDayRow, GoalNetworkRow, GoalSignalRow, SeenEvent, SeenPage,
 };
 use crate::modules::goal::rule::GoalRule;
+use crate::modules::report::domain::Compared;
 use crate::modules::report::filter::ReportScope;
 use crate::modules::report::report_repository::ReportRepository;
 use crate::modules::stats::domain::EventWindow;
@@ -89,6 +90,42 @@ impl GoalReportRepository {
         SqlQuery::fetch_all(&self.db, &query)
             .await
             .with_context(|| format!("goal counts for {}", scope.site_id))
+    }
+
+    /// 04 的转化磁贴（2026-12-08）：本周期与上一周期至少完成一个目标的去重访客（一人完成几个目标都只算一次，
+    /// 所以不能把 [`Self::counts`] 的各目标 `converters` 相加）。各目标的命中事件 `UNION ALL` 成一张，外层按 `ts` 分两期去重计数。
+    pub async fn converters(&self, scope: &ReportScope, goals: &[Goal]) -> anyhow::Result<Compared> {
+        let both = scope.with_previous().event_window();
+        let current_start = scope.event_window().start();
+        let branches = goals.iter().map(|goal| {
+            Query::select()
+                .columns([Ev::VisitorId, Ev::Ts])
+                .from(Events)
+                .cond_where(Self::conversions(&both, &goal.rule()))
+                .to_owned()
+        });
+        let Some(matched) = SqlQuery::union_all(branches) else {
+            return Ok(Compared::default());
+        };
+        let query = Query::select()
+            .expr_as(
+                Func::count_distinct(Expr::col("visitor_id")).filter(Expr::col("ts").gte(current_start)),
+                "current",
+            )
+            .expr_as(
+                Func::count_distinct(Expr::col("visitor_id")).filter(Expr::col("ts").lt(current_start)),
+                "previous",
+            )
+            .from("cv")
+            .to_owned()
+            .with(SqlQuery::ctes([("cv", matched)]));
+        // 不带 GROUP BY 的聚合恒有一行
+        Ok(SqlQuery::fetch_all::<Compared, _, _>(&self.db, &query)
+            .await
+            .with_context(|| format!("goal converters for {}", scope.site_id))?
+            .into_iter()
+            .next()
+            .unwrap_or_default())
     }
 
     /// 15.2：选中目标在「上一周期 + 本周期」每天的转化、转化访客与当天真人访客，没有数据的天补 0，按日期升序（服务层切两半）。

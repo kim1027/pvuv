@@ -6,7 +6,7 @@ use crate::modules::auth::domain::User;
 use crate::modules::site::service::SiteService;
 use crate::modules::stats::breakdown::BreakdownAssembler;
 use crate::modules::stats::domain::{
-    BotPages, EventWindow, ExclusionBreakdown, OverviewReport, PageRow, QualityRow, SourceRow, StatsQuery, TrendDay,
+    BotPages, EventWindow, ExclusionBreakdown, OverviewReport, QualityRow, StatsQuery, TrendDay,
 };
 use crate::modules::stats::stats_repository::StatsRepository;
 use crate::modules::stats::unusual::UnusualDayRule;
@@ -55,16 +55,6 @@ impl StatsService {
         let window = self.owned_window(user, site_id, query).await?;
         let daily = self.stats.daily(&window).await?;
         Ok(self.unusual.mark(&daily, &self.unusual.judge(&daily)))
-    }
-
-    pub async fn pages(&self, user: &User, site_id: &str, query: &StatsQuery) -> Result<Vec<PageRow>, ApiError> {
-        let window = self.owned_window(user, site_id, query).await?;
-        Ok(self.stats.top_pages(&window).await?)
-    }
-
-    pub async fn sources(&self, user: &User, site_id: &str, query: &StatsQuery) -> Result<Vec<SourceRow>, ApiError> {
-        let window = self.owned_window(user, site_id, query).await?;
-        Ok(self.stats.top_sources(&window).await?)
     }
 
     pub async fn quality(&self, user: &User, site_id: &str, query: &StatsQuery) -> Result<Vec<QualityRow>, ApiError> {

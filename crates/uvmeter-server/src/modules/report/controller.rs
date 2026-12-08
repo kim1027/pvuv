@@ -6,7 +6,7 @@ use crate::http::extract::ApiQuery;
 use crate::http::state::AppState;
 use crate::modules::auth::current_user::CurrentUser;
 use crate::modules::report::domain::{
-    AudienceReport, LiveReport, PagesReport, QualityQuery, QualityReport, ReportQuery, RetentionQuery, RetentionReport, SourcesReport,
+    AudienceReport, DashboardReport, LiveReport, PagesReport, QualityQuery, QualityReport, ReportQuery, RetentionQuery, RetentionReport, SourcesReport,
 };
 
 /// 站点报表接口（挂在 `/api` 下，需要登录且站点属于当前账号）。
@@ -22,6 +22,16 @@ impl ReportController {
         ApiQuery(query): ApiQuery<ReportQuery>,
     ) -> Result<ApiOk<PagesReport>, ApiError> {
         Ok(ApiOk(state.reports.pages(&user, &site_id, &query).await?))
+    }
+
+    /// `GET /api/sites/{site_id}/reports/dashboard`（04 的对比数据：磁贴、渠道、搜索落地页、What changed）
+    pub async fn dashboard(
+        State(state): State<AppState>,
+        CurrentUser(user): CurrentUser,
+        Path(site_id): Path<String>,
+        ApiQuery(query): ApiQuery<ReportQuery>,
+    ) -> Result<ApiOk<DashboardReport>, ApiError> {
+        Ok(ApiOk(state.reports.dashboard(&user, &site_id, &query).await?))
     }
 
     /// `GET /api/sites/{site_id}/reports/sources`（12）

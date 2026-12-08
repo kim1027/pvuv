@@ -7,17 +7,17 @@ import {
   DailyPointSchema,
   type Overview,
   OverviewSchema,
-  type PageRow,
-  PageRowSchema,
   type QualityRow,
   QualityRowSchema,
-  type SourceRow,
-  SourceRowSchema,
 } from '@/repositories/stats/schema';
 
-/** 看板接口的路径：`/sites/{site_id}/stats/{kind}`。 */
+/**
+ * 看板接口的路径：`/sites/{site_id}/stats/{kind}`。
+ * 2026-12-08 起 04 不再取 `pages` / `sources`（Top pages / Sources 换成了 Search landing pages / Channels，走 `reports/dashboard`），
+ * 后端这两个接口同日删除。
+ */
 class StatsApi {
-  static of(siteId: string, kind: 'overview' | 'daily' | 'pages' | 'sources' | 'quality'): string {
+  static of(siteId: string, kind: 'overview' | 'daily' | 'quality'): string {
     return `/sites/${siteId}/stats/${kind}`;
   }
 }
@@ -35,14 +35,6 @@ export class StatsRepository extends BaseRepository {
 
   daily(siteId: string, days: number): Promise<HttpResponse<DailyPoint[]>> {
     return this.http.get(StatsApi.of(siteId, 'daily'), { params: { period_days: days }, schema: z.array(DailyPointSchema) });
-  }
-
-  pages(siteId: string, days: number): Promise<HttpResponse<PageRow[]>> {
-    return this.http.get(StatsApi.of(siteId, 'pages'), { params: { period_days: days }, schema: z.array(PageRowSchema) });
-  }
-
-  sources(siteId: string, days: number): Promise<HttpResponse<SourceRow[]>> {
-    return this.http.get(StatsApi.of(siteId, 'sources'), { params: { period_days: days }, schema: z.array(SourceRowSchema) });
   }
 
   quality(siteId: string, days: number): Promise<HttpResponse<QualityRow[]>> {

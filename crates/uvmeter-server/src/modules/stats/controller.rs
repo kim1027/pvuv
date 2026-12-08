@@ -5,7 +5,7 @@ use crate::http::error::ApiError;
 use crate::http::extract::ApiQuery;
 use crate::http::state::AppState;
 use crate::modules::auth::current_user::CurrentUser;
-use crate::modules::stats::domain::{OverviewReport, PageRow, QualityRow, SourceRow, StatsQuery, TrendDay};
+use crate::modules::stats::domain::{OverviewReport, QualityRow, StatsQuery, TrendDay};
 
 /// 看板接口（挂在 `/api` 下，需要登录且站点属于当前账号）。查询参数统一 `?period_days=7`。
 pub struct StatsController;
@@ -29,26 +29,6 @@ impl StatsController {
         ApiQuery(query): ApiQuery<StatsQuery>,
     ) -> Result<ApiOk<Vec<TrendDay>>, ApiError> {
         Ok(ApiOk(state.stats.daily(&user, &site_id, &query).await?))
-    }
-
-    /// `GET /api/sites/{site_id}/stats/pages`
-    pub async fn pages(
-        State(state): State<AppState>,
-        CurrentUser(user): CurrentUser,
-        Path(site_id): Path<String>,
-        ApiQuery(query): ApiQuery<StatsQuery>,
-    ) -> Result<ApiOk<Vec<PageRow>>, ApiError> {
-        Ok(ApiOk(state.stats.pages(&user, &site_id, &query).await?))
-    }
-
-    /// `GET /api/sites/{site_id}/stats/sources`
-    pub async fn sources(
-        State(state): State<AppState>,
-        CurrentUser(user): CurrentUser,
-        Path(site_id): Path<String>,
-        ApiQuery(query): ApiQuery<StatsQuery>,
-    ) -> Result<ApiOk<Vec<SourceRow>>, ApiError> {
-        Ok(ApiOk(state.stats.sources(&user, &site_id, &query).await?))
     }
 
     /// `GET /api/sites/{site_id}/stats/quality`

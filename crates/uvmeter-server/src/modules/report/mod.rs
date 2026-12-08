@@ -10,6 +10,7 @@ pub mod controller;
 pub mod domain;
 pub mod filter;
 pub mod live_cache;
+pub mod page_insights;
 pub mod report_cache;
 pub mod report_repository;
 pub mod retention_repository;
@@ -28,6 +29,7 @@ pub struct ReportModule;
 impl ReportModule {
     pub fn router() -> Router<AppState> {
         Router::new()
+            .route("/sites/{site_id}/reports/dashboard", get(ReportController::dashboard))
             .route("/sites/{site_id}/reports/pages", get(ReportController::pages))
             .route("/sites/{site_id}/reports/sources", get(ReportController::sources))
             .route("/sites/{site_id}/reports/audience", get(ReportController::audience))

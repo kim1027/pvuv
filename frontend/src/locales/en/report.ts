@@ -89,15 +89,9 @@ export default {
   // 标签格后面的小标（设计稿：真人占比 < 50% / 真人访客 < 30）
   'report.table.tag.mostlyNotHuman': 'MOSTLY NOT HUMAN',
   'report.table.tag.fewVisits': 'FEW VISITS',
-  // `delta` 列：上一周期为 0、这一周期有数
-  'report.table.delta.new': 'new',
 
   // ---- 判定条 + 四格（`components/VerdictSummary`，04 与 14.1 共用）----
   'report.verdictSummary.item': '{name} {percent}',
-
-  // ---- Top 列表（`components/TopList`，04）----
-  'report.topList.head': 'VISITORS · VIEWS',
-  'report.topList.empty': 'Nothing in this period.',
 
   // ---- 每天的浏览量（`components/TrendChart`，04）：数字都是已格式化的字符串 ----
   'report.trend.title': 'Pageviews per day',
@@ -113,6 +107,9 @@ export default {
 
   // ---- 04 站点看板（`pages/SiteDashboard`）----
   'report.dashboard.domains': '{domains} · days in UTC',
+  // 2026-12-08 设计稿 04：页头那一行带上比的是哪一段；站点比上一周期新时（04f）说明为什么不比
+  'report.dashboard.compared': '{domains} · days in UTC · compared with {span}',
+  'report.dashboard.notCompared': '{domains} · days in UTC · nothing to compare with yet — the site is newer than the {days} days before',
   'report.dashboard.loadFailed': 'Couldn’t load the numbers',
   // 04b 还没有数据：三条自查 + 嵌入代码。`{head}` 是字面的 `<head>`（作参数传：写进消息会被当成富文本标签）
   'report.dashboard.empty.kicker': 'Waiting for the first visit',
@@ -123,22 +120,59 @@ export default {
   'report.dashboard.empty.check.domain': 'The page’s domain is in this site’s domain list.',
   'report.dashboard.empty.check.blocker': 'An ad blocker on your browser isn’t blocking it.',
   'report.dashboard.empty.settings': 'Edit domains or copy the code',
-  // 指标卡（04 · tiles）：口径除「Not human」外只算 clean
+  // 指标卡（04 · tiles，2026-12-08 用户「浏览量可以一起保留」）：Visitors · Pageviews · From search · From AI assistants · Conversions，只算真人。
+  // Sessions、Avg. time on page、Not human 不再是磁贴（停留时长在 11 按页看，非真人在下面的流量质量）
   'report.dashboard.tile.visitors': 'Visitors',
   'report.dashboard.tile.visitors.note': 'Unique, humans only',
   'report.dashboard.tile.pageviews': 'Pageviews',
   'report.dashboard.tile.pageviews.note': 'Humans only',
-  'report.dashboard.tile.sessions': 'Sessions',
-  'report.dashboard.tile.sessions.note': '30 min of inactivity ends one',
-  'report.dashboard.tile.duration': 'Avg. time on page',
-  'report.dashboard.tile.duration.note': 'Time the tab was visible',
-  'report.dashboard.tile.notHuman': 'Not human',
-  'report.dashboard.tile.notHuman.note': '{percent} of all pageviews',
-  'report.dashboard.topPages': 'Top pages',
-  'report.dashboard.topPages.head': 'PAGE',
-  'report.dashboard.sources': 'Sources',
-  'report.dashboard.sources.head': 'SOURCE',
-  'report.dashboard.sources.foot': 'UTM source wins over the referring site. (direct) = no referrer, or a link from your own pages.',
+  'report.dashboard.tile.search': 'From search',
+  'report.dashboard.tile.search.note': '{percent} of visitors · Google, Bing…',
+  'report.dashboard.tile.ai': 'From AI assistants',
+  'report.dashboard.tile.ai.note': '{percent} of visitors · ChatGPT, Perplexity…',
+  // 转化 = 至少完成一个目标的真人访客；还没有目标（04h）时不写 0（会被读成「没人转化」），给去建目标的入口
+  'report.dashboard.tile.conversions': 'Conversions',
+  'report.dashboard.tile.conversions.note': '{percent} of visitors · {goals, plural, one {# goal} other {# goals}}',
+  'report.dashboard.tile.conversions.more': 'In Goals →',
+  'report.dashboard.tile.conversions.none': 'No goals yet: tell us what counts as a conversion.',
+  'report.dashboard.tile.conversions.setUp': 'Set up a goal →',
+  // 04 · What changed：涨得最多 / 跌得最多的页面和来源站点（按变化的人数，门槛 20 个访客，规则在后端 `PageInsights`）
+  'report.dashboard.changed.title': 'What changed',
+  'report.dashboard.changed.sub': 'Human visitors, vs {span}',
+  'report.dashboard.changed.subPlain': 'Human visitors',
+  'report.dashboard.changed.gaining': 'GAINING',
+  'report.dashboard.changed.losing': 'LOSING',
+  'report.dashboard.changed.head': 'VISITORS · CHANGE',
+  'report.dashboard.changed.page': 'PAGE',
+  'report.dashboard.changed.source': 'SOURCE',
+  'report.dashboard.changed.openPage': '{value} — open Pages with this page',
+  'report.dashboard.changed.openSource': '{value} — open Sources with this site',
+  'report.dashboard.changed.noneGaining': 'No page or site gained visitors.',
+  'report.dashboard.changed.noneLosing': 'No page or site lost visitors.',
+  'report.dashboard.changed.foot':
+    'Ranked by the change in human visitors, not by %. Pages and referring sites with fewer than 20 visitors in both periods are left out. Open a row to see it in Pages or Sources.',
+  'report.dashboard.changed.noPrev.title': 'Nothing to compare with yet',
+  'report.dashboard.changed.noPrev.text':
+    'The site is newer than the {days} days before this period. Changes show here once it has a whole period behind it.',
+  'report.dashboard.changed.still.title': 'Not enough visits to compare',
+  'report.dashboard.changed.still.text':
+    'No page or referring site had 20 human visitors in this period or the one before. A longer period (30 or 90 days) may have enough.',
+  // 04 · Search landing pages（换掉了 Top pages）：搜索引擎不传搜索词，脚注说清楚为什么没有关键词
+  'report.dashboard.search.title': 'Search landing pages',
+  'report.dashboard.search.sub': 'Where search visits start',
+  'report.dashboard.search.headVisits': 'SEARCH VISITS',
+  'report.dashboard.search.open': '{value} — open Pages with this entry page and Channel is Search',
+  'report.dashboard.search.empty': 'No visits from search engines in this period.',
+  'report.dashboard.search.foot':
+    'Visits that started on the page from a search engine. Search engines don’t pass on what was searched, so no analytics script can show keywords.',
+  'report.dashboard.search.more': 'Every page, in Pages →',
+  // 04 · Channels（换掉了 Sources）：12.1 的短版
+  'report.dashboard.channels.title': 'Channels',
+  'report.dashboard.channels.sub': 'Human visitors',
+  'report.dashboard.channels.open': '{value} — open Sources with this channel',
+  'report.dashboard.channels.empty': 'Nothing in this period.',
+  'report.dashboard.channels.foot': 'AI = links clicked in AI assistants (ChatGPT, Perplexity, Gemini…). Direct = no referrer.',
+  'report.dashboard.channels.more': 'Referring sites and campaigns, in Sources →',
   // 04 的流量质量（2026-12-04 收短）：一句非真人占比，带上一周期（上一周期一条浏览都没有时不写括号，04f）
   'report.dashboard.quality.title': 'Traffic quality',
   'report.dashboard.quality.sub': 'All pageviews in the period, by verdict',
@@ -216,6 +250,15 @@ export default {
   'report.head.share': 'SHARE',
   'report.head.change': 'CHANGE',
   'report.head.humanShare': 'HUMAN SHARE',
+  // 2026-12-08 设计稿 11.1 / 11.5 / 04
+  'report.head.gained': 'GAINED',
+  'report.head.lost': 'LOST',
+  'report.head.fromSearch': 'FROM SEARCH',
+  'report.head.firstVisit': 'FIRST VISIT',
+  'report.head.searchVisits': 'SEARCH VISITS',
+  'report.head.why': 'WHY IT’S HERE',
+  'report.head.section': 'SECTION',
+  'report.head.pages': 'PAGES',
   'report.head.site': 'SITE',
   'report.head.campaign': 'CAMPAIGN',
   'report.head.utmSource': 'UTM SOURCE',
@@ -250,6 +293,10 @@ export default {
 
   // ---- 区块里的 tab ----
   'report.view.all': 'All',
+  'report.view.growing': 'Growing',
+  'report.view.declining': 'Declining',
+  'report.view.new': 'New',
+  'report.view.improve': 'To improve',
   'report.view.campaign': 'Campaign',
   'report.view.source': 'Source',
   'report.view.medium': 'Medium',
@@ -279,10 +326,43 @@ export default {
   'report.value.otherPages': 'Other pages',
 
   // ---- 11 Pages ----
-  'report.pages.all': 'All pages',
+  // 2026-12-08 设计稿 11.1（用户「pages 默认打开增长的，收进更多」）：标题从 All pages 改为 Pages，五个页签，Growing 在前
+  'report.pages.all': 'Pages',
+  'report.pages.tabs': 'Show',
+  'report.pages.growing.foot':
+    'Pages whose human visitors grew most against the period before, by visitors gained (not by %). From search: the share of visits to the page that came from a search engine.',
+  'report.pages.declining.foot':
+    'Pages that lost the most human visitors. A search page losing visits often lost a ranking: check it in Google Search Console, and whether the page changed.',
+  'report.pages.new.foot':
+    'Pages with human visitors in this period and none in the period before: a page you just published, or one that came back.',
+  'report.pages.improve.foot':
+    'Pages people reach from search and leave quickly: the page may not answer what they searched for. Bounce and visible time here count search visits only. Site: bounce {bounce}, visible time {visible}.',
+  // WHY IT’S HERE：两条都中 / 只是跳出高 / 只是停留短
+  'report.pages.improve.both': 'Bounce {bounce}, {visible} visible',
+  'report.pages.improve.bounce': 'Bounce {bounce} (site {site})',
+  'report.pages.improve.visible': 'Visible {visible} (site {site})',
   // `{shown}` / `{total}` 是原样的整数（不加千分位，与抽语言包之前一致）
+  'report.pages.all.count': '{shown} of {total} pages, most visitors first; type to find any of them.',
+  // 页面多于后端取的 500 页时，查找框只在这 500 页里找，照实说
+  'report.pages.all.countCapped': '{shown} of {total} pages, most visitors first; type to find one among the top {cap}.',
+  'report.pages.all.match': '{count, plural, one {# page matches} other {# pages match}} “{query}”.',
   'report.pages.all.foot':
-    '{shown} of {total} pages. Visible time: how long the tab was in front, per view. Bounce: visits that entered here and saw only this page. Exit: views that ended the visit.',
+    'Visible time: how long the tab was in front, per view. Bounce: visits that entered here and saw only this page. Exit: views that ended the visit.',
+  'report.pages.find': 'Find a page',
+  'report.pages.find.placeholder': 'Find a page, e.g. /recipes/',
+  'report.pages.find.clear': 'Clear the page finder',
+  // 11e：数太少，比不了（不是「没有变化」）
+  'report.pages.quiet.title': 'Not enough visits to compare yet',
+  'report.pages.quiet.text':
+    'This tab lists pages with at least 20 human visitors in this period or the one before (30 search visits for To improve). A longer period may have enough; every page is under All.',
+  // 11.5 Sections：按路径第一段归并；点一行在 All 里列出这个目录的页面（单页的行加 Page is 筛选）
+  'report.pages.sections': 'Sections',
+  'report.pages.sections.foot':
+    'Pages grouped by the first folder of their address; someone who read three recipes counts once. Open a section to list its pages under All.',
+  'report.pages.sections.open': '{section} — list its pages under All',
+  // 入口页、出口页收进「更多」（默认收起）
+  'report.pages.more.show': 'Show entry pages · exit pages ▾',
+  'report.pages.more.hide': 'Hide entry pages · exit pages ▴',
   'report.pages.entry': 'Entry pages',
   'report.pages.entry.foot': 'The first page of each visit: where people get their first impression.',
   'report.pages.exit': 'Exit pages',

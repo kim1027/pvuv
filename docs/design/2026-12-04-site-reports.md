@@ -193,6 +193,8 @@ SDK 的会话在 30 分钟无操作、跨 UTC 自然日、或带新 UTM 时结�
 | 报表 | 主要读 | 说明 |
 |---|---|---|
 | 11.1 All pages | `t_events`(pageview, page_leave) ⨝ `scoped_visits` | 访客、浏览、可见时长；跳出 / 出口率按 `entry_path` / `exit_path` 对照 |
+| 11.1 Growing · Declining · New · To improve（2026-12-08） | 本期与上一期的页面访客、搜索访问（`ReportRepository::page_visitors` / `search_entries` / `seen_paths` / `page_origins`） | 谁进哪个页签由 `report/page_insights.rs` 的 `PageInsights` 判：门槛 20 个真人访客（任一期）、To improve 30 次搜索访问 + 跳出高 15 个点或可见时长不到全站一半；按变化的人数排，不按 %。New 先从上一期排名外挑候选，再到上一期逐个确认没人看过 |
+| 11.5 Sections（2026-12-08） | `t_events` pageview，路径第一段 | 每段的访客去重、页数、下面有没有更深的页面（`folder`） |
 | 11.2 / 11.3 | `scoped_visits` 按 `entry_path` / `exit_path` | 不再碰事件表 |
 | 11.4 Outbound | `t_events`(outbound_click) `props->>'url'` | |
 | 12.1 / 12.2 / 12.3 | `scoped_visits` 按 channel / referrer_host / utm_* | 「Human share」= 真人访问 ÷ 全部访问（这里用不加真人条件的那层） |
@@ -265,10 +267,12 @@ SDK 的会话在 30 分钟无操作、跨 UTC 自然日、或带新 UTM 时结�
 | POST | `funnels/preview` | 草稿步骤 → 近 7 天各步人数（M5） |
 | GET | `reports/retention` | `who`(visitors\|users)、`period_days`、`filter` |
 | GET | `reports/live` | 无参数；返回 `human_visitors`、`excluded_visitors`、`per_minute[30]`、`pages`、`channels`、`last_seen_at` |
+| GET | `reports/dashboard` | 2026-12-08 起 04 用：`period_days`（不收筛选）；返回 `has_previous`（站点建得比上一周期早）、`visitors` / `from_search` / `from_ai`（本期与上期）、`conversions`（没有目标时 null，否则目标数与转化访客两期）、`channels`、`search_pages`、`movers`（What changed：`comparable` + `gaining` / `losing`） |
 
 `stats/*` 给 04 用（第 2 期改动）：`stats/breakdown` 删除（三栏明细只在 14）；`stats/overview` 多回 `previous_pageviews` /
 `previous_excluded_pageviews`（上一周期，04 那句「the period before」）；`stats/daily` 每天多一个 `unusual`（`UnusualDayRule`，04 图上的琥珀点；
-14.1 的 `daily` 是同一形状 `TrendDay`）。
+14.1 的 `daily` 是同一形状 `TrendDay`）。2026-12-08 起 04 不再调 `stats/pages`、`stats/sources`（Top pages / Sources 被 Search landing pages / Channels
+取代，数据走 `reports/dashboard`），两个接口同日删除（用户「不再调用的接口可以删除」）；`stats/*` 现在只剩 overview · daily · quality。
 
 **套餐**：内测期间目标 / 漏斗数量不限（用户「3 内测期间不限」）；内测后限不限，内测结束再定（用户 2026-12-04「1 内测后再定」）。CRUD 里预留一个「数量上限」检查点，它先看免费内测开关
 （`modules/billing/free_beta.rs` 的 `FreeBeta::is_on()`；约定：新的付费 / 限额校验都先看它），现在恒放行。

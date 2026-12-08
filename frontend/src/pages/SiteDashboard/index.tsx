@@ -1,10 +1,11 @@
 import { useParams } from '@tanstack/react-router';
 import { observer } from 'mobx-react';
 import { useEffect } from 'react';
-import { useIntl } from 'react-intl';
+import { type IntlShape, useIntl } from 'react-intl';
 import { LoadFailedNotice } from '@/components/LoadFailedNotice';
 import { Segmented } from '@/components/Segmented';
 import { SiteNotFound } from '@/components/SiteNotFound';
+import { DashboardView } from '@/pages/SiteDashboard/dashboard-view';
 import LiveCard from '@/pages/SiteDashboard/LiveCard';
 import { DashboardBody, DashboardEmpty, DashboardSkeleton } from '@/pages/SiteDashboard/sections';
 import { useStores } from '@/stores';
@@ -38,9 +39,7 @@ const SiteDashboard = observer(() => {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className="m-0 font-display text-[22px] font-bold tracking-[-0.01em] text-ink">{site?.name ?? '…'}</h1>
-          <span className="text-[13px] text-muted">
-            {site ? intl.formatMessage({ id: 'report.dashboard.domains' }, { domains: site.allowed_domains.join(', ') }) : ' '}
-          </span>
+          <span className="text-[13px] text-muted">{site ? DashboardHeader.line(intl, site.allowed_domains, dashboard) : ' '}</span>
         </div>
         <Segmented
           label={intl.formatMessage({ id: 'report.periodPicker.label' })}
@@ -61,9 +60,28 @@ const SiteDashboard = observer(() => {
       ) : null}
       {dashboard.status === 'loading' ? <DashboardSkeleton /> : null}
       {dashboard.status === 'empty' ? <DashboardEmpty siteId={siteId} /> : null}
-      {dashboard.status === 'ready' && dashboard.data ? <DashboardBody siteId={siteId} data={dashboard.data} /> : null}
+      {dashboard.status === 'ready' && dashboard.data ? <DashboardBody siteId={siteId} days={dashboard.days} data={dashboard.data} /> : null}
     </main>
   );
 });
+
+/**
+ * 页头那一行（设计稿 04 · 2026-12-08）：域名 · 日期按 UTC · 比的是哪一段。数据还没到（加载中、出错、04b）时只写前两样；
+ * 站点比上一周期新（04f）时说明为什么不比。
+ */
+class DashboardHeader {
+  static line(intl: IntlShape, domains: readonly string[], dashboard: DashboardStore): string {
+    const values = { domains: domains.join(', ') };
+    const data = dashboard.status === 'ready' ? dashboard.data : null;
+    if (!data) return intl.formatMessage({ id: 'report.dashboard.domains' }, values);
+    if (!data.changes.has_previous) {
+      return intl.formatMessage({ id: 'report.dashboard.notCompared' }, { ...values, days: dashboard.days });
+    }
+    return intl.formatMessage(
+      { id: 'report.dashboard.compared' },
+      { ...values, span: DashboardView.previousSpan(data.daily, dashboard.days) },
+    );
+  }
+}
 
 export default SiteDashboard;

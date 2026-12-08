@@ -16,7 +16,8 @@ pub enum Channel {
 }
 
 impl Channel {
-    pub fn as_str(self) -> &'static str {
+    /// const：源站报表把渠道名当常量用（`ReportRepository::SEARCH`），同 `Verdict::as_str`。
+    pub const fn as_str(self) -> &'static str {
         match self {
             Self::Paid => "Paid",
             Self::Email => "Email",
