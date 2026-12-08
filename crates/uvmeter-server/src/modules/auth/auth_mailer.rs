@@ -85,25 +85,25 @@ impl MailCopy {
         font_family: "Inter,Arial,sans-serif",
     };
 
-    /// 「使用 Google 继续」要与中文控制台登录页 Google 按钮（`auth.google.continue`）的译法一致，两边一起改。
+    /// 「使用 Google 账号继续」要与中文控制台登录页 Google 按钮（`auth.google.continue`）的译法一致，两边一起改。
     const ZH: Self = Self {
         confirm: LetterCopy {
-            subject: "确认你的 Uvmeter 注册邮箱",
+            subject: "请确认你的 Uvmeter 注册邮箱",
             lead: "确认这个邮箱地址，即可完成 Uvmeter 账号注册。",
             action: "确认邮箱",
-            after: "链接 24 小时内有效，只能使用一次。如果你没有注册 Uvmeter，忽略这封邮件即可，不点链接就不会创建账号。",
+            after: "链接 24 小时内有效，只能使用一次。如果你没有注册过 Uvmeter，请忽略这封邮件；只要不点击链接，就不会创建账号。",
         },
         reset: LetterCopy {
             subject: "重设你的 Uvmeter 密码",
-            lead: "有人申请为这个邮箱对应的 Uvmeter 账号设置新密码。",
+            lead: "有人申请为使用这个邮箱的 Uvmeter 账号设置新密码。",
             action: "设置新密码",
-            after: "链接 1 小时内有效，只能使用一次。如果不是你本人申请的，忽略这封邮件即可，你的密码没有变。",
+            after: "链接 1 小时内有效，只能使用一次。如果不是你本人申请，请忽略这封邮件，你的密码保持不变。",
         },
         already_registered: LetterCopy {
             subject: "你已经有 Uvmeter 账号了",
-            lead: "有人尝试用这个邮箱注册 Uvmeter，但这个邮箱已经有账号了，直接登录即可。",
+            lead: "有人尝试用这个邮箱注册 Uvmeter，但这个邮箱已经注册过账号，你可以直接登录。",
             action: "登录",
-            after: "之前用 Google 注册的？请点「使用 Google 继续」。忘了密码？在这里重设：{reset}\n\n如果不是你本人在注册，忽略这封邮件即可，账号没有任何变化。",
+            after: "如果之前是用 Google 注册的，请点击「使用 Google 账号继续」。忘记密码？在这里重设：{reset}\n\n如果这不是你本人的操作，请忽略这封邮件，账号没有任何变化。",
         },
         paste_link: "也可以把这个链接复制到浏览器中打开：",
         label_colon: "：",

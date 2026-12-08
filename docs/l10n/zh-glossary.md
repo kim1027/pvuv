@@ -89,6 +89,12 @@
 | previous period of the same length | 上一个等长时间段 | 2026-12-07 MKT 审校 |
 | period（用户在选择器里选的 7 / 30 / 90 天） | 时间范围（泛指「同一段时间」时仍可写「同一时间段」） | 2026-12-07 用户「继续」（按建议统一） |
 | a visit ends after 30 minutes without activity | 30 分钟没有活动，这次访问就结束 | 2026-12-07 MKT 审校：不写「没有任何操作」 |
+| embed code（站点设置、新建站点里的那段代码） | 统计代码 | 2026-12-08 APP 审校：与 snippet 同一个词，不用「嵌入代码」 |
+| Desktop（设备类型） | 桌面设备 | 2026-12-08 APP 审校：与文档「其余算桌面设备」一致，不单写「桌面」 |
+| send an event（网站）/ trigger an event（访客） | 发送事件 / 触发事件 | 2026-12-08 APP 审校：主语是访客时不写「访客发送事件」 |
+| form spam | 垃圾表单提交 | 2026-12-08 APP 审校：不写「表单垃圾」 |
+| Couldn’t load … / Couldn’t save / Couldn’t delete …（报错标题） | ……加载失败 / 保存失败 / 删除……失败 | 2026-12-08 APP 审校：不写「没有加载出来」「没能保存」 |
+| Nothing was saved / Nothing changed / Nothing was deleted（失败后的安抚句） | 本次没有保存任何内容 / 设置没有任何变化 / 没有删除任何内容 | 2026-12-08 APP 审校：不写「什么都没有……」 |
 
 ## 控制台的页名与按钮（公开页正文引用时用这些名字）
 
@@ -129,6 +135,12 @@
 | Reading now / Came from / Nobody right now（最近 30 分钟） | 正在看 / 来自 / 现在没有人 |
 | Human share by（流量质量） | 真人占比 |
 | New funnel / Add a goal 等弹窗 | 「新建漏斗」弹窗（统一叫「弹窗」，不用「对话框」） |
+| Continue with Google | 使用 Google 账号继续（登录页按钮与中文认证邮件同一写法，2026-12-08 APP 审校） |
+| Embed code（站点设置的卡片名） | 统计代码（2026-12-08 APP 审校） |
+| {finished} of {entered} human visitors made it / MADE IT / {pct} went on（漏斗） | {entered} 位真人访客中有 {finished} 位走完 / 走完 / {pct} 继续（与文档、漏斗计算器一致，2026-12-08 APP 审校） |
+| W{n} / Week of {date}（留存表头与行名） | 第 n 周 / {date}当周（2026-12-08 APP 审校） |
+| Returning / New（留存图例与提示） | 回访 / 新增（2026-12-08 APP 审校） |
+| Avg. time on page（看板指标卡） | 平均停留时长（2026-12-08 APP 审校） |
 
 ### 报表里的块名与列名（第 2 期译者在文档与工具页里已这样写，第 3 期照用）
 
@@ -145,6 +157,7 @@
 | Where the rest comes from | 其余来自哪里 |
 | Other crawlers | 其他爬虫 |
 | link previews（爬虫名录的运营方后缀） | 链接预览（「Meta 链接预览」，品牌照原样） |
+| USUAL（异常日表的列：中位日的非真人占比） | 中位数（2026-12-08 APP 审校：不写「平常」） |
 
 ## 数字与价格的写法（`Intl` 的 zh-CN 输出，照用）
 
@@ -158,3 +171,6 @@
 - 2026-12-07 第 4 期 MKT 批审校：只追加。术语表末尾补「卡片 / 弹窗 / 运营方 / 关键词与匹配文字 / 转化次数 / 每访客收入与客单价 / 流失率等 / 等长时间段 / 30 分钟没有活动」；
   控制台页名表补「页面访问」到「弹窗」几行。公开页里原先混用的「磁贴」「对话框」「所属公司」「其余流量从哪来 / 其余流量的来源」已按本表统一
   （「Where the rest comes from」照已有条目写「其余来自哪里」）。
+- 2026-12-08 第 4 期 APP 批审校（中文控制台 + 三封认证邮件）：只追加。术语表末尾补「统计代码（embed code）/ 桌面设备 / 发送与触发事件 / 垃圾表单提交 /
+  报错标题与安抚句的写法」；控制台页名表补「使用 Google 账号继续」到「平均停留时长」几行；块名与列名补「USUAL → 中位数」。
+  控制台里原先的「嵌入代码」「桌面」「平常」「使用 Google 继续」已按本表改掉（邮件 `AuthMailer` 的 `MailCopy::ZH` 同步）。
