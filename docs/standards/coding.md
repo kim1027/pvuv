@@ -30,7 +30,8 @@
   （`uvmeter-infra/src/request_id.rs`，请求头 `x-request-id` 带了就沿用），请求里打的每条日志自动带上（线上 JSON 的 `requestId`），
   并经信封 `request_id` 与响应头 `x-request-id` 回给前端；POST / PUT / PATCH / DELETE 进来时先打一条 `[Request Start] method=… | path=…`，
   每个请求结束打一条 `[Request End] method=… | path=… | status=… | latency=… | OK 或 code=… | ERR_…`
-  （`http/logger.rs`，INFO 级）：开始那条带 `query=` / `body=`，结束那条带 `response=`（读请求没有开始那条，`query=` 记在结束那条上）；
+  （`http/logger.rs`，INFO 级）：请求参数与响应体放结构化字段而不进正文——开始那条带 `data.query` / `data.body`，结束那条带 `data.response`
+  （读请求没有开始那条，`data.query` 记在结束那条上）；正文一长，Railway 跟在正文后的灰色字段（`context`、`requestId`）会被挤出屏幕；
   只记 JSON、每段截到 1024 字符，**按字段名脱敏**（`password` / `token` / `secret` / `signature` / `cookie` 等片段、`checkout_url` / `portal_url`、
   字符串的 `code`）——新接口的请求或响应里有凭证、字段名又不在这张表里的，先把名字加进 `LogPayload`；
   支付回调只记 `[omitted]`（原文在 `t_payment_events.payload`）；请求头一律不记。新写的业务日志（已照做的有 `event/consumer.rs`）正文写成 `[Tag] key=value | key=value | 说明`，

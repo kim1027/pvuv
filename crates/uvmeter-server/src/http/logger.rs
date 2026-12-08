@@ -12,16 +12,22 @@ use crate::http::error::{ApiError, ApiFailureCode};
 
 /// HTTP 请求日志，照 meme 的 `LoggerMiddleware`，INFO 级：
 /// ```text
-/// [Request Start] method=POST | path=/api/sites | body={"domain":"example.com"}
-/// [Request End] method=POST | path=/api/sites | status=200 | latency=3.21ms | OK | response={"code":0,…}
-/// [Request End] method=GET | path=/api/sites/1/reports/pages | query={"range":"7d"} | status=200 | latency=8.10ms | OK | response={…}
+/// [Request Start] method=POST | path=/api/sites                                  data.body={"domain":"example.com"}
+/// [Request End] method=POST | path=/api/sites | status=200 | latency=3.21ms | OK  data.response={"code":0,…}
+/// [Request End] method=GET | path=/api/sites/1/reports/pages | status=200 | latency=8.10ms | OK  data.query=… data.response=…
 /// ```
 /// 接口失败时 `OK` 那一格换成信封码：`code=404 | ERR_COMMON_NOT_FOUND`。
+///
+/// 正文只放短的几格，请求参数与响应体（`query` / `body` / `response`）放结构化字段（2026-12-08 用户：「日志的颜色没了」）：
+/// 起初它们也拼在正文里，正文一长，Railway 把 `context`、`requestId`、`data.*` 这些字段渲染成灰色跟在正文后面，
+/// 全被挤出屏幕，整行只剩白字；放进字段后正文一眼读完，长的内容按字段展开、检索。
+/// 字段值是脱敏、截断后的 JSON **字符串**而不是对象：截断后的 JSON 不完整、解析不回对象，
+/// 而且展开成对象会被 Railway 拍平成几十个 `data.response.data.…` 字段。
 ///
 /// 开始那条只给会改东西的方法打（POST / PUT / PATCH / DELETE），读请求只打结束那条——同 meme 生产的配置
 /// （`backend/src/main.ts` 的 `singleLineMethods: ['GET', 'HEAD', 'OPTIONS']`）：开始那条的用处是写请求卡住
 /// 不返回时还留得下记录、看得出它进来过；读请求占大多数，再各打一条会让日志量翻倍（meme 因此撞过平台的日志限流）。
-/// 读请求没有开始那条，它的参数（query）就记在结束那条上。
+/// 读请求没有开始那条，它的参数（`query`）就记在结束那条上。
 ///
 /// 请求参数（query、JSON 请求体）与响应体都记（2026-12-08 用户），同 meme 只记 JSON、超长截断（见 [`LogPayload`]）。
 /// 与 meme 的差别（有意不照抄）：
@@ -65,10 +71,12 @@ impl HttpLogger {
                 Ok(read) => read,
                 Err(rejected) => return *rejected,
             };
-            let mut parts = base.to_vec();
-            parts.extend(query.as_ref().map(|query| format!("query={query}")));
-            parts.extend(body.map(|body| format!("body={body}")));
-            info!("[Request Start] {}", parts.join(" | "));
+            info!(
+                query = query.as_deref(),
+                body = body.as_deref(),
+                "[Request Start] {}",
+                base.join(" | ")
+            );
             request
         };
 
@@ -83,14 +91,17 @@ impl HttpLogger {
         // 标签与第一段之间是空格不是 ` | `：meme 把标签也拼进 join，实际打出来是 `[Request End] | method=…`，
         // 跟它自己注释里写的格式对不上；这里按注释里的格式来
         let mut parts = base.to_vec();
-        if single_line {
-            parts.extend(query.map(|query| format!("query={query}")));
-        }
         parts.push(format!("status={status}"));
         parts.push(format!("latency={latency_ms:.2}ms"));
         parts.push(outcome);
-        parts.extend(body.map(|body| format!("response={body}")));
-        info!("[Request End] {}", parts.join(" | "));
+        // 写请求的 query 已记在开始那条上，结束这条只给读请求记
+        let query = query.filter(|_| single_line);
+        info!(
+            query = query.as_deref(),
+            response = body.as_deref(),
+            "[Request End] {}",
+            parts.join(" | ")
+        );
         response
     }
 
