@@ -23,7 +23,12 @@ impl EmailAuthController {
     ) -> Result<ApiOk<AcceptedView>, ApiError> {
         state
             .email_auth
-            .sign_up(&request.email, &request.password, &request.turnstile_token)
+            .sign_up(
+                &request.email,
+                &request.password,
+                &request.turnstile_token,
+                request.locale.as_deref(),
+            )
             .await?;
         Ok(ApiOk(AcceptedView { accepted: true }))
     }
@@ -46,7 +51,12 @@ impl EmailAuthController {
     ) -> Result<(CookieJar, ApiOk<SessionView>), ApiError> {
         let signed_in = state
             .email_auth
-            .sign_in(&request.email, &request.password, &request.turnstile_token)
+            .sign_in(
+                &request.email,
+                &request.password,
+                &request.turnstile_token,
+                request.locale.as_deref(),
+            )
             .await?;
         Ok(Self::signed_in(&state, jar, signed_in))
     }
@@ -58,7 +68,7 @@ impl EmailAuthController {
     ) -> Result<ApiOk<AcceptedView>, ApiError> {
         state
             .email_auth
-            .resend_confirm(&request.email, &request.turnstile_token)
+            .resend_confirm(&request.email, &request.turnstile_token, request.locale.as_deref())
             .await?;
         Ok(ApiOk(AcceptedView { accepted: true }))
     }
@@ -70,7 +80,7 @@ impl EmailAuthController {
     ) -> Result<ApiOk<AcceptedView>, ApiError> {
         state
             .email_auth
-            .forgot_password(&request.email, &request.turnstile_token)
+            .forgot_password(&request.email, &request.turnstile_token, request.locale.as_deref())
             .await?;
         Ok(ApiOk(AcceptedView { accepted: true }))
     }

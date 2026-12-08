@@ -40,6 +40,11 @@ backend → Railway，数据库 → Supabase（session 模式连接串），前�
 - 邮箱登录在 `modules/auth` 的 `EmailAuthService`（密码 Argon2id、邮件链接令牌 `t_auth_tokens`、
   按邮箱限频 `t_auth_throttle`、Cloudflare Turnstile 服务端校验），不暴露谁有账号（注册 / 忘记密码一律回「收到了」）；
 - 链接令牌放在 `#token=` 片段里（`frontend/src/core/auth/link-token.ts`）；本地用 Turnstile 公开测试密钥（`docker/.env.dev.example`）。
+- 界面语言（2026-12-07 i18n 第 3 期，系统设计 `docs/design/2026-12-07-i18n-zh.md` §2）：`t_users.locale`（`en` / `zh`，NULL = 没选过，
+  取值只在应用层 `AccountLocale` 校验；迁移 `m20261207_000002_user_locale`）；`GET /api/auth/me` 的 `user.locale`，`PATCH /api/auth/me {locale}` 改它
+  （非法取值回 40005 `ERR_AUTH_LOCALE_INVALID`）。注册 / 登录 / 忘记密码 / 再发确认信的请求体可带 `locale`：注册时写进新账号（Google 首次登录建号为 NULL），
+  三封账号邮件（`AuthMailer`，英文 + 简体中文）按「账号上的 → 请求带的 → 英文」选语言。⚠ `.env.dev` 若配了 `UVMETER_EMAIL__*`，本地注册会真的发信；
+  只想看信的内容时不配它，信写进日志。
 - 任何邮箱已验证的 Google 账号都能登录（2026-12-03 去掉了允许邮箱名单，见 `docs/design.md`「设计稿里已被后来的决定取代的内容」）。
 
 ## 站点报表（11–17）

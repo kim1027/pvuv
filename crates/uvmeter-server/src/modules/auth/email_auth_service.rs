@@ -5,7 +5,7 @@ use crate::http::error::ApiError;
 use crate::modules::auth::auth_mailer::AuthMailer;
 use crate::modules::auth::auth_throttle::AuthThrottle;
 use crate::modules::auth::auth_token_repository::AuthTokenRepository;
-use crate::modules::auth::domain::{AuthTokenPurpose, EmailAddress, User};
+use crate::modules::auth::domain::{AccountLocale, AuthTokenPurpose, EmailAddress, User};
 use crate::modules::auth::error::AuthError;
 use crate::modules::auth::password::PasswordHasher;
 use crate::modules::auth::service::AuthService;
@@ -53,9 +53,18 @@ impl EmailAuthService {
         }
     }
 
-    /// 注册（02k → 02l）。邮箱没人用：建号（未确认）并发确认信；有人用、已确认：发「你已经有账号了」；
-    /// 有人用、还没确认：换成这次的密码再发确认信（见下）；账号已删除：什么都不做。四种情况回话相同。
-    pub async fn sign_up(&self, email: &str, password: &str, turnstile_token: &str) -> Result<(), ApiError> {
+    /// 注册（02k → 02l）。邮箱没人用：建号（未确认，记下注册页的语言 `locale`）并发确认信；有人用、已确认：发「你已经有账号了」；
+    /// 有人用、还没确认：换成这次的密码与语言再发确认信（见下）；账号已删除：什么都不做。四种情况回话相同。
+    /// 信的语言见 `AccountLocale::for_mail`。
+    pub async fn sign_up(
+        &self,
+        email: &str,
+        password: &str,
+        turnstile_token: &str,
+        locale: Option<&str>,
+    ) -> Result<(), ApiError> {
+        // 语言先查：认不出是前端的 bug，不值得白白用掉一次性的 Turnstile 令牌
+        let requested = AccountLocale::requested(locale)?;
         self.human_check(turnstile_token).await?;
         let email = EmailAddress::parse(email).ok_or(AuthError::EmailInvalid)?;
         PasswordHasher::check(password)?;
@@ -63,9 +72,10 @@ impl EmailAuthService {
 
         let existing = match self.users.find_by_email(&email).await? {
             Some(found) => Some(found),
-            None => match self.users.insert_password(&email, &hash).await? {
+            None => match self.users.insert_password(&email, &hash, requested).await? {
                 Some(created) => {
-                    self.send_confirm(&email, created.id).await;
+                    let mail_locale = AccountLocale::for_mail(created.account_locale(), requested);
+                    self.send_confirm(&email, created.id, mail_locale).await;
                     return Ok(());
                 }
                 // 同一邮箱的另一个注册请求刚刚建了号：按已有账号处理
@@ -79,13 +89,22 @@ impl EmailAuthService {
             return Ok(());
         }
         if found.email_verified_at != 0 {
-            self.send_guarded(&email, self.mailer.send_already_registered(&email)).await;
+            let mail_locale = AccountLocale::for_mail(found.account_locale(), requested);
+            self.send_guarded(&email, self.mailer.send_already_registered(&email, mail_locale))
+                .await;
             return Ok(());
         }
         // 还没确认的账号又注册了一次：以最后一次的密码为准。抢先拿别人邮箱注册的人设的密码，会被邮箱主人这次注册覆盖掉
-        // （确认链接只到得了邮箱主人手里）；只用 Google 建的账号一定已确认，走不到这里
+        // （确认链接只到得了邮箱主人手里）；只用 Google 建的账号一定已确认，走不到这里。
+        // 语言同理以这一次为准（这一次带了才改），信也按这一次的语言发
         self.users.set_password(found.id, &hash).await?;
-        self.send_confirm(&email, found.id).await;
+        if let Some(chosen) = requested {
+            self.users.set_locale(found.id, chosen).await?;
+        }
+        // 刚把这一次的语言写进了账号：账号上的语言就是它，没带才是原来的
+        let account_locale = requested.or(found.account_locale());
+        let mail_locale = AccountLocale::for_mail(account_locale, requested);
+        self.send_confirm(&email, found.id, mail_locale).await;
         Ok(())
     }
 
@@ -100,8 +119,15 @@ impl EmailAuthService {
         self.sign_in_user(user_id).await
     }
 
-    /// 登录（02 / 02f / 02g / 02i）。
-    pub async fn sign_in(&self, email: &str, password: &str, turnstile_token: &str) -> Result<(User, String), ApiError> {
+    /// 登录（02 / 02f / 02g / 02i）。`locale` 只用于没确认邮箱时顺手重发的确认信（账号没选过语言时按它发），不写进账号。
+    pub async fn sign_in(
+        &self,
+        email: &str,
+        password: &str,
+        turnstile_token: &str,
+        locale: Option<&str>,
+    ) -> Result<(User, String), ApiError> {
+        let requested = AccountLocale::requested(locale)?;
         self.human_check(turnstile_token).await?;
         let Some(email) = EmailAddress::parse(email) else {
             return Err(AuthError::InvalidCredentials.into());
@@ -124,14 +150,16 @@ impl EmailAuthService {
         }
         if found.email_verified_at == 0 {
             // 02n 的说法「sign in and we'll send a fresh one」：顺手再发一封（受限频）
-            self.send_confirm(&email, found.id).await;
+            let mail_locale = AccountLocale::for_mail(found.account_locale(), requested);
+            self.send_confirm(&email, found.id, mail_locale).await;
             return Err(AuthError::EmailNotConfirmed.into());
         }
         self.sign_in_user(found.id).await
     }
 
     /// 再发一封确认信（02g「Send a new link」、02l「Send again」）。只有设了密码、还没确认的账号会收到。
-    pub async fn resend_confirm(&self, email: &str, turnstile_token: &str) -> Result<(), ApiError> {
+    pub async fn resend_confirm(&self, email: &str, turnstile_token: &str, locale: Option<&str>) -> Result<(), ApiError> {
+        let requested = AccountLocale::requested(locale)?;
         self.human_check(turnstile_token).await?;
         let Some(email) = EmailAddress::parse(email) else {
             return Ok(());
@@ -142,13 +170,15 @@ impl EmailAuthService {
             .await?
             .filter(|row| row.deleted_at == 0 && row.email_verified_at == 0);
         if let Some(found) = pending {
-            self.send_confirm(&email, found.id).await;
+            let mail_locale = AccountLocale::for_mail(found.account_locale(), requested);
+            self.send_confirm(&email, found.id, mail_locale).await;
         }
         Ok(())
     }
 
     /// 忘记密码（02o → 02p）。账号在就发重设信（只用过 Google 的账号也发：这是它设第一个密码的路）。
-    pub async fn forgot_password(&self, email: &str, turnstile_token: &str) -> Result<(), ApiError> {
+    pub async fn forgot_password(&self, email: &str, turnstile_token: &str, locale: Option<&str>) -> Result<(), ApiError> {
+        let requested = AccountLocale::requested(locale)?;
         self.human_check(turnstile_token).await?;
         let Some(email) = EmailAddress::parse(email) else {
             return Ok(());
@@ -160,7 +190,8 @@ impl EmailAuthService {
             return Ok(());
         }
         let token = self.tokens.issue(found.id, AuthTokenPurpose::ResetPassword).await?;
-        if let Err(err) = self.mailer.send_reset(&email, &token).await {
+        let mail_locale = AccountLocale::for_mail(found.account_locale(), requested);
+        if let Err(err) = self.mailer.send_reset(&email, &token, mail_locale).await {
             warn!(error = ?err, "send reset email failed");
         }
         Ok(())
@@ -217,13 +248,13 @@ impl EmailAuthService {
     }
 
     /// 发确认信（受限频）。发信失败只记日志。
-    async fn send_confirm(&self, email: &EmailAddress, user_id: i64) {
+    async fn send_confirm(&self, email: &EmailAddress, user_id: i64, locale: AccountLocale) {
         let sent = async {
             if !self.throttle.take_send(email).await? {
                 return Ok(());
             }
             let token = self.tokens.issue(user_id, AuthTokenPurpose::VerifyEmail).await?;
-            self.mailer.send_confirm(email, &token).await
+            self.mailer.send_confirm(email, &token, locale).await
         };
         if let Err(err) = sent.await {
             warn!(error = ?err, "send confirm email failed");

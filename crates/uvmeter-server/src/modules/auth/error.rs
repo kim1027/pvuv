@@ -32,6 +32,9 @@ pub enum AuthError {
     LinkExpired,
     /// 服务端没配 Turnstile 密钥，或问不到 Cloudflare：不能在没有防刷的情况下放行（设计稿 02e 的说法）。
     EmailAuthUnavailable,
+    /// 界面语言不是 `en` / `zh`（`PATCH /api/auth/me` 与注册等请求的 `locale`，2026-12-07 i18n 第 3 期）。
+    /// 正常操作走不到：取值都来自前端写死的选项，出现了就是前端的 bug。
+    LocaleInvalid,
 }
 
 impl From<AuthError> for ApiError {
@@ -88,6 +91,9 @@ impl From<AuthError> for ApiError {
                 "ERR_AUTH_EMAIL_UNAVAILABLE",
                 "Email sign-in isn't working right now.",
             ),
+            AuthError::LocaleInvalid => {
+                ApiError::business(40005, "ERR_AUTH_LOCALE_INVALID", "That language isn't supported.")
+            }
         }
     }
 }

@@ -23,6 +23,9 @@ pub struct Model {
     pub email_verified_at: i64,
     pub name: Option<String>,
     pub avatar_url: Option<String>,
+    /// 界面语言 `en` / `zh`（迁移 `m20261207_000002_user_locale`，取值由 `auth::domain::AccountLocale` 校验），
+    /// NULL = 没选过。邮箱注册时取注册页的语言，Google 首次登录建号时为 NULL；控制台顶条「Language」经 `PATCH /api/auth/me` 改它。
+    pub locale: Option<String>,
     /// 最近一次登录（Unix 毫秒）。
     pub last_login_at: i64,
     pub created_at: i64,

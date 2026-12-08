@@ -4,7 +4,7 @@ use uvmeter_infra::google::GoogleOAuthClient;
 
 use crate::config::AuthConfig;
 use crate::http::error::ApiError;
-use crate::modules::auth::domain::{GoogleLoginRequest, User};
+use crate::modules::auth::domain::{AccountLocale, GoogleLoginRequest, User};
 use crate::modules::auth::error::AuthError;
 use crate::modules::auth::opaque_token::OpaqueToken;
 use crate::modules::auth::session_repository::SessionRepository;
@@ -78,6 +78,18 @@ impl AuthService {
     /// 登出账号的全部会话（重设密码时）。
     pub async fn revoke_all_sessions(&self, user_id: i64) -> anyhow::Result<()> {
         self.sessions.revoke_all(user_id).await
+    }
+
+    /// 改界面语言（`PATCH /api/auth/me`，控制台顶条「Language」）。`raw` 缺省或认不出回 `LocaleInvalid`；
+    /// 账号在这期间被删了回「账号已删除」。
+    pub async fn update_locale(&self, user_id: i64, raw: Option<&str>) -> Result<User, ApiError> {
+        let locale = raw.and_then(AccountLocale::parse).ok_or(AuthError::LocaleInvalid)?;
+        let user = self
+            .users
+            .set_locale(user_id, locale)
+            .await?
+            .ok_or(AuthError::AccountDeleted)?;
+        Ok(user)
     }
 
     /// 由会话令牌明文取当前用户；令牌不存在或已过期返回 `None`。

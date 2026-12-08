@@ -6,7 +6,7 @@ use crate::http::error::ApiError;
 use crate::http::extract::ApiJson;
 use crate::http::state::AppState;
 use crate::modules::auth::current_user::CurrentUser;
-use crate::modules::auth::domain::{GoogleLoginRequest, LogoutView, SessionView, User};
+use crate::modules::auth::domain::{GoogleLoginRequest, LogoutView, SessionView, UpdateMeRequest, User};
 use crate::modules::auth::session_cookie::SessionCookie;
 
 /// 登录接口（挂在 `/api` 下）。
@@ -39,6 +39,19 @@ impl AuthController {
     /// `GET /api/auth/me`：免登录。访客回 `user: null`（2026-12-04 起，原来回 401），这样公开页的访客也拿得到 `free_beta`。
     pub async fn me(State(state): State<AppState>, user: Option<CurrentUser>) -> ApiOk<SessionView> {
         ApiOk(AuthController::session(&state, user.map(|CurrentUser(user)| user)))
+    }
+
+    /// `PATCH /api/auth/me`：改界面语言，回改后的登录态（与 `GET` 同形，前端直接替换手里的 me）。
+    pub async fn update_me(
+        State(state): State<AppState>,
+        CurrentUser(user): CurrentUser,
+        ApiJson(request): ApiJson<UpdateMeRequest>,
+    ) -> Result<ApiOk<SessionView>, ApiError> {
+        let user = state
+            .auth
+            .update_locale(user.user_id.0, request.locale.as_deref())
+            .await?;
+        Ok(ApiOk(AuthController::session(&state, Some(user))))
     }
 
     /// 登录态响应：内测开关只从计费域取一次，各登录接口（含 `EmailAuthController`）共用。

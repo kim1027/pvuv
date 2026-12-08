@@ -3,6 +3,8 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use uvmeter_infra::snowflake::SnowflakeId;
 
+use crate::modules::auth::error::AuthError;
+
 /// 控制台账号（线上字段 snake_case）。
 #[derive(Debug, Clone, Serialize)]
 pub struct User {
@@ -11,6 +13,57 @@ pub struct User {
     pub email: String,
     pub name: Option<String>,
     pub avatar_url: Option<String>,
+    /// 用户选过的界面语言（`"en"` / `"zh"`），null = 没选过：前端按 localStorage → 浏览器语言 → 英文兜底（i18n 第 3 期）。
+    pub locale: Option<AccountLocale>,
+}
+
+/// 账号的界面语言（`t_users.locale`，2026-12-07 i18n 第 3 期）。线上与库里都是小写语言代码 `en` / `zh`，
+/// 与前端的 `ContentLanguage` 同一组取值（两边一起改）；`zh-CN` 这类地区标签只在前端的 `<html lang>` / hreflang 用，不进这里。
+///
+/// 只认这两个精确取值：值都来自前端写死的选项，认不出说明是前端的 bug，回 `ERR_AUTH_LOCALE_INVALID` 让它露出来，
+/// 不悄悄归并（meme 按主语言子标签归并，是因为它还要读 `Accept-Language`；本仓后端不做语言协商，见系统设计 §2「报错」）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum AccountLocale {
+    En,
+    Zh,
+}
+
+impl AccountLocale {
+    /// 认不出的语言回 `None`。库里的值也走这里：应用层是唯一的校验，万一有认不出的旧值，当作没选过。
+    pub fn parse(raw: &str) -> Option<Self> {
+        match raw {
+            "en" => Some(Self::En),
+            "zh" => Some(Self::Zh),
+            _ => None,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::En => "en",
+            Self::Zh => "zh",
+        }
+    }
+
+    /// 免登录请求（注册、登录、忘记密码、再发确认信）里可选的 `locale`：没带是 `Ok(None)`，带了却认不出是错。
+    pub fn requested(raw: Option<&str>) -> Result<Option<Self>, AuthError> {
+        raw.map(|value| Self::parse(value).ok_or(AuthError::LocaleInvalid)).transpose()
+    }
+
+    /// 账号邮件用哪种语言：账号上选过的 → 这次请求带的（还没登录，前端带上当前界面语言）→ 英文。
+    /// 账号优先：同一个邮箱的主人选过语言，别人在另一种语言的注册页上填了他的邮箱，信仍按主人的语言发。
+    pub fn for_mail(account: Option<Self>, requested: Option<Self>) -> Self {
+        account.or(requested).unwrap_or(Self::En)
+    }
+}
+
+/// `PATCH /api/auth/me` 请求体（控制台顶条「Language」）。`locale` 缺省或为 null 也按非法取值回业务错误：
+/// 契约里只有「选一种语言」，没有「清掉偏好」（与 meme 不同，那边 null = 恢复跟随浏览器）。
+#[derive(Debug, Clone, Deserialize)]
+pub struct UpdateMeRequest {
+    #[serde(default)]
+    pub locale: Option<String>,
 }
 
 /// `POST /api/auth/google` 请求体。
@@ -127,6 +180,9 @@ pub struct EmailPasswordRequest {
     pub password: String,
     /// Cloudflare Turnstile 小部件给的令牌（一次性，5 分钟内有效）。
     pub turnstile_token: String,
+    /// 可选：当前界面语言（`AccountLocale`）。注册时写进新账号；两个接口顺手发确认信时，账号没选过语言就按它发。
+    #[serde(default)]
+    pub locale: Option<String>,
 }
 
 /// `POST /api/auth/email/forgot` 与 `/resend` 的请求体：只要邮箱，回话一律相同（不透露有没有这个账号）。
@@ -134,6 +190,9 @@ pub struct EmailPasswordRequest {
 pub struct EmailOnlyRequest {
     pub email: String,
     pub turnstile_token: String,
+    /// 可选：当前界面语言，账号没选过语言时信按它发（`AccountLocale::for_mail`）。
+    #[serde(default)]
+    pub locale: Option<String>,
 }
 
 /// `POST /api/auth/email/verify` 的请求体：确认链接里的令牌（前端从地址的 `#token=` 读出，不进服务器日志与 Referer）。

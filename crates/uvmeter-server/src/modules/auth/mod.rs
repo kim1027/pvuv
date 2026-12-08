@@ -36,7 +36,7 @@ impl AuthModule {
         Router::new()
             .route("/auth/google", post(AuthController::google))
             .route("/auth/logout", post(AuthController::logout))
-            .route("/auth/me", get(AuthController::me))
+            .route("/auth/me", get(AuthController::me).patch(AuthController::update_me))
             .route("/auth/email/sign-up", post(EmailAuthController::sign_up))
             .route("/auth/email/verify", post(EmailAuthController::verify))
             .route("/auth/email/sign-in", post(EmailAuthController::sign_in))

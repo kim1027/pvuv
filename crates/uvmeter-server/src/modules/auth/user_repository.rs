@@ -6,7 +6,7 @@ use uvmeter_infra::snowflake::{SnowflakeGenerator, SnowflakeId};
 
 use crate::entity::audit::{AuditedEntity, DbClock};
 use crate::entity::t_users::{self, Column as U, Entity as Users};
-use crate::modules::auth::domain::{EmailAddress, User};
+use crate::modules::auth::domain::{AccountLocale, EmailAddress, User};
 
 /// 账号表（`t_users`）访问。一个邮箱一个账号（`t_users_email_key`，按 `lower(email)` 唯一，含已软删的）。
 #[derive(Debug, Clone)]
@@ -59,15 +59,30 @@ impl UserRepository {
             .context("find user by id")
     }
 
-    /// 邮箱注册建号（邮箱未确认）。撞了唯一约束（同一邮箱的另一个注册请求刚刚建了号）回 `None`，调用方当作「已有账号」。
-    pub async fn insert_password(&self, email: &EmailAddress, password_hash: &str) -> anyhow::Result<Option<t_users::Model>> {
+    /// 邮箱注册建号（邮箱未确认），`locale` 是注册页当时的界面语言。撞了唯一约束（同一邮箱的另一个注册请求刚刚建了号）回 `None`，
+    /// 调用方当作「已有账号」。
+    pub async fn insert_password(
+        &self,
+        email: &EmailAddress,
+        password_hash: &str,
+        locale: Option<AccountLocale>,
+    ) -> anyhow::Result<Option<t_users::Model>> {
         let account = t_users::ActiveModel {
             id: ActiveValue::Set(self.ids.next_id()),
             email: ActiveValue::Set(email.as_str().to_owned()),
             password_hash: ActiveValue::Set(Some(password_hash.to_owned())),
+            locale: ActiveValue::Set(locale.map(|value| value.as_str().to_owned())),
             ..Default::default()
         };
         self.try_insert(account).await
+    }
+
+    /// 改界面语言，回改后的账号；账号这期间被删了回 `None`。
+    pub async fn set_locale(&self, user_id: i64, locale: AccountLocale) -> anyhow::Result<Option<User>> {
+        let update = Users::touched(Users::update_many())
+            .col_expr(U::Locale, Expr::val(locale.as_str()))
+            .filter(U::Id.eq(user_id));
+        self.update_returning(update).await
     }
 
     /// 换密码（注册时邮箱还没确认又注册了一次、重设密码）。
@@ -206,11 +221,21 @@ impl UserRepository {
 /// 表行 → 接口上的账号。只取线上契约里的字段（`User` 见 `auth/domain.rs`）。
 impl From<t_users::Model> for User {
     fn from(model: t_users::Model) -> Self {
+        let locale = model.account_locale();
         Self {
             user_id: SnowflakeId(model.id),
             email: model.email,
             name: model.name,
             avatar_url: model.avatar_url,
+            locale,
         }
+    }
+}
+
+impl t_users::Model {
+    /// 库里的 `locale` 文本 → 语言；认不出的值当作没选过（取值只在应用层校验，见 `AccountLocale::parse`）。
+    /// 邮箱登录发信时读的是表行而不是 `User`，所以放在表行上，两处共用。
+    pub fn account_locale(&self) -> Option<AccountLocale> {
+        self.locale.as_deref().and_then(AccountLocale::parse)
     }
 }
