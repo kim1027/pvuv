@@ -25,6 +25,10 @@
   2026-12-07 加的（系统设计 `docs/design/2026-12-07-i18n-zh.md`）：`HomeScreenZh`（01 首页 · 中文样张）· `DocsScreenZh`（06 安装指南 · 中文样张）·
   `DocsHowToFunnel`（漏斗文档的操作步骤图样张，真实截图由脚本生成；用户「按建议」确认，设计项目版本 `1796626184-9ca9`）；
   `SiteFooter` 加了语言切换，`TopStripV2` 的账号菜单加了 Language。
+  2026-12-08 侧栏二级菜单重做（用户「然后优化一下 sidebar 的 二级 menu 问题」→「确认」，Notes OPEN 24–26 全按建议，设计项目版本 `1796713241-dea3`）：
+  `SidebarV2` 改成三段（顶部 / 底部固定、YOUR SITES 单独滚动）+ 树线 + 当前站点置顶 + 10 个站点起的「Find a site」+ 矮窗口一行套餐块；
+  评审板 `SidebarStates`（7 个状态并排：1 个站点 · 12 个站点 · 查找中 · 长站点名 · 中文无匹配 · 浅色矮窗口 · All sites 矮窗口）；
+  `KitV2` 12（新令牌 `navOn`、原子 NavRow、树线、三段滚动区）与 12b（筛选框、一行套餐块）；PROTOTYPE 面板新组 SIDEBAR (W0)。
 - 冻结的旧版本：**Flow v1**（画布 Flow v1 页，`project/*.dc.html`，入口 `Main`；只读不改）。v2 沿用 v1 而只换色的：04 看板、05 站点设置。
 - 本地只读副本：`.design/flow-v1/`（不入库，随时会过期，以 claude.ai 上的为准）
 - 前端令牌文件：`frontend/tailwind.css` 的 `@theme`，变量名与 Kit 画板的令牌同名；共享原子在 `frontend/src/components/`
@@ -43,6 +47,8 @@
   代码块两种模式都是深色。代码里的写法（`--uv-*` 变量、`theme-dark`、`theme-document.ts`）见 `docs/standards/coding.md`「主题与令牌」。
 - 浮层：图表提示、不可逆操作的确认按钮用 `ink #F3F1F8` 底 + 深色字；通知是顶部居中的紫色胶囊（白字，带 ✕，至少 6 秒，照 museify 2026-11-20 的规则）。
 - 控制台外壳照 museify：左侧栏 280px（Logo · + New site · All sites · 各站点，当前站点展开 Dashboard / Settings & code）+ 顶条（面包屑 · 账号与登出）。
+  2026-12-08 起侧栏的当前行只有一行（`navOn` 底 + `brandSoft` 600 字 + 3px 竖条，`layouts/ConsoleLayout/Sidebar/NavRow`），当前站点置顶展开、页面挂在树线上；
+  宽屏整列 sticky、只有站点区滚动，窄于 841px 堆叠；版式断点是 `tailwind.css` 的 `console-wide` / `console-short` 变体。
 - 字体：Space Grotesk（标题）· Inter（正文）· JetBrains Mono（标签、ID、表头）。
 - **判定色保留给数据**（dataviz 按卡片底 `#1A1724` 校验通过）：clean `#26B596` · suspect `#CC8E27` · bot `#EC5A8C` · crawler `#9A8BD6`。用量条等状态用琥珀 / 红，不借判定色。
 

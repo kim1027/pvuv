@@ -54,6 +54,13 @@ export default {
   'console.sidebar.conversions': 'CONVERSIONS',
   'console.sidebar.installGuide': 'Install guide',
   'console.sidebar.contactSupport': 'Contact support',
+  // 中间可滚动的站点区（SidebarV2 2026-12-08 `sitesNav`）的 aria-label
+  'console.sidebar.sitesNavLabel': 'Your sites',
+  // 「Find a site」筛选框（Notes OPEN 25，2026-12-08 用户「确认」：10 个站点起出现）。`{query}` 是去掉首尾空格后的输入
+  'console.sidebar.findSite': 'Find a site',
+  'console.sidebar.findClear': 'Clear search',
+  'console.sidebar.findNoMatch': 'No sites match “{query}”',
+  'console.sidebar.findReset': 'Clear',
 
   // ---- 侧栏底部的套餐块（`PlanBlock`，设计稿 W0 SidebarV2 / 10j / 10k）。`{used}` 是格式化好的数字，`{plan}` 是套餐名（不译）----
   'console.plan.beta': 'Beta',
@@ -63,6 +70,9 @@ export default {
   'console.plan.betaNoLimits': 'No limits during the beta',
   'console.plan.name': '{plan} plan',
   'console.plan.meterLabel': 'Human pageviews this month',
+  // 矮窗口（< 720px）时收成一行的套餐块右侧（Notes OPEN 26，2026-12-08）：完整的句子挪进 title
+  'console.plan.betaNoLimitsShort': 'No limits',
+  'console.plan.betaEndsShort': 'Ends {date}',
 
   // ---- 内测通知期的通知条（`BetaNoticeStrip`，设计稿 10k · console strip；2026-12-04 产品负责人「提前一个月告诉用户」+「不发邮件」）----
   // `{after}` 是 `FreeBeta.afterText`（按套餐说之后怎样）；`<blue>` 是蓝色加粗

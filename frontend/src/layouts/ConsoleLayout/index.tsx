@@ -12,7 +12,8 @@ import { useStores } from '@/stores';
 
 /**
  * 控制台外壳（设计稿 W0，照 museify 的 Sidebar + TopStrip）：左侧栏固定 280px，右边顶条 + 页面。
- * 窄屏时侧栏占满一行、内容换到下面（`flex-wrap`），不做抽屉。
+ * 窄于 841px（侧栏 280 + 内容最窄 560）时侧栏占满一行、内容换到下面，不做抽屉。原来靠 `flex-wrap` 自然折行；2026-12-08 侧栏改成
+ * 宽屏 sticky + 一屏高后，折行点必须和「侧栏要不要单独滚动」是同一个判断，所以改成同一个媒体查询（`console-wide`）。
  *
  * 新建站点弹窗挂在这里：侧栏的「+ New site」在任何页面都能打开它。
  * 会话中途失效（任一接口 401 → `AuthStore.markSignedOut`）时，这里把人送去登录页并带回跳地址。
@@ -41,11 +42,12 @@ const ConsoleLayout = observer(() => {
   }, [auth.resolved, auth.isLoggedIn]);
 
   return (
-    <div className="flex min-h-screen flex-wrap">
-      <div className="min-w-0 flex-[0_0_280px] border-r border-line bg-sunken">
+    <div className="flex min-h-screen flex-col console-wide:flex-row">
+      {/* 宽版式：整列 sticky、一屏高，只有侧栏中间的站点区滚动（设计稿 MainV2 .uv-side-col，2026-12-08）；窄版式堆在内容上面 */}
+      <div className="min-w-0 shrink-0 border-b border-line bg-sunken console-wide:sticky console-wide:top-0 console-wide:h-screen console-wide:w-[280px] console-wide:border-r console-wide:border-b-0">
         <Sidebar />
       </div>
-      <div className="flex min-w-0 flex-[999_1_560px] flex-col">
+      <div className="flex min-w-0 flex-1 flex-col">
         <TopStrip />
         {showBetaNotice && endsAt ? <BetaNoticeStrip endsAt={endsAt} /> : null}
         {listError ? (

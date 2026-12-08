@@ -33,6 +33,15 @@
 }
 
 /*
+ * 控制台的两档版式（设计稿 W0 SidebarV2，2026-12-08）：
+ * - `console-wide`：侧栏在左、内容在右（≥ 841px = 侧栏 280 + 内容最窄 560 再多 1px）；窄于它侧栏堆在内容上面、不单独滚动。
+ * - `console-short`：宽版式里窗口矮于 720px（1366 × 768 的笔记本减去浏览器栏只剩约 650px）。侧栏上下两段约占 350px，
+ *   中间的站点菜单就太挤了，所以套餐块收成一行（Notes OPEN 26，用户 2026-12-08「确认」按建议）。用 CSS 媒体查询、不用脚本量窗口。
+ */
+@custom-variant console-wide (@media (min-width: 841px));
+@custom-variant console-short (@media (min-width: 841px) and (max-height: 719px));
+
+/*
  * 颜色令牌 = Tailwind 的颜色名（bg-surface、text-muted…）→ 当前模式的原始变量 `--uv-*`（与设计稿部件里的 `var(--uv-<令牌>)` 同一套）。
  *
  * 为什么是 `@theme inline`：普通 `@theme` 会在 :root 上声明 `--color-x: var(--uv-x)`，而自定义属性里的 var() 在**声明它的元素**上
@@ -65,6 +74,8 @@
   --color-brand-text-h: var(--uv-brand-text-h);
   --color-brand-bg: var(--uv-brand-bg);
   --color-brand-soft: var(--uv-brand-soft);
+  /* 侧栏当前行的底（KitV2 01 / 12 · navOn，2026-12-08） */
+  --color-nav-on: var(--uv-nav-on);
   /* 语义色 */
   --color-red: var(--uv-red);
   --color-red-bg: var(--uv-red-bg);
@@ -124,6 +135,11 @@
   /* 主色浅底（头像、提示块）与它上面的字（9.2:1） */
   --uv-brand-bg: #231a3d;
   --uv-brand-soft: #c9b8ff;
+  /*
+   * 侧栏当前行的底（设计稿 KitV2 12 NavRow，2026-12-08 用户「然后优化一下 sidebar 的 二级 menu 问题」）：上面是 brand-soft 600 字
+   * （7.9:1）+ 左侧 3px brand-text 竖条（5.2:1）。不用 brand-bg：浅色下它对 sunken 侧栏只有 1.04:1，看不出选中。
+   */
+  --uv-nav-on: #2f2354;
 
   /* 语义色：每个配一对浅底 / 深字 */
   --uv-red: #f87171;
@@ -177,6 +193,8 @@
   --uv-brand-text-h: #4a22b8;
   --uv-brand-bg: #efe9ff;
   --uv-brand-soft: #4a22b8;
+  /* brand-soft 在它上面 7.1:1、竖条 5.5:1 */
+  --uv-nav-on: #e4d9ff;
 
   --uv-red: #b42318;
   --uv-red-bg: #fdecea;

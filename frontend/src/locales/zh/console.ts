@@ -52,6 +52,11 @@ export default {
   'console.sidebar.conversions': '转化',
   'console.sidebar.installGuide': '安装指南',
   'console.sidebar.contactSupport': '联系客服',
+  'console.sidebar.sitesNavLabel': '我的站点',
+  'console.sidebar.findSite': '查找站点',
+  'console.sidebar.findClear': '清除查找',
+  'console.sidebar.findNoMatch': '没有匹配「{query}」的站点',
+  'console.sidebar.findReset': '清除',
 
   'console.plan.beta': '内测',
   'console.plan.betaUsed': '本月 {used} 次真人浏览',
@@ -59,6 +64,8 @@ export default {
   'console.plan.betaNoLimits': '内测期间不限量',
   'console.plan.name': '{plan} 套餐',
   'console.plan.meterLabel': '本月真人浏览量',
+  'console.plan.betaNoLimitsShort': '不限量',
+  'console.plan.betaEndsShort': '{date}结束',
 
   'console.betaStrip.text': '<blue>免费内测将于 {date}结束。</blue>之后{after}。',
   'console.betaStrip.link': '有哪些变化 →',
