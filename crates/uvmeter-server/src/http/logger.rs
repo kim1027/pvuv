@@ -10,19 +10,17 @@ use tracing::info;
 
 use crate::http::error::{ApiError, ApiFailureCode};
 
-/// HTTP 请求日志，照 meme 的 `LoggerMiddleware`，INFO 级：
+/// HTTP 请求日志，照 meme 的 `LoggerMiddleware` 在 Railway 上的实际输出，INFO 级：
 /// ```text
-/// [Request Start] method=POST | path=/api/sites                                  data.body={"domain":"example.com"}
-/// [Request End] method=POST | path=/api/sites | status=200 | latency=3.21ms | OK  data.response={"code":0,…}
-/// [Request End] method=GET | path=/api/sites/1/reports/pages | status=200 | latency=8.10ms | OK  data.query=… data.response=…
+/// [Request Start] | method=POST | path=/api/sites | body={"domain":"example.com"}
+/// [Request End] | method=POST | path=/api/sites | status=200 | latency=3.21ms | OK | response={"code":0,…}
+/// [Request End] | method=GET | path=/api/sites/1/reports/pages | query={"range":"7d"} | status=200 | latency=8.10ms | OK | response={…}
 /// ```
 /// 接口失败时 `OK` 那一格换成信封码：`code=404 | ERR_COMMON_NOT_FOUND`。
 ///
-/// 正文只放短的几格，请求参数与响应体（`query` / `body` / `response`）放结构化字段（2026-12-08 用户：「日志的颜色没了」）：
-/// 起初它们也拼在正文里，正文一长，Railway 把 `context`、`requestId`、`data.*` 这些字段渲染成灰色跟在正文后面，
-/// 全被挤出屏幕，整行只剩白字；放进字段后正文一眼读完，长的内容按字段展开、检索。
-/// 字段值是脱敏、截断后的 JSON **字符串**而不是对象：截断后的 JSON 不完整、解析不回对象，
-/// 而且展开成对象会被 Railway 拍平成几十个 `data.response.data.…` 字段。
+/// 参数与响应体写在正文里而不是结构化字段（2026-12-08 用户对比 meme 的 Railway 日志后定）：线上日志是 pretty 格式
+/// （见 `uvmeter_infra::logging::LogFormat`），结构化字段会以转义过的 JSON 跟在行尾，不如照 meme 写进正文好读。
+/// 中间有一版放进过字段，那是线上还在输出 JSON、为了不让 Railway 的字段列被挤出屏幕，换成 pretty 后不再需要。
 ///
 /// 开始那条只给会改东西的方法打（POST / PUT / PATCH / DELETE），读请求只打结束那条——同 meme 生产的配置
 /// （`backend/src/main.ts` 的 `singleLineMethods: ['GET', 'HEAD', 'OPTIONS']`）：开始那条的用处是写请求卡住
@@ -45,6 +43,10 @@ use crate::http::error::{ApiError, ApiFailureCode};
 pub struct HttpLogger;
 
 impl HttpLogger {
+    /// 日志的 target，即排版里 `[Context]` 那一格：同 meme 请求日志的 `setContext('HTTP')`。
+    /// 不写的话按模块路径推成 `[HttpLogger]`（见 `uvmeter_infra::logging` 的 `LogContext`）。
+    /// 宏里要的是常量表达式、且展开在嵌套的 static 里，只能写 `HttpLogger::TARGET`，不能写 `Self::TARGET`。
+    const TARGET: &'static str = "HTTP";
     /// 只打结束那一条的方法：没有请求体、不改东西（同 meme 的 `singleLineMethods`）。
     const SINGLE_LINE_METHODS: [Method; 3] = [Method::GET, Method::HEAD, Method::OPTIONS];
     /// 请求体、响应体都不记的路径前缀（含 `/api`），理由见类型注释。
@@ -71,12 +73,11 @@ impl HttpLogger {
                 Ok(read) => read,
                 Err(rejected) => return *rejected,
             };
-            info!(
-                query = query.as_deref(),
-                body = body.as_deref(),
-                "[Request Start] {}",
-                base.join(" | ")
-            );
+            let mut parts = vec!["[Request Start]".to_owned()];
+            parts.extend(base.iter().cloned());
+            parts.extend(query.as_ref().map(|query| format!("query={query}")));
+            parts.extend(body.map(|body| format!("body={body}")));
+            info!(target: HttpLogger::TARGET, "{}", parts.join(" | "));
             request
         };
 
@@ -88,20 +89,18 @@ impl HttpLogger {
         let status = response.status().as_u16();
         let (response, body) = Self::read_response_body(response, omit_body).await;
 
-        // 标签与第一段之间是空格不是 ` | `：meme 把标签也拼进 join，实际打出来是 `[Request End] | method=…`，
-        // 跟它自己注释里写的格式对不上；这里按注释里的格式来
-        let mut parts = base.to_vec();
+        // 标签也拼进 join（`[Request End] | method=…`），同 meme 在 Railway 上的实际输出
+        let mut parts = vec!["[Request End]".to_owned()];
+        parts.extend(base);
+        // 写请求的 query 已记在开始那条上，结束这条只给读请求记
+        if single_line {
+            parts.extend(query.map(|query| format!("query={query}")));
+        }
         parts.push(format!("status={status}"));
         parts.push(format!("latency={latency_ms:.2}ms"));
         parts.push(outcome);
-        // 写请求的 query 已记在开始那条上，结束这条只给读请求记
-        let query = query.filter(|_| single_line);
-        info!(
-            query = query.as_deref(),
-            response = body.as_deref(),
-            "[Request End] {}",
-            parts.join(" | ")
-        );
+        parts.extend(body.map(|body| format!("response={body}")));
+        info!(target: HttpLogger::TARGET, "{}", parts.join(" | "));
         response
     }
 
@@ -190,6 +189,7 @@ impl LogPayload {
     const MAX_CHARS: usize = 1024;
     const MASK: &'static str = "***";
     const OMITTED: &'static str = "[omitted]";
+    const TRUNCATED: &'static str = "...(truncated)";
     /// 字段名（小写）含这些片段就脱敏：密码、各种令牌（会话、确认 / 重设链接、Turnstile）、密钥、签名。
     const SECRET_KEY_PARTS: [&'static str; 7] = [
         "password",
@@ -203,16 +203,78 @@ impl LogPayload {
     /// 整个字段名命中才脱敏：结账 / 管理订阅的地址里带着 Waffo 的客户会话令牌，拿到地址就能进收银台。
     const SECRET_KEYS: [&'static str; 2] = ["checkout_url", "portal_url"];
 
+    /// 字符串值的 `code` 字段（Google 登录的一次性授权码）在原始字节里的样子：`"code"` 后跟冒号再跟引号。
+    const CODE_KEY: &'static [u8] = b"\"code\"";
+
     /// JSON 体 → 脱敏后的一行；空体不记，不是 JSON 的只记长度（原文可能带凭证，又没有字段名可按着挡）。
+    ///
+    /// 先走 [`Self::raw_preview`] 的快路径，不行才完整解析（2026-12-08 用户：「我只关心性能」）。
     fn body(bytes: &[u8]) -> Option<String> {
         if bytes.is_empty() {
             return None;
         }
+        Self::raw_preview(bytes).or_else(|| Some(Self::parsed_preview(bytes)))
+    }
+
+    /// 快路径：原文里压根没有可能要脱敏的字段名时，直接截前 [`Self::MAX_CHARS`] 个字符，不解析、不重新序列化。
+    ///
+    /// 慢路径是把整个响应体解析成 `Value`、脱敏、再整个序列化，最后只留前 1 KB——报表响应几十 KB，等于每个请求白做一遍
+    /// 完整的解析加序列化。绝大多数响应（报表、列表、信封）里没有敏感字段名，都走这里，开销只剩一次小写拷贝与几次 SIMD 子串查找。
+    ///
+    /// 退回慢路径的情况：字节里出现任何敏感字段名片段（也会命中值里恰好含 `token` 之类的，只是多走一趟慢路径，结果仍对）；
+    /// 有换行（客户端发来的格式化 JSON，慢路径会压成一行）；开头不像 JSON（慢路径会记成 `[unparsable]`，不把原文写进日志）。
+    fn raw_preview(bytes: &[u8]) -> Option<String> {
+        let starts_like_json = bytes
+            .iter()
+            .find(|byte| !byte.is_ascii_whitespace())
+            .is_some_and(|byte| matches!(byte, b'{' | b'['));
+        if !starts_like_json
+            || memchr::memchr2(b'\n', b'\r', bytes).is_some()
+            || Self::may_hold_secret(bytes)
+        {
+            return None;
+        }
+        // 1024 个字符最多 4096 字节（UTF-8 一个字符至多 4 字节）：只解码这一段，从这里截不会截到前 1024 个字符里面
+        let head = &bytes[..bytes.len().min(Self::MAX_CHARS * 4)];
+        let text = String::from_utf8_lossy(head);
+        let mut chars = text.chars();
+        let mut preview: String = chars.by_ref().take(Self::MAX_CHARS).collect();
+        if chars.next().is_some() || head.len() < bytes.len() {
+            preview.push_str(Self::TRUNCATED);
+        }
+        Some(preview)
+    }
+
+    /// 原文里有没有可能要脱敏的东西：与 [`Self::is_secret`] 同一张表，按字节查（大小写不敏感，同 `is_secret` 先转小写）。
+    fn may_hold_secret(bytes: &[u8]) -> bool {
+        let lower = bytes.to_ascii_lowercase();
+        let named = Self::SECRET_KEY_PARTS
+            .iter()
+            .chain(Self::SECRET_KEYS.iter())
+            .any(|needle| memchr::memmem::find(&lower, needle.as_bytes()).is_some());
+        named || Self::has_string_code(&lower)
+    }
+
+    /// 有没有值是字符串的 `code` 字段（`"code": "…"`）。信封的 `code` 是数字，每个响应都有，不能一见 `"code"` 就退回慢路径。
+    fn has_string_code(lower: &[u8]) -> bool {
+        memchr::memmem::find_iter(lower, Self::CODE_KEY).any(|at| {
+            let mut rest = lower[at + Self::CODE_KEY.len()..]
+                .iter()
+                .skip_while(|byte| byte.is_ascii_whitespace());
+            if rest.next() != Some(&b':') {
+                return false;
+            }
+            rest.find(|byte| !byte.is_ascii_whitespace()) == Some(&b'"')
+        })
+    }
+
+    /// 慢路径：完整解析、按字段名脱敏、压成一行再截断。
+    fn parsed_preview(bytes: &[u8]) -> String {
         let Ok(mut value) = serde_json::from_slice::<Value>(bytes) else {
-            return Some(format!("[unparsable, {} bytes]", bytes.len()));
+            return format!("[unparsable, {} bytes]", bytes.len());
         };
         Self::redact(&mut value);
-        Some(Self::truncate(value.to_string()))
+        Self::truncate(value.to_string())
     }
 
     /// query → 脱敏后的 JSON 对象（键值都按字符串）；没有参数不记。
@@ -263,10 +325,11 @@ impl LogPayload {
     }
 
     fn truncate(text: String) -> String {
-        if text.chars().count() <= Self::MAX_CHARS {
+        let mut chars = text.chars();
+        let head: String = chars.by_ref().take(Self::MAX_CHARS).collect();
+        if chars.next().is_none() {
             return text;
         }
-        let head: String = text.chars().take(Self::MAX_CHARS).collect();
-        format!("{head}...(truncated)")
+        format!("{head}{}", Self::TRUNCATED)
     }
 }

@@ -13,15 +13,18 @@ use crate::request_id::RequestId;
 
 /// 进程日志的输出格式，照 meme 的 `@meme/logger`（2026-12-04 用户：「日志格式调整为 meme 项目的日志格式」）。
 ///
-/// - **pretty**（开发）：`2026-12-04 02:06:16 [WARN] [PaymentEventService] waffo webhook rejected {"reason":"…"}`，
+/// - **pretty**（开发与线上都用）：`2026-12-04 02:06:16 [WARN] [PaymentEventService] waffo webhook rejected {"reason":"…"}`，
 ///   级别与正文按级别着色，结构化字段以紧凑 JSON 跟在同一行（meme 的 `devWrite` 是另起几行缩进，见 `write_pretty`）；
-///   请求里打的日志在级别后面多一格 `[请求 id]`；
-/// - **json**（线上）：一行一个 JSON `{"time","level","context","msg","requestId"?,"data"}`（同 meme 生产的 pino 输出），
-///   Railway 按 `level` 分级、按字段检索。与 meme 的差别：`level` 写字符串（`"warn"`）而不是 pino 的数字（`40`），
-///   Railway 的日志面板只认字符串级别。
+///   请求里打的日志在级别后面多一格 `[请求 id]`。不是终端也照样输出 ANSI 颜色码：Railway 按颜色码渲染；
+/// - **json**（备用，线上不再用）：一行一个 JSON `{"time","level","context","msg","requestId"?,"data"}`（照 meme logger 代码里的
+///   生产分支）。`level` 写字符串（`"warn"`）而不是 pino 的数字（`40`），Railway 的日志面板只认字符串级别。
+///
+/// 线上为什么也用 pretty（2026-12-08 用户对比两边的 Railway 日志）：meme 的 logger 代码里生产走 pino JSON，可它在 Railway 上
+/// **实际**打出来的是 pretty（带颜色、`[INFO] [request id] [HTTP]` 都在正文里）。本仓线上曾设成 json，Railway 拿到 JSON 会把级别吃掉、
+/// request id 挪进字段、正文不着色，看起来跟 meme 两样。照抄的是看得到的行为，不是那段没生效的代码。
 ///
 /// 选择由环境变量 `UVMETER_LOG__FORMAT`（`pretty` / `json`，缺省 pretty）决定，在读配置文件**之前**就要定下来
-/// （配置加载失败也得按这个格式报出来），所以不进 `AppConfig`；线上镜像在 Dockerfile 里设成 json。
+/// （配置加载失败也得按这个格式报出来），所以不进 `AppConfig`；生产镜像不设它。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LogFormat {
     Pretty,
@@ -40,18 +43,38 @@ impl LogFormat {
     }
 }
 
-/// 装上全局日志：`RUST_LOG` 过滤（没设时用 `default_filter`）+ [`LogLayout`] 排版。
+/// 装上全局日志：`RUST_LOG` 过滤（没设时用 `default_filter`）+ [`LogLayout`] 排版 + 后台线程写 stdout。
+///
+/// 为什么不直接写 stdout（2026-12-08 用户：「我只关心性能」）：tracing 默认在打日志的线程上加锁同步写，
+/// 占着 tokio 的工作线程等 IO；每个请求至少一条带响应体的日志，Railway 的日志管道一慢就直接拖慢请求。
+/// 现在日志排好版进内存队列，由 `tracing-appender` 的后台线程去写，请求线程只付排版的钱。
 pub struct Logging;
 
 impl Logging {
-    pub fn init(default_filter: &str) {
+    /// 返回的 guard 要一直拿到进程退出（`App::run` 里绑在局部变量上）：它被丢弃时会把队列里剩下的日志写完。
+    /// 提前丢掉它，之后的日志就没了；正常退出与 `run` 报错返回都会先丢它，日志不丢。
+    pub fn init(default_filter: &str) -> LogGuard {
         let filter =
             EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new(default_filter));
+        // lossy(false)：队列满了（缺省 128k 条，只会是 stdout 卡死了）就退回阻塞等写，而不是悄悄丢日志——
+        // 丢掉的偏偏是出事那几秒的日志，排障时最要命
+        let (writer, guard) = tracing_appender::non_blocking::NonBlockingBuilder::default()
+            .lossy(false)
+            .finish(std::io::stdout());
         tracing_subscriber::fmt()
             .with_env_filter(filter)
+            .with_writer(writer)
             .event_format(LogLayout::new(LogFormat::from_env()))
             .init();
+        LogGuard { _worker: guard }
     }
+}
+
+/// 后台写日志线程的守卫，见 [`Logging::init`]。
+#[must_use = "丢弃即停止写日志：绑到一直活到进程退出的变量上"]
+pub struct LogGuard {
+    /// 只为持有到退出，不会被读
+    _worker: tracing_appender::non_blocking::WorkerGuard,
 }
 
 /// 一条事件的排版（`tracing_subscriber` 的 `FormatEvent`）。

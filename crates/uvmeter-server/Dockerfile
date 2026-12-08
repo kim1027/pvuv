@@ -35,9 +35,9 @@ COPY --from=build /app/target/server/uvmeter /app/uvmeter
 # Railway 会注入 PORT，AppConfig 读它（UVMETER_SERVER__LISTEN 优先）；这里给不注入时的缺省，与 dev 一致。
 ENV PORT=15200
 ENV RUST_LOG=info,sqlx=warn,sea_orm=warn,sea_orm_migration=info
-# 线上日志一行一个 JSON（照 meme 生产的 pino 输出，Railway 按 level 分级、按字段检索）；开发镜像不设，缺省是带颜色的人读格式。
-# 见 uvmeter-infra 的 logging.rs。
-ENV UVMETER_LOG__FORMAT=json
+# 日志格式不设：缺省就是带颜色的人读格式（pretty），与开发一致，也与 meme 在 Railway 上的实际输出一致
+# （`时间 [INFO] [request id] [Context] 正文`，Railway 按 ANSI 颜色码渲染）。2026-12-08 前这里设的是 json，
+# Railway 拿到 JSON 会吃掉级别、把 request id 挪到字段里、正文没有颜色，与 meme 对不上（用户）。见 uvmeter-infra 的 logging.rs。
 EXPOSE 15200
 
 # 缺省角色 all：serve + consume（含分区巡检）同一个进程，单实例部署。量大时拆成两个 Railway 服务，各自覆盖启动命令。

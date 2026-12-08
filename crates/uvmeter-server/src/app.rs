@@ -86,7 +86,8 @@ impl App {
 
     pub async fn run() -> anyhow::Result<()> {
         let cli = Cli::parse();
-        Logging::init(Self::DEFAULT_LOG_FILTER);
+        // 拿到 run 结束：丢掉它时后台线程把剩下的日志写完（见 `Logging::init`）
+        let _log_guard = Logging::init(Self::DEFAULT_LOG_FILTER);
         let config = AppConfig::load(&cli.config)?;
         let db = PostgresDatabase::connect(&config.postgres).await?;
         let ids = SnowflakeGenerator::for_this_machine()?;

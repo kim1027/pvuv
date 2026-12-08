@@ -50,6 +50,10 @@ config = { version = "0.15", default-features = false, features = ["toml"] }
 anyhow = "1"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+# 日志改由后台线程写 stdout，请求线程不等 IO（2026-12-08，见 uvmeter-infra 的 logging.rs）
+tracing-appender = "0.2"
+# 请求日志的快路径：在原始响应体里找敏感字段名（SIMD 子串查找），见 uvmeter-server 的 http/logger.rs
+memchr = "2"
 base64 = "0.22"
 # Waffo Pancake（收款）的请求签名与回调验签都是 RSA-SHA256（PKCS#1 v1.5）。Rust 没有官方 SDK，照 `@waffo/pancake-ts` 0.26 自己实现。
 # 0.10 用 digest 0.11，与上面的 sha2 0.11 同一套；只开签名 / 验签与 DER 解码，不要默认的 getrandom（签名是确定性的，不需要随机数）。
