@@ -1,5 +1,6 @@
 use anyhow::Context;
 use axum::Router;
+use axum::middleware;
 use axum::routing::get;
 use tokio::net::TcpListener;
 use tower_http::trace::TraceLayer;
@@ -8,6 +9,8 @@ use uvmeter_infra::shutdown::ShutdownSignal;
 
 use crate::http::error::ApiError;
 use crate::http::health::HealthController;
+use crate::http::logger::HttpLogger;
+use crate::http::request_id::RequestIdMiddleware;
 use crate::http::state::AppState;
 use crate::modules::auth::AuthModule;
 use crate::modules::billing::BillingModule;
@@ -40,6 +43,11 @@ impl HttpServer {
             .nest("/api", api)
             .fallback(Self::not_found)
             .layer(TraceLayer::new_for_http())
+            // 后加的在外层：请求日志放在 TraceLayer 的 span 之外，不带 `data.span`——
+            // span 里的 uri 含 query（可能是一次性令牌），而且一条日志正文已经说全了，不必再展开字段
+            .layer(middleware::from_fn(HttpLogger::log))
+            // 最外层：请求日志与 handler 里的日志都在请求 id 的作用域里打
+            .layer(middleware::from_fn(RequestIdMiddleware::handle))
             .with_state(state)
     }
 

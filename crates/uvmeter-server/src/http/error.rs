@@ -62,6 +62,20 @@ impl From<sea_orm::DbErr> for ApiError {
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
         let (code, errcode, message) = self.parts();
-        Json(Envelope::<()>::failure(code, errcode, message)).into_response()
+        let mut response = Json(Envelope::<()>::failure(code, errcode, message)).into_response();
+        response
+            .extensions_mut()
+            .insert(ApiFailureCode { code, errcode });
+        response
     }
+}
+
+/// 挂在失败响应 extensions 上的信封码，给请求日志（`HttpLogger`）读。
+///
+/// HTTP 状态恒 200，光看状态码分不出成败；meme 是靠把响应体打进日志看到 `code` 的，
+/// 这里不读响应体（可能带个人信息、也要再缓冲一遍），由造信封的这一处顺手交出码来。
+#[derive(Debug, Clone, Copy)]
+pub struct ApiFailureCode {
+    pub code: i32,
+    pub errcode: &'static str,
 }

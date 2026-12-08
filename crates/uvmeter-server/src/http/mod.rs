@@ -9,5 +9,7 @@ pub mod envelope;
 pub mod error;
 pub mod extract;
 pub mod health;
+pub mod logger;
+pub mod request_id;
 pub mod server;
 pub mod state;

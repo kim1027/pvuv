@@ -9,11 +9,14 @@ use tracing_subscriber::fmt::format::Writer;
 use tracing_subscriber::fmt::{FmtContext, FormatEvent, FormatFields, FormattedFields};
 use tracing_subscriber::registry::LookupSpan;
 
+use crate::request_id::RequestId;
+
 /// 进程日志的输出格式，照 meme 的 `@meme/logger`（2026-12-04 用户：「日志格式调整为 meme 项目的日志格式」）。
 ///
 /// - **pretty**（开发）：`2026-12-04 02:06:16 [WARN] [PaymentEventService] waffo webhook rejected {"reason":"…"}`，
 ///   级别与正文按级别着色，结构化字段以紧凑 JSON 跟在同一行（meme 的 `devWrite` 是另起几行缩进，见 `write_pretty`）；
-/// - **json**（线上）：一行一个 JSON `{"time","level","context","msg","data"}`（同 meme 生产的 pino 输出），
+///   请求里打的日志在级别后面多一格 `[请求 id]`；
+/// - **json**（线上）：一行一个 JSON `{"time","level","context","msg","requestId"?,"data"}`（同 meme 生产的 pino 输出），
 ///   Railway 按 `level` 分级、按字段检索。与 meme 的差别：`level` 写字符串（`"warn"`）而不是 pino 的数字（`40`），
 ///   Railway 的日志面板只认字符串级别。
 ///
@@ -81,9 +84,15 @@ impl LogLayout {
             }
         };
         let time = Utc::now().format("%Y-%m-%d %H:%M:%S");
+        // 请求 id 夹在级别与 context 之间，同 meme 的 `devWrite`（`[INFO] [rid] [Context]`）
+        let rid = record
+            .request_id
+            .as_deref()
+            .map(|id| format!("[{id}] "))
+            .unwrap_or_default();
         write!(
             writer,
-            "{time} [{}] [{context}] {}",
+            "{time} [{}] {rid}[{context}] {}",
             paint(level.as_str()),
             paint(&record.message)
         )?;
@@ -105,6 +114,11 @@ impl LogLayout {
             "context": context,
             "msg": record.message,
         });
+        // 键名照 meme 生产输出的 `requestId`（这是日志，不是前后端 wire 字段，不受 snake_case 约束）；
+        // Railway 上按它检索一次请求的全部日志
+        if let Some(id) = record.request_id {
+            line["requestId"] = Value::String(id);
+        }
         if !record.data.is_empty() {
             line["data"] = Value::Object(record.data);
         }
@@ -124,7 +138,10 @@ where
         event: &Event<'_>,
     ) -> fmt::Result {
         let metadata = event.metadata();
-        let mut record = LogRecord::default();
+        let mut record = LogRecord {
+            request_id: RequestId::current(),
+            ..LogRecord::default()
+        };
         event.record(&mut record);
         // 所在 span 的字段（如 TraceLayer 的 `request{method=… uri=…}`）：出错时要知道是哪个请求
         if let Some(scope) = ctx.event_scope() {
@@ -160,6 +177,8 @@ where
 struct LogRecord {
     message: String,
     data: Map<String, Value>,
+    /// 打这条日志时所在请求的 id（[`RequestId`]）；请求之外为空。
+    request_id: Option<String>,
 }
 
 impl LogRecord {

@@ -30,6 +30,13 @@ export interface HttpResponse<T> {
    * `code !== 0` 时恒为 `null`。窄化用 `HttpClient.isOk()`。
    */
   data: T | null;
+  /**
+   * 后端给这次请求定的 id(信封的 `request_id`,同一个值也在响应头 `x-request-id` 上),
+   * 后端这次请求的每条日志都带着它 —— 报障时给出它,就能在日志里搜到这次请求的全部记录。
+   *
+   * 可选:传输层故障(见 {@link HttpErrorCode})没走到后端,没有 id。
+   */
+  request_id?: string;
 }
 
 /**

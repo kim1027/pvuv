@@ -15,6 +15,10 @@ use crate::modules::visit::visit_projector::VisitProjector;
 /// 语义是「至少一次」：写库成功后 ack 之前崩溃，消息会重投，靠 `(event_id, ts)` 唯一约束去重变成恰好一次落库；
 /// 访问重算是事件的纯函数（`VisitProjector`），重投时再算一遍结果不变。
 /// 因此进程可以在任意 await 点被取消（停机时直接 drop 本 future 即可）。
+///
+/// 日志照 meme 请求日志（`LoggerMiddleware`）的写法：`[Tag] key=value | key=value | 说明` 全写进正文，
+/// Railway 上一眼读完一条，不用再展开 `data.*`（2026-12-08 用户）。只有 `error` 的详情仍放结构化字段：
+/// anyhow 的错误链是多行的，塞进正文会把一条拆成好几行。
 pub struct EventConsumer<S, R> {
     source: S,
     store: R,
@@ -40,12 +44,16 @@ impl<S: EventSource, R: EventStore> EventConsumer<S, R> {
             let batch = match self.source.next_batch().await {
                 Ok(Some(batch)) => batch,
                 Ok(None) => {
-                    info!("event source exhausted");
+                    info!("[Source Exhausted] no more events");
                     return Ok(());
                 }
                 // 网络抖动、Cloudflare API 限流等都是暂时性的，退避后重试而不是让进程退出。
                 Err(err) => {
-                    error!(error = ?err, "pull events failed");
+                    error!(
+                        error = ?err,
+                        "[Pull Failed] retry_in={}ms | will retry",
+                        self.idle_backoff.as_millis()
+                    );
                     tokio::time::sleep(self.idle_backoff).await;
                     continue;
                 }
@@ -68,16 +76,24 @@ impl<S: EventSource, R: EventStore> EventConsumer<S, R> {
                 let row = EventRow::from_queued(sourced.message_id, sourced.queued, &self.user_agents);
                 if row.is_none() {
                     // 不可解析的 URL 重投也不会变好，随整批 ack 丢弃。
-                    warn!(%message_id, "drop event with unparsable url or timestamp");
+                    warn!("[Event Dropped] message_id={message_id} | unparsable url or timestamp");
                 }
                 row
             })
             .collect();
 
         match self.store.insert_batch(&rows).await {
-            Ok(inserted) => info!(received = receipts.len(), inserted, "events stored"),
+            Ok(inserted) => info!(
+                "[Events Stored] received={} | inserted={}",
+                receipts.len(),
+                inserted
+            ),
             Err(err) => {
-                error!(error = ?err, count = rows.len(), "store events failed; batch will be redelivered");
+                error!(
+                    error = ?err,
+                    "[Store Failed] rows={} | batch will be redelivered",
+                    rows.len()
+                );
                 tokio::time::sleep(self.idle_backoff).await;
                 return;
             }
@@ -92,13 +108,21 @@ impl<S: EventSource, R: EventStore> EventConsumer<S, R> {
             })
             .collect();
         if let Err(err) = self.visits.refresh(&keys).await {
-            error!(error = ?err, visits = keys.len(), "refresh visits failed; batch will be redelivered");
+            error!(
+                error = ?err,
+                "[Refresh Failed] visits={} | batch will be redelivered",
+                keys.len()
+            );
             tokio::time::sleep(self.idle_backoff).await;
             return;
         }
         // ack 失败同样只会导致重投，已有主键去重兜底。
         if let Err(err) = self.source.ack(&receipts).await {
-            error!(error = ?err, "ack events failed; batch will be redelivered");
+            error!(
+                error = ?err,
+                "[Ack Failed] receipts={} | batch will be redelivered",
+                receipts.len()
+            );
         }
     }
 }

@@ -7,6 +7,7 @@
 pub mod cloudflare;
 pub mod google;
 pub mod logging;
+pub mod request_id;
 pub mod shutdown;
 pub mod snowflake;
 pub mod waffo;

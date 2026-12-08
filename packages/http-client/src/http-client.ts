@@ -500,6 +500,8 @@ export class HttpClient {
       ...(typeof obj.errcode === 'string' ? { errcode: obj.errcode } : {}),
       message: typeof obj.message === 'string' ? obj.message : '',
       data: obj.data ?? null,
+      // 同 errcode:只透传字符串,别的类型当没有
+      ...(typeof obj.request_id === 'string' ? { request_id: obj.request_id } : {}),
     };
   }
 
