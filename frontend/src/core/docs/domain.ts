@@ -44,6 +44,9 @@ export interface DocsArticleMeta {
   readonly description: MessageDescriptor;
   /** 内容最后一次实质改动（ISO 日期）：页面「Updated」、dateModified、sitemap lastmod 三处一致 */
   readonly updated: string;
-  /** 首张操作截图的站内地址（TechArticle 的 `image`，§4b）；文章没有截图、或截图还不在清单里时不填 */
-  readonly image?: string;
+  /**
+   * 首张操作截图（TechArticle 的 `image`，§4b）：截图目录 + 步骤名，地址由 `DocsArticleSeo` 按这一页的语言到清单里找
+   * （2026-12-08 中文截图上线：原来存的是写死英文的地址，`/zh` 页的结构化数据会指向英文图）。文章没有截图时不填；清单里还没有那张图时不写 `image`。
+   */
+  readonly shot?: { readonly page: string; readonly step: string };
 }

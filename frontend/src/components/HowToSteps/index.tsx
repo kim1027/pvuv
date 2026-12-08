@@ -1,7 +1,8 @@
 import type React from 'react';
-import { FormattedMessage } from 'react-intl';
+import { FormattedMessage, useIntl } from 'react-intl';
 import { Tag } from '@/components/Tag';
 import { type DocShotFile, type DocShotLang, DocShots } from '@/core/docs/doc-shots';
+import { LocaleTags } from '@/core/locale/locale-tags';
 import { Cx } from '@/core/ui/cx';
 
 /** 一步的截图说明：截的是什么、图说、给读屏与图片搜索的描述。图本身按 `page` + `id` 到 `DocShots` 的清单里找。 */
@@ -26,7 +27,6 @@ export interface HowToStep {
 interface HowToStepsProps {
   /** 截图所在的页面目录（`public/docs/shots/<page>/`）。 */
   page: string;
-  lang?: DocShotLang;
   steps: readonly HowToStep[];
   /** 给读屏的列表名。 */
   label: string;
@@ -92,24 +92,30 @@ const ShotFrame: React.FC<{ shot: HowToShot; dark: DocShotFile; light: DocShotFi
  * 不放占位图冒充截图。两种主题各一张，按页面当前主题显示其中一张。
  *
  * 刻意没做（KitV2 08）：图上的箭头 / 高亮层（界面一改就过期、缩小后看不清）、轮播或页签（藏起后面的步骤，爬虫与 AI 只读第一个）、GIF / 视频、灯箱脚本。
+ *
+ * 截图的语言跟这一页的文案走（`IntlProvider` 的 locale：公开页按地址给，`/zh` 页是 zh-CN），不由调用方传：原来是可选的 `lang`、缺省英文，
+ * 而五个调用处都没传，`/zh` 页配的是英文截图、中文 alt（2026-12-08 中文截图上线时改）。判断放在这里，各页调用处不必各算一遍。
  */
-export const HowToSteps: React.FC<HowToStepsProps> = ({ page, lang = 'en', steps, label }) => (
-  <ol aria-label={label} className="m-0 flex list-none flex-col p-0">
-    {steps.map((step, i) => {
-      const last = i === steps.length - 1;
-      const pair = step.shot ? DocShots.find(page, step.shot.id, lang) : null;
-      return (
-        <li key={step.key} className="grid grid-cols-[32px_minmax(0,1fr)] gap-x-4">
-          <div aria-hidden="true" className="flex flex-col items-center gap-2">
-            <span className="grid size-8 place-items-center rounded-full bg-brand-bg font-display text-[15px] font-bold text-brand-soft">{i + 1}</span>
-            {last ? null : <span className="w-0.5 flex-auto rounded-[1px] bg-line" />}
-          </div>
-          <div className={Cx.join('flex min-w-0 flex-col gap-3.5', !last && 'pb-9')}>
-            <p className="m-0 pt-1 text-base leading-relaxed">{step.text}</p>
-            {step.shot && pair ? <ShotFrame shot={step.shot} dark={pair.dark} light={pair.light} /> : null}
-          </div>
-        </li>
-      );
-    })}
-  </ol>
-);
+export const HowToSteps: React.FC<HowToStepsProps> = ({ page, steps, label }) => {
+  const lang: DocShotLang = LocaleTags.normalize(useIntl().locale) ?? LocaleTags.FALLBACK;
+  return (
+    <ol aria-label={label} className="m-0 flex list-none flex-col p-0">
+      {steps.map((step, i) => {
+        const last = i === steps.length - 1;
+        const pair = step.shot ? DocShots.find(page, step.shot.id, lang) : null;
+        return (
+          <li key={step.key} className="grid grid-cols-[32px_minmax(0,1fr)] gap-x-4">
+            <div aria-hidden="true" className="flex flex-col items-center gap-2">
+              <span className="grid size-8 place-items-center rounded-full bg-brand-bg font-display text-[15px] font-bold text-brand-soft">{i + 1}</span>
+              {last ? null : <span className="w-0.5 flex-auto rounded-[1px] bg-line" />}
+            </div>
+            <div className={Cx.join('flex min-w-0 flex-col gap-3.5', !last && 'pb-9')}>
+              <p className="m-0 pt-1 text-base leading-relaxed">{step.text}</p>
+              {step.shot && pair ? <ShotFrame shot={step.shot} dark={pair.dark} light={pair.light} /> : null}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
+};

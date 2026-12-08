@@ -17,7 +17,8 @@ import { FunnelEditorStore } from '@/stores/funnel-editor';
 
 /**
  * 漏斗弹窗（设计稿 FunnelModal · M5 新建 / 编辑 · M5a 不够两步 · M5b 删除确认 · M5c 到 8 步）。状态都在 `FunnelEditorStore`，
- * 文案在语言包 `funnels.modal.*`。按钮的字（「Add funnel」「+ Add step」）文档截图脚本 `scripts/docs-shots/` 也按它找，改语言包要同步那边。
+ * 文案在语言包 `funnels.modal.*`。按钮的字（「Add funnel」「+ Add step」）文档截图脚本 `scripts/docs-shots/` 也按它找（按 key 从语言包取字，
+ * 改文案不用同步脚本）。
  *
  * 步骤与目标同两种（页面路径 / 事件名），所以目标的规则可以直接填进来。下面的预览是近 7 天按当前草稿算的漏斗，
  * 边改边算：拼错的路径在保存前就显示成 0。保存后按全部历史重算（16c）。

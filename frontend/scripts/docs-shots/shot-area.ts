@@ -1,5 +1,5 @@
 import type { Locator, Page } from 'playwright-core';
-import type { ShotClip } from './domain';
+import type { ShotClip } from '@root/scripts/docs-shots/domain';
 
 /**
  * 截图范围的算法：元素在**整页坐标**（含滚动）里的框，以及「从某处到某处、宽度取内容区」的一块。
@@ -39,5 +39,14 @@ export class ShotArea {
   /** 内容区：控制台页面的 `<main>`（不含侧栏与顶条，§4b「只截内容区」）。 */
   static main(page: Page): Locator {
     return page.locator('main[data-screen-label]');
+  }
+
+  /**
+   * 报表页（11–14）的一张卡，按设计稿编号认（`ReportCard` 的 `data-screen-label` 是「编号 标题」，如 `12.3 Campaigns`）。
+   * 只认编号这一段：标题随界面语言变（中文是「12.3 活动」），编号不译（2026-12-08 中文截图上线前按英文标题认，中文界面上找不到）。
+   * @param id 设计稿编号（`ReportSections` 里的 `12.1`、`14.4`…）
+   */
+  static section(page: Page, id: string): Locator {
+    return ShotArea.main(page).locator(`section[data-screen-label^="${id} "]`);
   }
 }

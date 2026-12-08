@@ -151,21 +151,23 @@ export default {
   'tools.rate.where.stepsLabel': '如何在 Uvmeter 里查看转化率',
   'tools.rate.where.open.text': '在侧栏的「<b>转化</b>」下打开「<b>目标</b>」，点击「<b>+ 新建目标</b>」。',
   'tools.rate.where.open.strip': '目标页',
+  // alt 里的目标名照截图写（2026-12-08 中文截图）：目标名是演示数据，中文控制台截图里仍是英文原名（Signup、Bought a cookbook…）；
+  // 弹窗里的字段名照中文界面（「统计方式」「事件名」）
   'tools.rate.where.open.alt':
-    '一个示例站点的目标页。「+ 新建目标」在顶部，紧挨时间范围。目标卡片：注册，{signupVisitors} 位访客，转化率 {signupRate}；邮件订阅；联系表单已提交。',
+    '一个示例站点的目标页。「+ 新建目标」在顶部，紧挨时间范围。目标卡片：Signup，{signupVisitors} 位访客，转化率 {signupRate}；Newsletter signup；Contact form sent。',
   'tools.rate.where.open.caption': '示例数据。每张卡片是一个目标：显示这段时间里完成转化的访客数和转化率。',
   'tools.rate.where.goal.text':
     '选择「<b>自定义事件</b>」，选中事件 <code>purchase</code>，勾选「<b>此事件带收入</b>」并选择币种，然后点击「<b>添加目标</b>」。',
   'tools.rate.where.goal.strip': '新建目标 · 带收入的事件',
   'tools.rate.where.goal.alt':
-    '「添加目标」弹窗。名称：购买了菜谱。统计方式：自定义事件。事件名称：purchase，从这个站点最近 7 天发送过的事件里选取。收入已开启，币种 USD，下方是发送金额的那行代码。按钮：「取消」和「添加目标」。',
+    '「添加目标」弹窗。名称：Bought a cookbook。统计方式：自定义事件。事件名：purchase，从这个站点最近 7 天发送过的事件里选取。收入已开启，币种 USD，下方是发送金额的那行代码。按钮：「取消」和「添加目标」。',
   'tools.rate.where.goal.caption':
     '事件名称必须与网站发送的完全一致，包括大小写。网站最近 7 天发送过的事件会列出来供你选择。',
   'tools.rate.where.tile.text':
     '点击这个目标的卡片，可以看到完成转化的访客数、转化率和收入；下方列出带来这些访客的渠道和页面。',
   'tools.rate.where.tile.strip': '目标页 · 一个购买目标',
   'tools.rate.where.tile.alt':
-    '目标页，已选中「购买了菜谱」：{conversions} 位访客，转化率 {rate}，收入 {revenue} 美元，以及带来这些买家的渠道。',
+    '目标页，已选中「Bought a cookbook」：{conversions} 位访客，转化率 {rate}，收入 {revenue} 美元，以及带来这些买家的渠道。',
   'tools.rate.where.tile.caption':
     '示例数据：{visitors} 位真人访客中有 {conversions} 位完成购买，转化率 {rate}，与上面网店示例的数字相同。',
 

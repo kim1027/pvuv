@@ -7,7 +7,6 @@ import type { FunnelStarter } from '@/repositories/funnels/schema';
 /**
  * 16a 还没有漏斗：说漏斗是什么，给一个从站点热门页面与第一个目标拼出来的起步漏斗（一键加），或自己建。
  * 站点数据还拼不出两步时（`starter` 为空）只留「Build your own」。起步漏斗加失败的原因挂在按钮下面。
- * 按钮的字（「Add this funnel」…）文档截图脚本 `scripts/docs-shots/` 也按它找，改语言包要同步那边。
  */
 export const FunnelsEmpty: React.FC<{
   starter: FunnelStarter | null;

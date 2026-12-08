@@ -181,8 +181,9 @@ export default {
   'tools.utm.where.filtered.text':
     '点击一个活动，即可按它筛选。之后打开「<b>页面</b>」「<b>目标</b>」或「<b>漏斗</b>」时筛选条件仍然保留，可以看到这次活动带来的访客看了什么、有多少人完成了转化。',
   'tools.utm.where.filtered.strip': '来源 · 按活动筛选',
-  'tools.utm.where.filtered.alt': '来源报表顶部，标题下方有一个筛选标签：活动 dec-newsletter。',
-  'tools.utm.where.filtered.caption': '标题下方是筛选标签 <bc>活动为 dec-newsletter</bc>，点 ✕ 取消。',
+  // 筛选标签照中文界面的写法「活动：dec-newsletter」（`report.chip.utm_campaign`，2026-12-08 中文截图核对）
+  'tools.utm.where.filtered.alt': '来源报表顶部，标题下方有一个筛选标签「活动：dec-newsletter」。',
+  'tools.utm.where.filtered.caption': '标题下方是筛选标签 <bc>活动：dec-newsletter</bc>，点 ✕ 取消。',
 
   'tools.utm.faq.case.q': 'UTM 参数区分大小写吗？',
   'tools.utm.faq.case.a':

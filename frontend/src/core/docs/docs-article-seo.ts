@@ -1,4 +1,5 @@
 import { DocsCatalog } from '@/core/docs/docs-catalog';
+import { DocShots } from '@/core/docs/doc-shots';
 import type { DocsArticleMeta, DocsEntry } from '@/core/docs/domain';
 import type { IntlShape } from 'react-intl';
 import { AppLocale } from '@/core/locale';
@@ -38,7 +39,9 @@ export class DocsArticleSeo {
 
   /** @param language 这一页的语言（由路由文件给）；面包屑的「文档」一级跟着换成同一种语言的总览 */
   head(language: ContentLanguage = PageLanguage.DEFAULT) {
-    const { updated, image } = this.meta;
+    const { updated, shot } = this.meta;
+    // 取深色那张：预渲染的 HTML 里没有主题（JS 关掉时页面按深色画），与搜索引擎看到的页面一致
+    const image = shot ? DocShots.find(shot.page, shot.step, language)?.dark.path : undefined;
     const path = PageLanguage.pathIn(language, this.meta.path);
     const intl = AppLocale.forPage(path);
     const title = intl.formatMessage(this.meta.title, { brand: SiteConfig.NAME });

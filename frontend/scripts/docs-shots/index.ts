@@ -1,7 +1,7 @@
 import { rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { DocShots } from '@/core/docs/doc-shots';
+import { type DocShotTheme, DocShots } from '@/core/docs/doc-shots';
 import { DemoAccount } from '@root/scripts/docs-shots/demo-account';
 import { DemoBrowser } from '@root/scripts/docs-shots/demo-browser';
 import { DemoTraffic } from '@root/scripts/docs-shots/demo-traffic';
@@ -15,6 +15,7 @@ import { ConversionRateShots } from '@root/scripts/docs-shots/shot-pages/convers
 import { CrawlerAgentsShots } from '@root/scripts/docs-shots/shot-pages/crawler-user-agents';
 import { FunnelDocShots } from '@root/scripts/docs-shots/shot-pages/set-up-conversion-funnel';
 import { UtmBuilderShots } from '@root/scripts/docs-shots/shot-pages/utm-builder';
+import { ShotText } from '@root/scripts/docs-shots/shot-text';
 import { LocalChrome } from '@root/scripts/shared/local-chrome';
 
 /**
@@ -24,8 +25,9 @@ import { LocalChrome } from '@root/scripts/shared/local-chrome';
  *
  * 1. 演示账号 `demo@example.com` + 新的演示站点「Sample app」+ 一小时的会话（`DemoAccount`，直接写本地库，原因见那里）；
  * 2. 生成近 7 天与之前 7 天的演示访问（`DemoTraffic`），在 backend 容器里 `uvmeter consume --from-file` 灌进去；
- * 3. 本机 Chrome（`LocalChrome`）以演示账号打开控制台，每种主题按 `ShotPage` 的步骤真点一遍、截内容区（`ShotCamera`，WebP）；
- * 4. 写 `public/docs/shots/<page>/<step>-<lang>-<theme>.webp`，整份重写 `src/core/docs/doc-shots.json`；登出。
+ * 3. 本机 Chrome（`LocalChrome`）以演示账号打开控制台，每种语言（账号语言先设成它，2026-12-08 起 en + zh）、每种主题按 `ShotPage`
+ *    的步骤真点一遍、截内容区（`ShotCamera`，WebP）；
+ * 4. 写 `public/docs/shots/<page>/<step>-<lang>-<theme>.webp`，整份重写 `src/core/docs/doc-shots.json`；账号语言恢复原样，登出。
  *
  * 任何一步失败就退出码 1、不写清单（已写出的图留着也不会被页面用到：页面只认清单）。界面改了就重跑一遍，图与产品不会对不上。
  */
@@ -69,42 +71,63 @@ class DocsShotsRun {
     }
   }
 
+  /**
+   * 按语言 → 页面 → 主题拍。语言在最外层：账号语言一种语言只设一次（`DemoAccount.setLocale`），拍完（含中途失败）恢复成开跑前的值，
+   * 演示账号在本地手动登录看时还是原来的语言。
+   */
   private async shoot(site: DemoSite): Promise<void> {
     const browser = await LocalChrome.launch();
     const camera = await ShotCamera.open(browser);
     const demo = new DemoBrowser(browser, site);
     const manifest = new ShotManifest(process.cwd());
+    const accountLocale = DemoAccount.locale();
     try {
-      for (const plan of DocsShotsRun.PAGES) {
-        for (const lang of DocsShotsSettings.LANGS) {
+      for (const lang of DocsShotsSettings.LANGS) {
+        DemoAccount.setLocale(lang);
+        const text = await ShotText.of(lang);
+        for (const plan of DocsShotsRun.PAGES) {
           for (const theme of DocsShotsSettings.THEMES) {
-            const { context, page } = await demo.open(theme, lang);
-            try {
-              await plan.before?.(page, site);
-              await page.goto(`${DocsShotsSettings.FRONTEND_ORIGIN}${plan.start(site)}`);
-              await DemoBrowser.settle(page);
-              for (const step of plan.steps) {
-                await step.act(page);
-                const shot = await camera.shoot(page, await step.clip(page));
-                const path = DocShots.path(plan.page, step.id, lang, theme);
-                await manifest.add(path, shot.bytes, shot.width, shot.height);
-                console.log(`[docs-shots] ${path} ${shot.width}×${shot.height} ${Math.round(shot.bytes.length / 1024)} KB (q ${shot.quality})`);
-              }
-              await plan.after?.(page, site);
-            } finally {
-              await context.close();
-            }
+            await this.shootPage(demo, camera, manifest, site, plan, text, theme);
           }
         }
       }
       await manifest.save();
       console.log(`[docs-shots] wrote ${DocsShotsSettings.MANIFEST}`);
     } finally {
+      DemoAccount.setLocale(accountLocale);
       const { context } = await demo.open('dark', 'en');
       await DemoBrowser.signOut(context);
       await context.close();
       await camera.close();
       await browser.close();
+    }
+  }
+
+  /** 一页、一种语言、一种主题：一个新的浏览器上下文，按步骤真点一遍、每步一张。 */
+  private async shootPage(
+    demo: DemoBrowser,
+    camera: ShotCamera,
+    manifest: ShotManifest,
+    site: DemoSite,
+    plan: ShotPage,
+    text: ShotText,
+    theme: DocShotTheme,
+  ): Promise<void> {
+    const { context, page } = await demo.open(theme, text.lang);
+    try {
+      await plan.before?.(page, site);
+      await page.goto(`${DocsShotsSettings.FRONTEND_ORIGIN}${plan.start(site)}`);
+      await DemoBrowser.settle(page);
+      for (const step of plan.steps) {
+        await step.act(page, text);
+        const shot = await camera.shoot(page, await step.clip(page, text));
+        const path = DocShots.path(plan.page, step.id, text.lang, theme);
+        await manifest.add(path, shot.bytes, shot.width, shot.height);
+        console.log(`[docs-shots] ${path} ${shot.width}×${shot.height} ${Math.round(shot.bytes.length / 1024)} KB (q ${shot.quality})`);
+      }
+      await plan.after?.(page, site);
+    } finally {
+      await context.close();
     }
   }
 }

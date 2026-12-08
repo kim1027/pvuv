@@ -202,7 +202,7 @@ export default {
   'tools.utm.where.more': 'More in <link>how to read the traffic sources report</link>.',
   'tools.utm.where.stepsLabel': 'How to see UTM campaigns in Uvmeter',
   // 三步的截图（示例站点「Sample app」，示例活动 dec-newsletter / newsletter / email 就是正文第一个场景）；
-  // 各步截哪页、点什么在 `scripts/docs-shots/shot-pages/utm-builder.ts`，它按界面文字找元素
+  // 各步截哪页、点什么在 `scripts/docs-shots/shot-pages/utm-builder.ts`（卡片按设计稿编号认，页签名与筛选标签从语言包取字）
   'tools.utm.where.channels.text': 'In the sidebar, under <b>ANALYTICS</b>, open <b>Sources</b>. <b>Channels</b> is at the top.',
   'tools.utm.where.channels.strip': 'Sources · Channels',
   'tools.utm.where.channels.alt':

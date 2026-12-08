@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomInt } from 'node:crypto';
-import { DevStack } from './dev-stack';
-import { type DemoSite, DocsShotsSettings } from './domain';
+import { DevStack } from '@root/scripts/docs-shots/dev-stack';
+import { type DemoSite, DocsShotsSettings } from '@root/scripts/docs-shots/domain';
 
 /**
  * 演示账号、会话与站点：**直接写本地开发库**，不走注册 / 登录 / 建站接口。为什么（2026-12-07 核对 `modules/auth`、`modules/site` 与 `docker/.env.dev`）：
@@ -60,6 +60,31 @@ export class DemoAccount {
       },
     );
     return { siteId, sessionToken };
+  }
+
+  /**
+   * 演示账号现在的界面语言（`t_users.locale`），开拍前记下、拍完 {@link setLocale} 恢复。
+   * @returns 没选过（NULL）或账号还不存在时 null。psql `-At` 把 NULL 印成空串；应用层只写 `en` / `zh`（`AccountLocale`），不会存空串，所以空串就是 NULL
+   */
+  static locale(): string | null {
+    const raw = DevStack.sql(`SELECT locale FROM t_users WHERE lower(email) = lower(:'email') AND deleted_at = 0;`, {
+      email: DocsShotsSettings.DEMO_EMAIL,
+    });
+    return raw === '' ? null : raw;
+  }
+
+  /**
+   * 设演示账号的界面语言：控制台登录后按账号上的 `locale` 切语言（`AppLocale.prepare`，判定顺序第 1 条），截哪种语言的图就设哪种。
+   * 直接写库而不调 `PATCH /api/auth/me`：那个接口只能「选一种语言」，不能清回 NULL（`UpdateMeRequest`），恢复「没选过」只能写库；
+   * 设与恢复同一条 SQL，不分两条路。
+   * @param locale `en` / `zh`；null = 恢复成没选过
+   */
+  static setLocale(locale: string | null): void {
+    DevStack.sql(
+      `UPDATE t_users SET locale = NULLIF(:'locale', ''), updated_at = (EXTRACT(EPOCH FROM clock_timestamp()) * 1000)::bigint
+        WHERE lower(email) = lower(:'email') AND deleted_at = 0;`,
+      { email: DocsShotsSettings.DEMO_EMAIL, locale: locale ?? '' },
+    );
   }
 
   private static siteId(): string {

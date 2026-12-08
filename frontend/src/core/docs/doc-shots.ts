@@ -20,8 +20,9 @@ export interface DocShotPair {
 /**
  * 文档与工具页里操作步骤（W5 `HowToSteps`）的截图：地址约定与「这张图有没有」。
  *
- * 图由截图脚本在本地开发环境里对真实控制台截出（`frontend/scripts/docs-shots`，§4b；**还没写**），输出到
+ * 图由截图脚本在本地开发环境里对真实控制台截出（`frontend/scripts/docs-shots`，§4b；2026-12-08 起英文 + 中文），输出到
  * `frontend/public/docs/shots/<页面>/<步骤>-<语言>-<主题>.webp`，并把每张图的地址与宽高写进同目录的 `doc-shots.json`。
+ * 页面按自己的语言取图（`HowToSteps` 按 `IntlProvider` 的 locale）。
  * 页面只认清单：**清单里没有的图不画截图框**（不放占位冒充截图）。为什么要清单而不是直接按约定拼地址：预渲染时不知道
  * `public/` 里有没有那张图，拼出来的地址可能 404；Vite 也不让 JS import `public/` 里的文件来探测。
  */

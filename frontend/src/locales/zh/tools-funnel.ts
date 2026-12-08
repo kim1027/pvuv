@@ -167,14 +167,15 @@ export default {
   'tools.funnel.build.stepsLabel': '如何在 Uvmeter 里建结账漏斗',
   'tools.funnel.build.open.text': '在侧栏的「<b>转化</b>」下打开「<b>漏斗</b>」，点击「<b>+ 新建漏斗</b>」。',
   'tools.funnel.build.open.strip': '漏斗页',
+  // alt 里的漏斗名照截图写（2026-12-08 中文截图）：漏斗名是演示数据，中文控制台截图里仍是英文原名 Blog to newsletter / Checkout
   'tools.funnel.build.open.alt':
-    '一个示例站点的漏斗页，已有一个漏斗「博客到邮件订阅」。「+ 新建漏斗」按钮在右上角，紧挨时间范围。',
+    '一个示例站点的漏斗页，已有一个漏斗「Blog to newsletter」。「+ 新建漏斗」按钮在右上角，紧挨时间范围。',
   'tools.funnel.build.open.caption': '这个站点已经有一个漏斗。<bc>+ 新建漏斗</bc>在右上角。',
   'tools.funnel.build.steps.text':
     '把它命名为「<b>结账</b>」，按顺序加入四个步骤：<b>页面</b> <code>/products/*</code>、<b>事件</b> <code>add_to_cart</code>、<b>页面</b> <code>/checkout</code>、<b>事件</b> <code>purchase</code>。',
   'tools.funnel.build.steps.strip': '新建漏斗 · 名称与步骤',
   'tools.funnel.build.steps.alt':
-    '「新建漏斗」弹窗。名称：结账。按顺序的步骤：页面 /products/*、事件 add_to_cart、页面 /checkout、事件 purchase，每一步都有上移、下移和删除按钮，下方是「+ 添加步骤」。',
+    '「新建漏斗」弹窗。名称：Checkout。按顺序的步骤：页面 /products/*、事件 add_to_cart、页面 /checkout、事件 purchase，每一步都有上移、下移和删除按钮，下方是「+ 添加步骤」。',
   'tools.funnel.build.steps.caption':
     '<code>/products/*</code> 匹配所有商品页。<bc>事件</bc>步骤的名称必须与网站发送的完全一致，包括大小写。',
   'tools.funnel.build.scope.text':
@@ -188,7 +189,7 @@ export default {
     '点击「<b>添加漏斗</b>」。报表的读法和这个计算器一样：每一步的人数、走到下一步之前离开了多少人，以及总转化率。',
   'tools.funnel.build.report.strip': '漏斗页 · 保存后的漏斗',
   'tools.funnel.build.report.alt':
-    '漏斗页，已选中「结账」：{overall}，{first} 位真人访客中有 {last} 位走完全程。各步骤：/products/* {first}；add_to_cart {second}，此前离开 {lost} 人；/checkout {third}；purchase {last}。',
+    '漏斗页，已选中「Checkout」：{overall}，{first} 位真人访客中有 {last} 位走完全程。各步骤：/products/* {first}；add_to_cart {second}，此前离开 {lost} 人；/checkout {third}；purchase {last}。',
   'tools.funnel.build.report.caption':
     '示例数据：{first} 位真人访客中有 {last} 位完成购买，转化率 {overall}。bot 和 suspect 访客单独列在<bc>未计入</bc>一行，不进入各步骤。',
 

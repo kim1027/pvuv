@@ -1,5 +1,6 @@
 import type { Page } from 'playwright-core';
 import type { DocShotFile, DocShotLang, DocShotTheme } from '@/core/docs/doc-shots';
+import type { ShotText } from '@root/scripts/docs-shots/shot-text';
 
 /**
  * 文档截图脚本（`bun run docs:shots`，入口 `index.ts`）的类型与常量。系统设计 `docs/design/2026-12-07-i18n-zh.md` §4b「操作图」。
@@ -39,10 +40,11 @@ export class DocsShotsSettings {
   static readonly MAX_BYTES = 150 * 1024;
 
   /**
-   * 这次出哪些语言。控制台目前只有英文（中文 i18n 还没做，见 §4b 第 2 期），所以只出 `en`；
-   * 中文控制台上线后在这里加 `'zh'`、在 `DemoBrowser` 里按语言切控制台语言，再跑一遍。
+   * 这次出哪些语言。2026-12-08 中文控制台（i18n 第 3 期）上线后加了 `zh`：每种语言开拍前把演示账号的语言设成它
+   * （`DemoAccount.setLocale`），浏览器的语言与 localStorage 也给同一种（`DemoBrowser.open`），首屏就是这种语言；跑完恢复账号原来的语言。
+   * 脚本按界面文字找的元素从这种语言的语言包取字（`ShotText`）。
    */
-  static readonly LANGS: readonly DocShotLang[] = ['en'];
+  static readonly LANGS: readonly DocShotLang[] = ['en', 'zh'];
   static readonly THEMES: readonly DocShotTheme[] = ['dark', 'light'];
 
   /** 图片输出根目录（相对 `frontend/`）：`public/docs/shots/<page>/<step>-<lang>-<theme>.webp`，原样发布在 `/docs/shots/…`。 */
@@ -69,12 +71,13 @@ export interface ShotClip {
 /**
  * 一步截图：先在页面上做完 `act`（真实的点击、输入，不改 DOM），再按 `clip` 截下内容区的一块。
  * 一页文档的各步按顺序共用同一个页面（后一步接着前一步的状态，例如先开弹窗、再填、再保存）。
+ * `text` 是这一轮语言的界面文字（按钮名、标签名从语言包取，不在脚本里写死某一种语言）。
  */
 export interface ShotStep {
   /** 文件名第一段，与页面里 `HowToShot.id` 一致。 */
   readonly id: string;
-  readonly act: (page: Page) => Promise<void>;
-  readonly clip: (page: Page) => Promise<ShotClip>;
+  readonly act: (page: Page, text: ShotText) => Promise<void>;
+  readonly clip: (page: Page, text: ShotText) => Promise<ShotClip>;
 }
 
 /** 一页文档（或工具页）的一组截图：目录名 = 页面里 `HowToSteps` 的 `page`。 */
@@ -87,6 +90,22 @@ export interface ShotPage {
   readonly before?: (page: Page, site: DemoSite) => Promise<void>;
   /** 每种主题拍完后撤掉这一组步骤造出来的东西，下一种主题从同样的起点重拍。 */
   readonly after?: (page: Page, site: DemoSite) => Promise<void>;
+}
+
+/**
+ * 一组漏斗截图（16 Funnels 页 → M5 名字与步骤 →「Steps happen」与预览 → 保存后的报表）的参数。漏斗文档与工具页 T2 是同一套动作，
+ * 只差这几样（`FunnelDocShots.plan`）。
+ */
+export interface FunnelShotSpec {
+  /** 截图目录（= 页面里 `HowToSteps` 的 `page`）。 */
+  readonly page: string;
+  /** 第 1 步的步骤名：文档叫 `new-funnel`、工具页叫 `open`（与各页的 `HowToShot.id` 一致，已发布的图名不改）。 */
+  readonly first: string;
+  /** 截图里一步步建的漏斗名（演示数据，不译）。 */
+  readonly built: string;
+  readonly steps: ReadonlyArray<{ readonly kind: 'page' | 'event'; readonly pattern: string }>;
+  /** 预览出的各步人数：与页面图说、alt 里的示例数一致才拍。 */
+  readonly preview: readonly number[];
 }
 
 /** 写好的一张图：清单里的一条。 */

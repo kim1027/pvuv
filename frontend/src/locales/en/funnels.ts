@@ -1,7 +1,8 @@
 /**
  * 16 Funnels 的文案（`pages/SiteFunnels`：磁贴、16a–16e、16.2 步骤、16.3 Where they drop、漏斗弹窗 M5–M5c）与漏斗相关 store 的提示
  * （`stores/funnels` 起步漏斗、`stores/funnel-editor` 的 toast 与表单错误）。页名、页头一句话与「+ New funnel」在 `console.sitePage.*`。
- * 注意：文档截图脚本 `scripts/docs-shots/` 按界面文字找按钮（「Add funnel」「+ Add step」…），改这里的英文要同步那边。
+ * 文档截图脚本 `scripts/docs-shots/` 按这里的 key 取字找按钮（「Add funnel」「+ Add step」…，`ShotText`，2026-12-08 起中英文同一套）：
+ * 改文案不用同步脚本；改 key 名时 typecheck 会报到脚本那边。
  */
 export default {
   'funnels.loadFailed': 'Couldn’t load your funnels',

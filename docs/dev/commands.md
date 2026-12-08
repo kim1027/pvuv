@@ -25,8 +25,11 @@ bun run --filter @uvmeter/frontend docs:shots   # 重拍文档 / 工具页的操
 每次运行：演示账号 `demo@example.com`（直接写本地库，不走注册：本地 Turnstile 是真密钥、注册会真发信）+ 新建站点「Sample app」（旧的软删）
 → 生成近 7 天与之前 7 天的演示访问，在 backend 容器里 `uvmeter consume --from-file` 灌进去 → 本机 Chrome 按步骤真点、只截内容区，
 深色 / 浅色各一张 → 写 `frontend/public/docs/shots/<page>/<step>-<lang>-<theme>.webp` 并整份重写 `frontend/src/core/docs/doc-shots.json`
-（页面只认清单）。界面改了就重跑；产出的图与清单一起提交。控制台目前只有英文，只出 `en`（中文控制台上线后在 `DocsShotsSettings.LANGS` 加 `zh`）。
+（页面只认清单）。界面改了就重跑；产出的图与清单一起提交。2026-12-08 起出 `en` + `zh`（`DocsShotsSettings.LANGS`）：每种语言开拍前把演示账号的
+`t_users.locale` 设成它、浏览器语言与 localStorage `uvmeter-locale` 也给同一种，跑完恢复账号原来的语言；`/zh` 页按页面语言取 `-zh-` 的图（`HowToSteps`）。
 要截的页面与每一步在 `scripts/docs-shots/shot-pages/`，演示数据的构成在 `demo-traffic-catalog.ts`（与页面上写的示例数字对应）。
+步骤里按界面文字找的元素（按钮名、页签名、弹窗里的标签）一律按 key 从语言包取字（`shot-text.ts` 的 `ShotText`），报表卡按设计稿编号认（`ShotArea.section`），
+不在脚本里写死某一种语言的字；漏斗 / 目标名、活动名是演示数据，中文截图里也是英文原名，中文页的 alt 照截图写。
 
 端口（宿主）：backend `15200`、frontend `5393`、db `5449` → 容器 `5432`、联调页 `5394`；compose 项目名 `uvmeter-dev`。
 
