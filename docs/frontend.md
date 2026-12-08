@@ -8,6 +8,7 @@
   应用页（控制台、登录）= `ssr: false` 的 SPA 外壳，`noindex`。
 - `worker.ts` 负责 www / http 301、`/api` 同源转发、公开页实时 SSR、SPA 外壳与爬虫文件。
 - robots 是 `public/robots.txt`；sitemap / `llms.txt` / `llms-full.txt` / 各页 `.md` 由构建后一步（`scripts/prerender`，要本机 Chrome）按 `PrerenderRoutes` 写出。
+  sitemap 第二行引用 `public/sitemap.css`，只管浏览器里的排版（带 `xhtml:link` 后 Chrome 不再显示 XML 树；Chrome 已移除 XSLT，所以用 CSS），写之前 `Sitemap.check` 先查一遍。
 - 正式域名等写死的事实在 `src/core/site/domain.ts`。
 
 ## 多语言（i18n）

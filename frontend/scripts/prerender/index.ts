@@ -46,6 +46,8 @@ class PostBuild {
     issues.push(...SnapshotCheck.reciprocal(pages));
     // llms.txt 的开头（一句话 + 要点）是手写的，不在任何页面里，单独查一遍作废说法
     issues.push(...SnapshotCheck.retracted('/llms.txt', LlmsTxt.render(pages)));
+    const sitemap = Sitemap.render(PrerenderRoutes.ALL);
+    issues.push(...Sitemap.check(sitemap, this.client));
     for (const issue of issues) {
       const log = issue.level === 'error' ? console.error : console.warn;
       log(`[postbuild] ${issue.level.toUpperCase()} ${issue.path}: ${issue.message}`);
@@ -54,7 +56,7 @@ class PostBuild {
       console.error('[postbuild] build checks failed; no files written');
       return 1;
     }
-    await this.write(pages);
+    await this.write(pages, sitemap);
     console.log(`[postbuild] checked ${pages.length} pages; wrote .md files, sitemap.xml, llms.txt and llms-full.txt`);
     return 0;
   }
@@ -86,13 +88,14 @@ class PostBuild {
     return { pages, issues };
   }
 
-  private async write(pages: readonly CapturedPage[]): Promise<void> {
+  /** 检查都过了才调：sitemap 用 `run` 里已经检查过的那一份，不再渲染第二遍。 */
+  private async write(pages: readonly CapturedPage[], sitemap: string): Promise<void> {
     for (const page of pages) {
       const file = join(this.client, SiteUrl.markdownPath(page.path));
       await mkdir(dirname(file), { recursive: true });
       await writeFile(file, PageMarkdown.document(page));
     }
-    await writeFile(join(this.client, 'sitemap.xml'), Sitemap.render(PrerenderRoutes.ALL));
+    await writeFile(join(this.client, 'sitemap.xml'), sitemap);
     await writeFile(join(this.client, 'llms.txt'), LlmsTxt.render(pages));
     await writeFile(join(this.client, SiteDomain.LLMS_FULL_PATH), LlmsTxt.renderFull(pages));
   }
