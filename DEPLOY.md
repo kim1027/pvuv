@@ -128,6 +128,7 @@ openssl rand -hex 32 | bunx wrangler@4 secret put IP_HASH_SECRET -c crates/uvmet
 | `UVMETER_BILLING__FREE_BETA_ENDS` | 决定结束内测时设，如 `2027-02-01` | 不设 = 不限期。UTC 某月 1 日、至少一个月后；设了即进入通知期，到日自动结束。见下 |
 | `RUST_LOG` | `info,sqlx=warn,sea_orm=warn,sea_orm_migration=info` | 可选 |
 | `UVMETER_LOG__FORMAT` | 不用配 | 缺省 `pretty`：带颜色的人读格式，与开发、与 meme 在 Railway 上的样子一致（2026-12-08 起；之前镜像里设的是 `json`）。设 `json` 改成一行一个 JSON |
+| `UVMETER_LOG__SINGLE_LINE_METHODS` | 不用配 | 请求日志里只打 `[Request End]`、不打 `[Request Start]` 的方法，逗号分隔。不设 = `HEAD,OPTIONS`；设空串 = 所有方法都打开始那条；日志量太大时可设 `GET,HEAD,OPTIONS`（同 meme）。方法名不合法时启动报错 |
 
 `PORT` 由 Railway 注入，backend 自动读取；`UVMETER_AUTH__COOKIE_SECURE` 缺省就是 `true`，线上不要改。
 

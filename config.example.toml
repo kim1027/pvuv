@@ -29,6 +29,10 @@ max_connections = 10
 # [billing]
 # free_beta = false
 
+# 请求日志里只打 [Request End]、不打 [Request Start] 的方法，逗号分隔。不配 = "HEAD,OPTIONS"；"" = 所有方法都打开始那条。
+# [log]
+# single_line_methods = "GET,HEAD,OPTIONS"
+
 [consume]
 batch_size = 100
 visibility_timeout_ms = 60000

@@ -1,20 +1,25 @@
+use std::sync::Arc;
 use std::time::Instant;
 
+use anyhow::Context;
 use axum::body::{Body, Bytes, to_bytes};
-use axum::extract::Request;
+use axum::extract::{Request, State};
 use axum::http::{HeaderMap, Method, header};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use serde_json::{Map, Value};
 use tracing::info;
 
+use crate::config::LogConfig;
 use crate::http::error::{ApiError, ApiFailureCode};
 
 /// HTTP 请求日志，照 meme 的 `LoggerMiddleware` 在 Railway 上的实际输出，INFO 级：
 /// ```text
 /// [Request Start] | method=POST | path=/api/sites | body={"domain":"example.com"}
 /// [Request End] | method=POST | path=/api/sites | status=200 | latency=3.21ms | OK | response={"code":0,…}
-/// [Request End] | method=GET | path=/api/sites/1/reports/pages | query={"range":"7d"} | status=200 | latency=8.10ms | OK | response={…}
+/// [Request Start] | method=GET | path=/api/sites/1/reports/pages | query={"range":"7d"}
+/// [Request End] | method=GET | path=/api/sites/1/reports/pages | status=200 | latency=8.10ms | OK | response={…}
+/// [Request End] | method=OPTIONS | path=/api/sites | status=200 | latency=0.05ms | OK
 /// ```
 /// 接口失败时 `OK` 那一格换成信封码：`code=404 | ERR_COMMON_NOT_FOUND`。
 ///
@@ -22,10 +27,14 @@ use crate::http::error::{ApiError, ApiFailureCode};
 /// （见 `uvmeter_infra::logging::LogFormat`），结构化字段会以转义过的 JSON 跟在行尾，不如照 meme 写进正文好读。
 /// 中间有一版放进过字段，那是线上还在输出 JSON、为了不让 Railway 的字段列被挤出屏幕，换成 pretty 后不再需要。
 ///
-/// 开始那条只给会改东西的方法打（POST / PUT / PATCH / DELETE），读请求只打结束那条——同 meme 生产的配置
-/// （`backend/src/main.ts` 的 `singleLineMethods: ['GET', 'HEAD', 'OPTIONS']`）：开始那条的用处是写请求卡住
-/// 不返回时还留得下记录、看得出它进来过；读请求占大多数，再各打一条会让日志量翻倍（meme 因此撞过平台的日志限流）。
-/// 读请求没有开始那条，它的参数（`query`）就记在结束那条上。
+/// 哪些方法只打结束那条可配（`UVMETER_LOG__SINGLE_LINE_METHODS`，见 `LogConfig::single_line_methods`），
+/// 下面说的是不配时的缺省 [`Self::DEFAULT_SINGLE_LINE_METHODS`]。
+/// 开始那条除 HEAD / OPTIONS 外都打，GET 也打（2026-12-09 用户：「把 GET 移除」，指移出只打结束那条的名单）。
+/// 与 meme 不同（有意不照抄）：meme 生产配置是 `singleLineMethods: ['GET', 'HEAD', 'OPTIONS']`，读请求只打结束那条，
+/// 为的是读请求占大多数、各打两条日志量翻倍（meme 因此撞过平台的日志限流）。本仓要的是 Railway 上每个 GET 也看得到
+/// 「进来过」——报表查询慢或卡住时，只有开始那条能证明请求到了后端；代价是日志量约翻倍，量上来撞限流时再收回来。
+/// HEAD / OPTIONS（健康检查、CORS 预检）仍只打结束那条，它们没有参数、也不会卡，开始那条只是噪音；
+/// 它们的 `query` 记在结束那条上。
 ///
 /// 请求参数（query、JSON 请求体）与响应体都记（2026-12-08 用户），同 meme 只记 JSON、超长截断（见 [`LogPayload`]）。
 /// 与 meme 的差别（有意不照抄）：
@@ -40,30 +49,62 @@ use crate::http::error::{ApiError, ApiFailureCode};
 /// 为什么不用 `TraceLayer` 自带的：它的请求 / 响应事件是 DEBUG 级，线上 `RUST_LOG=info` 下全被滤掉，
 /// Railway 上看不到任何请求（2026-12-08 用户）；调成 debug 又会把 tower_http 的格式和别的 debug 噪音一起放出来。
 /// `TraceLayer` 仍保留：它给请求开的 span 会被 handler 里的错误日志带上（`data.span`）。
-pub struct HttpLogger;
+///
+/// 作为 `from_fn_with_state` 的状态挂在每个请求上，clone 只是引用计数加一。
+#[derive(Debug, Clone)]
+pub struct HttpLogger {
+    /// 只打结束那一条的方法，启动时由配置定下，见 [`Self::new`]。
+    single_line_methods: Arc<[Method]>,
+}
 
 impl HttpLogger {
     /// 日志的 target，即排版里 `[Context]` 那一格：同 meme 请求日志的 `setContext('HTTP')`。
     /// 不写的话按模块路径推成 `[HttpLogger]`（见 `uvmeter_infra::logging` 的 `LogContext`）。
     /// 宏里要的是常量表达式、且展开在嵌套的 static 里，只能写 `HttpLogger::TARGET`，不能写 `Self::TARGET`。
     const TARGET: &'static str = "HTTP";
-    /// 只打结束那一条的方法：没有请求体、不改东西（同 meme 的 `singleLineMethods`）。
-    const SINGLE_LINE_METHODS: [Method; 3] = [Method::GET, Method::HEAD, Method::OPTIONS];
+    /// 不配 `UVMETER_LOG__SINGLE_LINE_METHODS` 时只打结束那一条的方法：健康检查与 CORS 预检，没参数、不会卡。
+    /// meme 的 `singleLineMethods` 还有 GET，本仓去掉了，见类型注释。
+    const DEFAULT_SINGLE_LINE_METHODS: [Method; 2] = [Method::HEAD, Method::OPTIONS];
     /// 请求体、响应体都不记的路径前缀（含 `/api`），理由见类型注释。
     const OMIT_BODY_PATH_PREFIXES: [&'static str; 1] = ["/api/billing/webhooks/"];
     /// 为了记日志而读进内存的请求体上限，同 axum `Json` 提取器的默认上限（2 MiB）：
     /// 更大的请求 handler 本来就会拒，这里不读，原样交给它去回 413。
     const MAX_REQUEST_BODY_BYTES: usize = 2 * 1024 * 1024;
 
-    /// 挂在 `axum::middleware::from_fn` 上，包住整个路由（含未匹配的兜底 404）。
-    pub async fn log(request: Request, next: Next) -> Response {
+    /// 按配置定下只打结束那一条的方法：配了就用配置（逗号分隔、大小写不敏感，空串 = 一个都没有），没配用缺省。
+    ///
+    /// 方法名不合法时报错让进程起不来：配了却悄悄不生效，要等到线上翻日志才发现。
+    /// 注意 HTTP 允许自定义方法，`GTE` 这种拼错的也是合法方法名，只会让名单里多一个永远碰不上的方法。
+    pub fn new(config: &LogConfig) -> anyhow::Result<Self> {
+        let Some(raw) = config.single_line_methods.as_deref() else {
+            return Ok(Self {
+                single_line_methods: Self::DEFAULT_SINGLE_LINE_METHODS.into(),
+            });
+        };
+        let methods = raw
+            .split(',')
+            .map(str::trim)
+            .filter(|name| !name.is_empty())
+            .map(|name| {
+                Method::from_bytes(name.to_ascii_uppercase().as_bytes()).with_context(|| {
+                    format!("UVMETER_LOG__SINGLE_LINE_METHODS: invalid method {name:?}")
+                })
+            })
+            .collect::<anyhow::Result<Vec<_>>>()?;
+        Ok(Self {
+            single_line_methods: methods.into(),
+        })
+    }
+
+    /// 挂在 `axum::middleware::from_fn_with_state` 上，包住整个路由（含未匹配的兜底 404）。
+    pub async fn log(State(logger): State<Self>, request: Request, next: Next) -> Response {
         let method = request.method().clone();
         let path = request.uri().path().to_owned();
         let omit_body = Self::OMIT_BODY_PATH_PREFIXES
             .iter()
             .any(|prefix| path.starts_with(prefix));
         let query = request.uri().query().and_then(LogPayload::query);
-        let single_line = Self::SINGLE_LINE_METHODS.contains(&method);
+        let single_line = logger.single_line_methods.contains(&method);
         let base = [format!("method={method}"), format!("path={path}")];
 
         let request = if single_line {
@@ -92,7 +133,7 @@ impl HttpLogger {
         // 标签也拼进 join（`[Request End] | method=…`），同 meme 在 Railway 上的实际输出
         let mut parts = vec!["[Request End]".to_owned()];
         parts.extend(base);
-        // 写请求的 query 已记在开始那条上，结束这条只给读请求记
+        // 有开始那条的请求 query 已记在那里，结束这条只给 HEAD / OPTIONS 记
         if single_line {
             parts.extend(query.map(|query| format!("query={query}")));
         }

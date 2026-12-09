@@ -20,6 +20,7 @@ use uvmeter_infra::snowflake::SnowflakeGenerator;
 use crate::cli::{Cli, Command};
 use crate::config::AppConfig;
 use crate::http::health::HealthProbe;
+use crate::http::logger::HttpLogger;
 use crate::http::server::HttpServer;
 use crate::http::state::AppState;
 use crate::infra::postgres::PostgresDatabase;
@@ -178,7 +179,8 @@ impl App {
 
     async fn serve(&self) -> anyhow::Result<()> {
         let state = self.app_state()?;
-        HttpServer::serve(state, &self.config.server.listen).await
+        let logger = HttpLogger::new(&self.config.log)?;
+        HttpServer::serve(state, logger, &self.config.server.listen).await
     }
 
     /// 装配 HTTP 角色用到的全部服务。

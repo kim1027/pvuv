@@ -42,6 +42,27 @@ pub struct AppConfig {
     /// 「暂不可用」：不能在没有防刷的情况下开放会发信、会被撞库的接口。Google 登录不受影响。
     #[serde(default)]
     pub turnstile: Option<TurnstileConfig>,
+    #[serde(default)]
+    pub log: LogConfig,
+}
+
+/// 日志（`UVMETER_LOG__*`）。
+///
+/// 同一前缀下的 `UVMETER_LOG__FORMAT` 不在这里：它要在读配置**之前**定下来（配置加载失败也得按它的格式报错），
+/// 由 `uvmeter_infra::logging::LogFormat` 直接读环境变量；这里不声明它，反序列化时当未知字段忽略。
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct LogConfig {
+    /// 请求日志里只打 `[Request End]`、不打 `[Request Start]` 的 HTTP 方法，逗号分隔、大小写不敏感，
+    /// 如 `UVMETER_LOG__SINGLE_LINE_METHODS=GET,HEAD,OPTIONS`（2026-12-09 用户：开放到环境变量，有配置走配置，没有走默认）。
+    ///
+    /// - 不设：用 `HttpLogger` 的缺省名单（HEAD / OPTIONS）；
+    /// - 设成空串：所有方法都打开始那条；
+    /// - 方法名不合法：启动即报错，不悄悄退回缺省。
+    ///
+    /// 用逗号分隔的字符串而不是数组：`config` 库要从环境变量读出数组得全局打开 `try_parsing`，
+    /// 那会把所有看起来像数字 / 布尔的环境变量（ID、密钥）一起转类型，前导零之类会丢；解析放在 `HttpLogger::new`。
+    pub single_line_methods: Option<String>,
 }
 
 /// 计费开关（`UVMETER_BILLING__*`）。
