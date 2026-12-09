@@ -43,6 +43,10 @@
   `DocsArticleSeo.head` 按 `PageLanguage.pathIn` 推出自己的地址）。`PrerenderRoutes.ALL` 与 `config/routes.ts` 的中文地址都由
   `PageLanguage.published()` × `PageLanguage.PUBLIC` 推出，`routes:check` 再推一遍核对三处（路由文件、预渲染、Worker 地址）。
   **公开页加一页 = 英文路由 + `src/routes/zh/` 一个薄文件 + `PageLanguage.PUBLIC` + `PrerenderRoutes` 英文那条**，中文的预渲染与 Worker 地址自动有。
+- **按上次选的语言打开（2026-12-09，用户定）**：本机 `uvmeter-locale` 记的是已发布的非英文语言时，英文公开页由 `<head>` 里的
+  内联启动脚本（`core/locale/language-boot.ts` 的 `LanguageBoot`，根路由挂在主题脚本之前）在首屏前 `location.replace` 到同一页的 `/zh` 版。
+  只认访客自己存过的选择（打开过中文页、页脚切过、控制台 / 账号选过），**不看浏览器语言**；点页脚「English」记成 `en` 就不再跳。
+  爬虫没有 localStorage，收录与「同一地址同一语言」不受影响。这是对系统设计 §1「不自动跳转」与 meme（英文公开页固定英文）的有意偏离。
 - **中文语言包按需下载**：`LocaleBundles` 的 `LOADERS`（`import('@/locales/zh')`，单独一块），在 `/zh` 外壳的 `head()` 里 `await`——
   TanStack 在服务端渲染、浏览器接管、站内跳转时都先按父 → 子跑完 `head()` 再渲染。别把中文包静态 import 进根路由或通用组件（会进英文访客的入口）。
 - **`<html lang>`、hreflang、`og:locale`**：`<html lang>` 在 `routes/__root.tsx` 按地址给（公开页是那一页的语言，应用页与外壳 `en`）。

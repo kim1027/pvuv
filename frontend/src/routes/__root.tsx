@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import appCss from '@root/tailwind.css?url';
 import { AppIntlProvider } from '@/components/AppIntlProvider';
 import { GlobalToast } from '@/components/GlobalToast';
+import { LanguageBoot } from '@/core/locale/language-boot';
 import { LocaleTags } from '@/core/locale/locale-tags';
 import { PageLanguage } from '@/core/locale/page-language';
 import { EmbedSnippet, SiteConfig } from '@/core/site/config';
@@ -18,6 +19,9 @@ import { StoreContext } from '@/stores';
  *
  * 浅色 / 深色（2026-12-04）：HTML 里的 theme-color 是深色的，启动脚本在首屏前按访客的选择 / 设备改成对的那个（它要找得到这个 meta，
  * 所以 meta 必须在脚本之前——`HeadContent` 先出 meta 再出 scripts）。`color-scheme` 两种都声明：CSS 到之前浏览器按设备偏好画底。
+ *
+ * 语言启动脚本（2026-12-09，`LanguageBoot`）排在最前：访客上次选过中文时，英文公开页首屏前就跳到对应的 `/zh` 页，
+ * 越早开始跳越不会先画出英文、也不会先跑起本站统计脚本给英文页记一次浏览。
  */
 export const Route = createRootRouteWithContext<RouterContext>()({
   head: () => ({
@@ -32,7 +36,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       { rel: 'icon', href: '/logo.svg', type: 'image/svg+xml' },
       { rel: 'stylesheet', href: appCss },
     ],
-    scripts: [{ children: ThemeDocument.bootScript() }, ...EmbedSnippet.selfScripts()],
+    scripts: [{ children: LanguageBoot.script() }, { children: ThemeDocument.bootScript() }, ...EmbedSnippet.selfScripts()],
   }),
   shellComponent: Document,
   component: Root,

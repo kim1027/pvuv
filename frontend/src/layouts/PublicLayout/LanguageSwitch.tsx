@@ -15,7 +15,8 @@ import { Link } from '@/core/router';
  *   SSR HTML 里，爬虫能沿着走到另一种语言（hreflang 之外的第二条路，系统设计 §2）。所以不用 ThemeToggle 那种「打开才进 DOM」的菜单。
  * - 语言名各用自己的文字写（`LocaleTags.autonym`），当前项打勾、`aria-current="page"`。
  * - 点了记下选择（`AppLocale.remember`）：控制台按它切（第 3 期起；账号上选过语言的以账号为准）。打开中文页本身也会记（`LanguageLayout`），这里补上「切回英文」。
- * - 不按 IP / 浏览器语言自动跳转（系统设计 §1：只给入口，不强跳）。
+ * - 不按 IP / 浏览器语言自动跳转（系统设计 §1：只给入口，不强跳）。但这里记下的选择会被沿用（2026-12-09，`LanguageBoot`）：
+ *   选过中文的人下次打开英文公开页会被带到 `/zh` 那一页；点「English」记成 `en`，之后就停在英文页——这一项的 `remember` 不能删。
  * - 不是有各语言版本的公开页（或只有一种语言已发布）时不画。
  */
 const LanguageSwitch = () => {
